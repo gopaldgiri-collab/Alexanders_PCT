@@ -64,6 +64,9 @@ async def complete(user_id: str, ip=None) -> dict:
     avatar = await avatar_service.ensure_avatar(user_id)
     wallet = await wallet_service.ensure_wallet(user_id, ip=ip)
 
+    from . import citizen_world_service
+    await citizen_world_service.ensure_citizen_world(user_id, ip=ip)
+
     if onboarding.status != OnboardingStatus.COMPLETED.value:
         now = utcnow_iso()
         await _mark(user_id, {

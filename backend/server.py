@@ -15,8 +15,9 @@ from starlette.middleware.cors import CORSMiddleware  # noqa: E402
 from app.db import client, ensure_indexes  # noqa: E402
 from app.migrations import run_all as run_migrations  # noqa: E402
 from app.world_seed import seed_world_assets  # noqa: E402
+from app.world_geography_seed import seed_world_geography  # noqa: E402
 from app.routers import (  # noqa: E402
-    admin, assets, auth, avatar, marketplace, onboarding, platform, profile, wallet,
+    admin, assets, auth, avatar, marketplace, onboarding, platform, profile, wallet, world,
 )
 from app.services import storage_service  # noqa: E402
 
@@ -40,6 +41,8 @@ api_router.include_router(profile.router)
 api_router.include_router(wallet.router)
 api_router.include_router(assets.router)
 api_router.include_router(marketplace.router)
+api_router.include_router(world.world_router)
+api_router.include_router(world.life_router)
 api_router.include_router(avatar.router)
 api_router.include_router(admin.router)
 api_router.include_router(platform.router)
@@ -82,6 +85,7 @@ async def startup():
     await ensure_indexes()
     await run_migrations()
     await seed_world_assets()
+    await seed_world_geography()
     try:
         storage_service.init_storage()
         logger.info("Object storage initialized")

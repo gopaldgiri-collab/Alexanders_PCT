@@ -136,3 +136,39 @@ def order_not_found():
 
 def invalid_asset_definition(message="Invalid asset definition."):
     return ApiError(400, "INVALID_ASSET_DEFINITION", message)
+
+
+# ---------------------------------------------------------------------------
+# Phase 4 — world, location, home and travel errors
+# ---------------------------------------------------------------------------
+
+def location_not_found(message="This location does not exist in Alexander."):
+    return ApiError(404, "LOCATION_NOT_FOUND", message)
+
+
+def city_not_active():
+    return ApiError(409, "CITY_NOT_ACTIVE", "This city is not open to citizens yet.")
+
+
+def invalid_destination(message="That destination is not available."):
+    return ApiError(400, "INVALID_DESTINATION", message)
+
+
+def home_not_owned():
+    return ApiError(403, "HOME_NOT_OWNED", "You can only make a property you own your home.")
+
+
+def invalid_home_property(message="Only an active residential property can be your home."):
+    return ApiError(400, "INVALID_HOME_PROPERTY", message)
+
+
+def travel_not_allowed(message="This journey is not allowed right now."):
+    return ApiError(409, "TRAVEL_NOT_ALLOWED", message)
+
+
+def travel_not_found():
+    return ApiError(404, "TRAVEL_NOT_FOUND", "This journey does not exist.")
+
+
+def private_location():
+    return ApiError(403, "PRIVATE_LOCATION", "This citizen's location is private.")

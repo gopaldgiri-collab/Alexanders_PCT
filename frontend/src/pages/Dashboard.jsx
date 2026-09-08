@@ -16,9 +16,11 @@ export default function Dashboard() {
   const identity = session?.identity;
   const wallet = session?.wallet;
   const [portfolio, setPortfolio] = useState(null);
+  const [world, setWorld] = useState(null);
 
   useEffect(() => {
     api.get("/assets/portfolio").then(({ data }) => setPortfolio(data)).catch(() => setPortfolio(null));
+    api.get("/location/me").then(({ data }) => setWorld(data)).catch(() => setWorld(null));
   }, []);
 
   return (
@@ -63,22 +65,38 @@ export default function Dashboard() {
         </Panel>
 
         <Panel testId="dashboard-portfolio-card" className="md:col-span-2 lg:col-span-3">
-          <div className="flex flex-wrap items-end justify-between gap-6">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-4">
             <div>
-              <p className="eyebrow mb-4">World holdings</p>
+              <p className="eyebrow mb-3">Currently in</p>
+              <p className="display text-lg text-slate-100" data-testid="dashboard-current-city">
+                {world?.current_location?.city || "—"}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">{world?.current_location?.country || ""}</p>
+            </div>
+            <div>
+              <p className="eyebrow mb-3">My home</p>
+              <p className="display text-lg text-slate-100" data-testid="dashboard-home">
+                {world?.home?.name || "Not set"}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                {world?.home ? `${world.home.city}, ${world.home.country}` : "Find your first residence"}
+              </p>
+            </div>
+            <div>
+              <p className="eyebrow mb-3">Digital wealth</p>
               <AlexBalance balance={portfolio?.estimated_current_value} testId="dashboard-portfolio-value" />
-              <p className="mt-3 text-xs text-slate-500" data-testid="dashboard-portfolio-summary">
+              <p className="mt-2 text-xs text-slate-500" data-testid="dashboard-portfolio-summary">
                 {portfolio ? `${portfolio.total_assets} asset${portfolio.total_assets === 1 ? "" : "s"} · ${portfolio.assets_listed} listed` : "Loading holdings…"}
               </p>
             </div>
-            <div className="flex flex-wrap gap-3">
-              <Button asChild data-testid="dashboard-market-button"
+            <div className="flex flex-col justify-end gap-3">
+              <Button asChild data-testid="dashboard-world-button"
                 className="h-11 rounded-full bg-gold px-6 text-obsidian hover:bg-gold-light active:scale-95">
-                <Link to="/market">Explore the Market</Link>
+                <Link to="/world">Explore World</Link>
               </Button>
-              <Button asChild variant="outline" data-testid="dashboard-assets-button"
+              <Button asChild variant="outline" data-testid="dashboard-market-button"
                 className="h-11 rounded-full border-white/15 bg-transparent px-6 text-slate-300 hover:border-gold/40 hover:text-gold-light">
-                <Link to="/assets">Your Assets</Link>
+                <Link to="/market">Market</Link>
               </Button>
             </div>
           </div>

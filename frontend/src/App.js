@@ -17,6 +17,11 @@ import ComingSoon from "@/pages/ComingSoon";
 import Marketplace from "@/pages/Marketplace";
 import AssetDetail from "@/pages/AssetDetail";
 import MyAssets from "@/pages/MyAssets";
+import World from "@/pages/World";
+import CountryPage from "@/pages/CountryPage";
+import CityPage from "@/pages/CityPage";
+import WorldNode from "@/pages/WorldNode";
+import MyHome from "@/pages/MyHome";
 import NotFound from "@/pages/NotFound";
 import AuthCallback from "@/pages/AuthCallback";
 import { NAV_MODULES } from "@/constants/navigation";
@@ -71,6 +76,13 @@ function AppRoutes() {
       <Route path="/market" element={<RequireAuth><RequireOnboarded><Marketplace /></RequireOnboarded></RequireAuth>} />
       <Route path="/market/asset/:assetId" element={<RequireAuth><RequireOnboarded><AssetDetail /></RequireOnboarded></RequireAuth>} />
       <Route path="/assets" element={<RequireAuth><RequireOnboarded><MyAssets /></RequireOnboarded></RequireAuth>} />
+      <Route path="/world" element={<RequireAuth><RequireOnboarded><World /></RequireOnboarded></RequireAuth>} />
+      <Route path="/world/country/:countryId" element={<RequireAuth><RequireOnboarded><CountryPage /></RequireOnboarded></RequireAuth>} />
+      <Route path="/world/city/:cityId" element={<RequireAuth><RequireOnboarded><CityPage /></RequireOnboarded></RequireAuth>} />
+      <Route path="/world/district/:nodeId" element={<RequireAuth><RequireOnboarded><WorldNode level="district" /></RequireOnboarded></RequireAuth>} />
+      <Route path="/world/place/:nodeId" element={<RequireAuth><RequireOnboarded><WorldNode level="place" /></RequireOnboarded></RequireAuth>} />
+      <Route path="/world/building/:nodeId" element={<RequireAuth><RequireOnboarded><WorldNode level="building" /></RequireOnboarded></RequireAuth>} />
+      <Route path="/my-home" element={<RequireAuth><RequireOnboarded><MyHome /></RequireOnboarded></RequireAuth>} />
       <Route path="/settings" element={<RequireAuth><RequireOnboarded><Settings /></RequireOnboarded></RequireAuth>} />
       {lockedModules.map((m) => (
         <Route key={m.id} path={m.path}

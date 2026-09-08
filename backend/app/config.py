@@ -79,6 +79,37 @@ ASSET_DISCLAIMER = (
 # No platform commission is charged in Phase 3; kept configurable for later phases.
 MARKETPLACE_FEE_BASIS_POINTS = 0
 
+# ---------------------------------------------------------------------------
+# Phase 4 — digital world, citizen location and travel
+# ---------------------------------------------------------------------------
+WORLD_CODE = "WORLD-ALEXANDER"
+WORLD_NAME = "Alexander"
+
+# Every new citizen starts here. Configured once, referenced everywhere.
+DEFAULT_STARTING_CITY_CODE = os.environ.get("DEFAULT_STARTING_CITY_CODE", "DXB")
+
+# Travel is a world mechanic in Phase 4 — it costs no ALEX.
+TRAVEL_COST_ALEX = 0
+TRAVEL_DURATION_SECONDS = 0  # instant arrival in Phase 4
+
+WORLD_PAGE_SIZE = 24
+
+PRESENCE_STATES = ["AT_HOME", "IN_CITY", "AT_PLACE", "AT_PROPERTY", "TRAVELLING", "OFFLINE"]
+LOCATION_VISIBILITY = ["PRIVATE", "FRIENDS_ONLY", "PUBLIC"]
+DEFAULT_LOCATION_VISIBILITY = "PRIVATE"
+
+PLACE_TYPES = [
+    "LANDMARK", "PUBLIC_PLACE", "RESIDENTIAL", "COMMERCIAL", "ENTERTAINMENT",
+    "TRANSPORT", "SHOPPING", "HOSPITALITY", "OFFICE", "PARK", "EXPERIENCE_LOCATION",
+]
+
+RESIDENTIAL_ASSET_TYPES = ["APARTMENT", "PENTHOUSE", "VILLA", "HOUSE"]
+
+WORLD_DISCLAIMER = (
+    "Alexander countries, cities and places are digital-world locations. They convey no "
+    "real-world property, political or governmental rights."
+)
+
 # Alexander public identity structure: Alexander_[LETTER]_[NUMBER]
 ALEXANDER_ID_PREFIX = os.environ.get("ALEXANDER_ID_PREFIX", "Alexander")
 ALEXANDER_ID_SEPARATOR = "_"
@@ -118,6 +149,10 @@ FEATURE_FLAGS = {
     "ASSETS": True,
     "OWNERSHIP": True,
     "MARKETPLACE": True,
+    "WORLD_ENABLED": True,
+    "WORLD_DIRECTORY_ENABLED": True,
+    "TRAVEL_ENABLED": True,
+    "LOCATION_PRESENCE_ENABLED": True,
     "SOCIAL": False,
     "BUSINESS": False,
     "CREATOR": False,

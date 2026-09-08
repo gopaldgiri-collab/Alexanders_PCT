@@ -224,3 +224,55 @@ async def admin_assets(status: str | None = Query(None), limit: int = Query(50, 
             "transfer_count": d.get("transfer_count", 0),
         })
     return {"assets": out}
+
+
+# ---------------------------------------------------------------------------
+# Phase 4 — world monitoring only. No ownership, balance or geography mutation
+# is exposed here; world creation remains a controlled server-side operation.
+# ---------------------------------------------------------------------------
+
+@router.get("/world/overview")
+async def world_overview(_: User = Depends(get_admin_user)):
+    return {
+        "countries": await db.countries.count_documents({}),
+        "cities": await db.cities.count_documents({}),
+        "cities_active": await db.cities.count_documents({"status": "ACTIVE"}),
+        "districts": await db.districts.count_documents({}),
+        "places": await db.places.count_documents({}),
+        "buildings": await db.buildings.count_documents({}),
+        "assets_placed": await db.assets.count_documents({"location.city_id": {"$ne": None}}),
+        "citizens_located": await db.citizen_world.count_documents({}),
+        "homes_assigned": await db.citizen_world.count_documents({"home_asset_id": {"$ne": None}}),
+        "travels_total": await db.travels.count_documents({}),
+        "travels_arrived": await db.travels.count_documents({"status": "ARRIVED"}),
+        "visits_total": await db.visits.count_documents({}),
+    }
+
+
+@router.get("/world/cities")
+async def world_cities(limit: int = Query(50, le=200), _: User = Depends(get_admin_user)):
+    docs = await db.cities.find({}).sort("name", 1).to_list(limit)
+    out = []
+    for d in docs:
+        country = await db.countries.find_one({"_id": d["country_id"]}, {"name": 1})
+        out.append({
+            "city_id": d["_id"], "code": d.get("code"), "name": d.get("name"),
+            "country": country.get("name") if country else None,
+            "status": d.get("status"), "timezone": d.get("timezone"),
+            "assets": await db.assets.count_documents({"location.city_id": d["_id"]}),
+            "listings_active": await db.assets.count_documents(
+                {"location.city_id": d["_id"], "status": "LISTED"}),
+            "citizens": await db.citizen_world.count_documents({"current_city_id": d["_id"]}),
+        })
+    return {"cities": out}
+
+
+@router.get("/world/travel")
+async def world_travel(limit: int = Query(50, le=200), _: User = Depends(get_admin_user)):
+    docs = await db.travels.find({}).sort("created_at", -1).to_list(limit)
+    return {"travels": [
+        {"travel_id": d["_id"], "origin": d.get("origin_city_name"),
+         "destination": d.get("destination_city_name"), "status": d.get("status"),
+         "departed_at": d.get("departed_at"), "arrived_at": d.get("arrived_at")}
+        for d in docs
+    ]}

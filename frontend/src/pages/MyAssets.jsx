@@ -12,6 +12,7 @@ export default function MyAssets() {
   const [items, setItems] = useState([]);
   const [portfolio, setPortfolio] = useState(null);
   const [category, setCategory] = useState("ALL");
+  const [city, setCity] = useState("ALL");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -33,6 +34,9 @@ export default function MyAssets() {
   }, [category]);
 
   useEffect(() => { load(); }, [load]);
+
+  const cities = [...new Set(items.map((a) => a.location?.city).filter(Boolean))].sort();
+  const visible = city === "ALL" ? items : items.filter((a) => a.location?.city === city);
 
   return (
     <div data-testid="my-assets-page" className="space-y-8">
@@ -107,9 +111,27 @@ export default function MyAssets() {
       )}
 
       {!loading && items.length > 0 && (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3" data-testid="my-assets-grid">
-          {items.map((asset) => <AssetCard key={asset.asset_id} asset={asset} />)}
-        </div>
+        <>
+          {cities.length > 1 && (
+            <div className="flex flex-wrap gap-2" role="group" aria-label="City filters">
+              {["ALL", ...cities].map((option) => (
+                <button key={option} type="button" data-testid={`my-assets-city-${option}`}
+                  onClick={() => setCity(option)} aria-pressed={city === option}
+                  className={cn(
+                    "rounded-full border px-4 py-1.5 text-xs transition-colors",
+                    city === option ? "border-gold/50 text-gold-light"
+                      : "border-white/10 text-slate-500 hover:border-gold/25 hover:text-slate-300"
+                  )}>
+                  {option === "ALL" ? "All cities" : option}
+                  {option !== "ALL" ? ` · ${items.filter((a) => a.location?.city === option).length}` : ""}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3" data-testid="my-assets-grid">
+            {visible.map((asset) => <AssetCard key={asset.asset_id} asset={asset} />)}
+          </div>
+        </>
       )}
     </div>
   );

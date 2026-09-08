@@ -133,9 +133,50 @@ second money system exists — all ALEX movement still goes through the Phase 2 
 Backend imports and starts cleanly; world seed ran once and is idempotent across restarts; frontend compiles
 successfully. Phase 1/2 data untouched. Not exercised at runtime: purchase, listing, cancellation and the new UI.
 
+## Implemented — Phase 4 (2026-06): Digital World, Citizen Life & Global Locations
+Additive only. No Phase 1–3 system was rebuilt, no data was reset, and balances/assets/ownership/
+marketplace records are untouched. The world references Phase 3 assets — it never duplicates them.
+- **World hierarchy** (`countries`, `regions`, `cities`, `districts`, `places`, `buildings`): a shared
+  `WorldEntity` shape with UUID + stable human codes (`COUNTRY-AE`, `CITY-DXB`, `DISTRICT-DOWNTOWN-DXB`,
+  `BLDG-DXB-LUXTOWER`), statuses (ACTIVE/COMING_SOON/SUSPENDED/ARCHIVED), media, geo metadata and timezones.
+  Archival by status only — no destructive deletes.
+- **World reads** (`world_service.py`): countries, cities by country, city/district/place/building details,
+  featured `explore`, and public search across geography, public assets and Alexander IDs. All queries are
+  filtered and limited; the hierarchy is never returned in one payload.
+- **Asset ↔ world mapping** (`world_geography_seed.py`): all 14 Phase 3 assets received
+  `location.country_id/city_id/district_id/building_id/place_id` with **zero change** to price, ownership,
+  valuation or listings. Seed is idempotent (11 countries, 19 cities, 11 districts, 10 places, 6 buildings).
+- **Citizen life** (`citizen_world_service.py`): server-authoritative `citizen_world` state — current
+  country/city/district/place/building, presence, location visibility (PRIVATE by default), digital home.
+  New citizens are placed in the configurable `DEFAULT_STARTING_CITY_CODE` during onboarding.
+- **Digital home**: only an owned, active, residential property in an active location may be set; removal
+  clears the designation only (never sells, transfers or revalues), and selling a home automatically clears
+  the designation via a hook in the marketplace purchase flow.
+- **Travel**: `Travel` records with PLANNED/IN_TRANSIT/ARRIVED/CANCELLED; arrival and the location update
+  happen together, visits are upserted with counts, and travel costs no ALEX. Travel never touches wallets,
+  ownership, asset locations or listings. Clients cannot set `current_city_id` directly.
+- **APIs**: `/api/world/{explore,countries,cities,districts,places,buildings,search}`, `/api/location/me`,
+  `/api/location/visibility`, `/api/location/citizen/{alexander_id}` (visibility-gated), `/api/home`
+  (GET/PUT/DELETE), `/api/travel` (POST/GET/GET by id). Admin monitoring only:
+  `/api/admin/world/{overview,cities,travel}` — no geography, ownership or balance mutation.
+- **Frontend**: World explore page (your world strip, countries, featured cities, notable assets), country
+  page, city page (districts/places/buildings, category-filtered assets, local time, travel button,
+  "you are here"), one reusable district/place/building page with breadcrumbs, My World / My Home page
+  (home assign & remove, recent travel, places visited, location privacy), world-aware dashboard strip,
+  and My Assets grouped by city. Existing design system and nav were extended, not replaced.
+- Feature flags added to the existing flag set: `WORLD_ENABLED`, `WORLD_DIRECTORY_ENABLED`,
+  `TRAVEL_ENABLED`, `LOCATION_PRESENCE_ENABLED`. World events are recorded through the existing audit system
+  (`HOME_ASSIGNED`, `HOME_REMOVED`, `TRAVEL_STARTED`, `TRAVEL_COMPLETED`, `LOCATION_CHANGED`).
+
+## Verified (inspection only — no test suite run, per instruction)
+Backend starts clean; geography seed idempotent; all 14 assets placed with economics unchanged; both wallets
+still hold exactly 1,000,000 ALEX; frontend compiles. Not exercised at runtime: travel, home assignment and
+the new world screens.
+
 ## Backlog
-P1: admin provisioning command, admin economy/marketplace console UI, email delivery for password reset,
-scheduled reconciliation. P2: gifting/private transfers, auctions, richer search, reputation, achievements.
+P1: admin provisioning command, admin console UI (economy + world), email delivery for password reset,
+scheduled reconciliation. P2: gifting/private transfers, auctions, richer search, reputation, achievements,
+world zones and place-level presence.
 
 ## Next tasks
-Stop at Phase 3. Phase 4 only on explicit instruction.
+Stop at Phase 4. Phase 5 only on explicit instruction.

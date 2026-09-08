@@ -455,3 +455,122 @@ class UpdateListingPriceRequest(BaseModel):
 class PurchaseRequest(BaseModel):
     listing_id: str = Field(min_length=8, max_length=64)
     idempotency_key: Optional[str] = Field(default=None, max_length=128)
+
+
+# ---------------------------------------------------------------------------
+# Phase 4 — digital world entities
+# ---------------------------------------------------------------------------
+
+class WorldStatus(str, Enum):
+    ACTIVE = "ACTIVE"
+    COMING_SOON = "COMING_SOON"
+    SUSPENDED = "SUSPENDED"
+    ARCHIVED = "ARCHIVED"
+
+
+class WorldEntity(BaseDocument):
+    """Shared shape for every level of the world hierarchy."""
+
+    code: str
+    name: str
+    description: Optional[str] = None
+    status: str = WorldStatus.ACTIVE.value
+    media: dict = Field(default_factory=dict)
+    metadata: dict = Field(default_factory=dict)
+
+
+class Country(WorldEntity):
+    country_code: str
+    world_code: str = "WORLD-ALEXANDER"
+
+
+class Region(WorldEntity):
+    country_id: str
+    kind: str = "REGION"  # state, province, emirate, county, territory…
+
+
+class City(WorldEntity):
+    country_id: str
+    region_id: Optional[str] = None
+    city_code: str
+    timezone: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+
+
+class District(WorldEntity):
+    country_id: str
+    city_id: str
+
+
+class Place(WorldEntity):
+    country_id: str
+    city_id: str
+    district_id: Optional[str] = None
+    place_type: str = "PUBLIC_PLACE"
+
+
+class Building(WorldEntity):
+    country_id: str
+    city_id: str
+    district_id: Optional[str] = None
+    place_id: Optional[str] = None
+
+
+class CitizenWorld(BaseDocument):
+    """Authoritative server-side world state for one citizen."""
+
+    user_id: str
+    current_country_id: Optional[str] = None
+    current_city_id: Optional[str] = None
+    current_district_id: Optional[str] = None
+    current_place_id: Optional[str] = None
+    current_building_id: Optional[str] = None
+    presence: str = "IN_CITY"
+    location_visibility: str = "PRIVATE"
+    home_asset_id: Optional[str] = None
+    home_city_id: Optional[str] = None
+    home_set_at: Optional[str] = None
+    arrived_at: Optional[str] = None
+
+
+class TravelStatus(str, Enum):
+    PLANNED = "PLANNED"
+    IN_TRANSIT = "IN_TRANSIT"
+    ARRIVED = "ARRIVED"
+    CANCELLED = "CANCELLED"
+
+
+class Travel(BaseDocument):
+    user_id: str
+    origin_city_id: Optional[str] = None
+    origin_city_name: Optional[str] = None
+    destination_city_id: str
+    destination_city_name: Optional[str] = None
+    status: str = TravelStatus.PLANNED.value
+    travel_method: str = "DIGITAL_TRANSIT"
+    departed_at: Optional[str] = None
+    arrived_at: Optional[str] = None
+
+
+class Visit(BaseDocument):
+    user_id: str
+    city_id: str
+    city_name: Optional[str] = None
+    country_id: Optional[str] = None
+    country_name: Optional[str] = None
+    first_visited_at: str = Field(default_factory=utcnow_iso)
+    last_visited_at: str = Field(default_factory=utcnow_iso)
+    visit_count: int = 1
+
+
+class SetHomeRequest(BaseModel):
+    asset_id: str = Field(min_length=8, max_length=64)
+
+
+class TravelRequest(BaseModel):
+    destination_city_id: str = Field(min_length=2, max_length=64)
+
+
+class LocationVisibilityRequest(BaseModel):
+    location_visibility: str = Field(pattern="^(PRIVATE|FRIENDS_ONLY|PUBLIC)$")

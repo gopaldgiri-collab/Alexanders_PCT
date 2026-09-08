@@ -14,7 +14,7 @@ from ..models import (
 )
 from pymongo.errors import DuplicateKeyError
 
-from . import asset_service, audit_service, economy_service, ownership_service
+from . import asset_service, audit_service, citizen_world_service, economy_service, ownership_service
 
 
 def listing_view(listing: Listing) -> dict:
@@ -320,6 +320,9 @@ async def purchase(buyer_user_id: str, listing_id: str, *, idempotency_key: str 
                       "sale_transaction_id": sale_tx.id if sale_tx else None,
                       "ownership_id": ownership.id, "updated_at": now}},
         )
+        # A seller who no longer owns the property cannot keep it as their home.
+        if listing.seller_user_id:
+            await citizen_world_service.clear_home_if_lost(listing.seller_user_id, asset.id)
     except Exception as exc:
         # Settlement already happened, so reverse it rather than leave a partial sale.
         await economy_service.reverse(

@@ -90,6 +90,35 @@ async def ensure_indexes():
     await db.locations.create_index("slug", unique=True)
     await db.counters.create_index("name", unique=True)
 
+    # Phase 4 — world hierarchy, citizen location, travel, visits
+    await db.countries.create_index("code", unique=True)
+    await db.countries.create_index("country_code", unique=True)
+    await db.regions.create_index("code", unique=True)
+    await db.regions.create_index("country_id")
+    await db.cities.create_index("code", unique=True)
+    await db.cities.create_index("city_code", unique=True)
+    await db.cities.create_index([("country_id", 1), ("status", 1)])
+    await db.districts.create_index("code", unique=True)
+    await db.districts.create_index([("city_id", 1), ("status", 1)])
+    await db.places.create_index("code", unique=True)
+    await db.places.create_index([("city_id", 1), ("place_type", 1)])
+    await db.places.create_index("district_id")
+    await db.buildings.create_index("code", unique=True)
+    await db.buildings.create_index([("city_id", 1), ("status", 1)])
+    await db.buildings.create_index("district_id")
+
+    await db.assets.create_index("location.city_id")
+    await db.assets.create_index("location.country_id")
+    await db.assets.create_index("location.building_id")
+
+    await db.citizen_world.create_index("user_id", unique=True)
+    await db.citizen_world.create_index("current_city_id")
+    await db.citizen_world.create_index("home_asset_id")
+
+    await db.travels.create_index([("user_id", 1), ("created_at", -1)])
+    await db.travels.create_index("status")
+    await db.visits.create_index([("user_id", 1), ("city_id", 1)], unique=True)
+
     await db.sessions.create_index("jti", unique=True)
     await db.sessions.create_index("user_id")
     await db.sessions.create_index("expires_at", expireAfterSeconds=0)

@@ -8,7 +8,7 @@ router = APIRouter(tags=["config"])
 @router.get("/config")
 async def platform_config():
     return {
-        "phase": 3,
+        "phase": 4,
         "currency": config.CURRENCY_CODE,
         "currency_decimals": config.CURRENCY_DECIMALS,
         "initial_balance": str(config.INITIAL_ALEX_BALANCE),
@@ -29,4 +29,13 @@ async def platform_config():
             "page_size": config.ASSET_PAGE_SIZE,
         },
         "asset_disclaimer": config.ASSET_DISCLAIMER,
+        "world": {
+            "code": config.WORLD_CODE,
+            "name": config.WORLD_NAME,
+            "default_starting_city": config.DEFAULT_STARTING_CITY_CODE,
+            "travel_cost_alex": str(config.TRAVEL_COST_ALEX),
+            "place_types": config.PLACE_TYPES,
+            "location_visibility_options": config.LOCATION_VISIBILITY,
+            "disclaimer": config.WORLD_DISCLAIMER,
+        },
     }
