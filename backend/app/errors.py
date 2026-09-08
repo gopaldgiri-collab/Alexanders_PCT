@@ -85,3 +85,54 @@ def invalid_currency():
 
 def transaction_failed(message="The transaction could not be completed. No ALEX was moved."):
     return ApiError(409, "TRANSACTION_FAILED", message)
+
+
+# ---------------------------------------------------------------------------
+# Phase 3 — asset, ownership and marketplace errors
+# ---------------------------------------------------------------------------
+
+def asset_not_found():
+    return ApiError(404, "ASSET_NOT_FOUND", "This asset does not exist.")
+
+
+def asset_not_available():
+    return ApiError(409, "ASSET_NO_LONGER_AVAILABLE", "This asset is no longer available.")
+
+
+def asset_not_sellable(message="This asset cannot be listed for sale right now."):
+    return ApiError(409, "ASSET_NOT_SELLABLE", message)
+
+
+def not_asset_owner():
+    return ApiError(403, "NOT_ASSET_OWNER", "You do not own this asset.")
+
+
+def listing_not_found():
+    return ApiError(404, "LISTING_NOT_FOUND", "This listing does not exist.")
+
+
+def listing_not_active():
+    return ApiError(409, "LISTING_NOT_ACTIVE", "This listing is no longer active.")
+
+
+def listing_already_exists():
+    return ApiError(409, "LISTING_ALREADY_EXISTS", "This asset is already listed for sale.")
+
+
+def listing_price_below_minimum(minimum: str):
+    return ApiError(
+        400, "LISTING_PRICE_BELOW_MINIMUM",
+        f"This asset cannot be resold below its required 10% minimum increase of {int(minimum):,} ALEX.",
+    )
+
+
+def cannot_buy_own_asset():
+    return ApiError(400, "CANNOT_BUY_OWN_ASSET", "You cannot purchase your own listing.")
+
+
+def order_not_found():
+    return ApiError(404, "ORDER_NOT_FOUND", "This order does not exist.")
+
+
+def invalid_asset_definition(message="Invalid asset definition."):
+    return ApiError(400, "INVALID_ASSET_DEFINITION", message)

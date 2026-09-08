@@ -14,6 +14,9 @@ import Profile from "@/pages/Profile";
 import Wallet from "@/pages/Wallet";
 import Settings from "@/pages/Settings";
 import ComingSoon from "@/pages/ComingSoon";
+import Marketplace from "@/pages/Marketplace";
+import AssetDetail from "@/pages/AssetDetail";
+import MyAssets from "@/pages/MyAssets";
 import NotFound from "@/pages/NotFound";
 import AuthCallback from "@/pages/AuthCallback";
 import { NAV_MODULES } from "@/constants/navigation";
@@ -65,6 +68,9 @@ function AppRoutes() {
       <Route path="/dashboard" element={<RequireAuth><RequireOnboarded><Dashboard /></RequireOnboarded></RequireAuth>} />
       <Route path="/profile" element={<RequireAuth><RequireOnboarded><Profile /></RequireOnboarded></RequireAuth>} />
       <Route path="/wallet" element={<RequireAuth><RequireOnboarded><Wallet /></RequireOnboarded></RequireAuth>} />
+      <Route path="/market" element={<RequireAuth><RequireOnboarded><Marketplace /></RequireOnboarded></RequireAuth>} />
+      <Route path="/market/asset/:assetId" element={<RequireAuth><RequireOnboarded><AssetDetail /></RequireOnboarded></RequireAuth>} />
+      <Route path="/assets" element={<RequireAuth><RequireOnboarded><MyAssets /></RequireOnboarded></RequireAuth>} />
       <Route path="/settings" element={<RequireAuth><RequireOnboarded><Settings /></RequireOnboarded></RequireAuth>} />
       {lockedModules.map((m) => (
         <Route key={m.id} path={m.path}

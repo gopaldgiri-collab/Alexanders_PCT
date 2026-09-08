@@ -1,4 +1,8 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Panel } from "@/components/alexander/Panel";
+import { Button } from "@/components/ui/button";
+import { api } from "@/lib/api";
 import { AlexBalance } from "@/components/alexander/AlexBalance";
 import { AvatarOrb } from "@/components/alexander/AvatarOrb";
 import { StatusBadge } from "@/components/alexander/StatusBadge";
@@ -11,6 +15,11 @@ export default function Dashboard() {
   const { session } = useAuth();
   const identity = session?.identity;
   const wallet = session?.wallet;
+  const [portfolio, setPortfolio] = useState(null);
+
+  useEffect(() => {
+    api.get("/assets/portfolio").then(({ data }) => setPortfolio(data)).catch(() => setPortfolio(null));
+  }, []);
 
   return (
     <div data-testid="dashboard-page" className="space-y-12">
@@ -49,6 +58,28 @@ export default function Dashboard() {
             <div>
               <StatusBadge status={session?.account?.status} testId="dashboard-account-status" />
               <p className="mt-3 text-sm text-slate-300">{identity?.tagline || "No tagline yet."}</p>
+            </div>
+          </div>
+        </Panel>
+
+        <Panel testId="dashboard-portfolio-card" className="md:col-span-2 lg:col-span-3">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <div>
+              <p className="eyebrow mb-4">World holdings</p>
+              <AlexBalance balance={portfolio?.estimated_current_value} testId="dashboard-portfolio-value" />
+              <p className="mt-3 text-xs text-slate-500" data-testid="dashboard-portfolio-summary">
+                {portfolio ? `${portfolio.total_assets} asset${portfolio.total_assets === 1 ? "" : "s"} · ${portfolio.assets_listed} listed` : "Loading holdings…"}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Button asChild data-testid="dashboard-market-button"
+                className="h-11 rounded-full bg-gold px-6 text-obsidian hover:bg-gold-light active:scale-95">
+                <Link to="/market">Explore the Market</Link>
+              </Button>
+              <Button asChild variant="outline" data-testid="dashboard-assets-button"
+                className="h-11 rounded-full border-white/15 bg-transparent px-6 text-slate-300 hover:border-gold/40 hover:text-gold-light">
+                <Link to="/assets">Your Assets</Link>
+              </Button>
             </div>
           </div>
         </Panel>

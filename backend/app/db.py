@@ -63,6 +63,33 @@ async def ensure_indexes():
     await db.audit_logs.create_index([("created_at", -1)])
     await db.audit_logs.create_index("actor_user_id")
 
+    # Phase 3 — assets, ownership, marketplace
+    await db.assets.create_index("asset_code", unique=True)
+    await _unique_partial_index(db.assets, "seed_key")
+    await db.assets.create_index([("category", 1), ("status", 1)])
+    await db.assets.create_index("owner_user_id")
+    await db.assets.create_index([("current_value", 1)])
+    await db.assets.create_index([("created_at", -1)])
+
+    await db.ownerships.create_index([("asset_id", 1), ("transfer_number", 1)], unique=True)
+    await db.ownerships.create_index([("owner_user_id", 1), ("status", 1)])
+
+    # At most one ACTIVE listing per asset, enforced by the database.
+    await db.listings.create_index(
+        "asset_id", name="asset_active_listing_unique", unique=True,
+        partialFilterExpression={"status": "ACTIVE"},
+    )
+    await db.listings.create_index([("status", 1), ("created_at", -1)])
+    await db.listings.create_index("seller_user_id")
+
+    await db.orders.create_index("idempotency_key", unique=True)
+    await db.orders.create_index([("buyer_user_id", 1), ("created_at", -1)])
+    await db.orders.create_index([("seller_user_id", 1), ("created_at", -1)])
+    await db.orders.create_index([("status", 1), ("created_at", -1)])
+
+    await db.locations.create_index("slug", unique=True)
+    await db.counters.create_index("name", unique=True)
+
     await db.sessions.create_index("jti", unique=True)
     await db.sessions.create_index("user_id")
     await db.sessions.create_index("expires_at", expireAfterSeconds=0)

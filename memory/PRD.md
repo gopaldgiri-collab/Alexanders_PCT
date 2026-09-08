@@ -98,9 +98,44 @@ Backend imports and starts cleanly; migration ran and is idempotent; both existi
 real Google account) kept exactly 1,000,000 ALEX; reconciliation reports `balanced: true` across all wallets.
 Not exercised: the transfer/lock/reverse endpoints at runtime, and the upgraded wallet UI.
 
+## Implemented — Phase 3 (2026-06): Universal Assets, Ownership & Marketplace
+Extended Phases 1–2 in place. No auth, identity, wallet, economy or ledger code was replaced, and no
+second money system exists — all ALEX movement still goes through the Phase 2 economy service.
+- **Universal Asset Engine** (`app/services/asset_service.py`): one generic `Asset` model with
+  category + type separation driven by the `ASSET_CATEGORIES` registry in config (PROPERTY, LAND, BUILDING,
+  VEHICLE, LANDMARK, DIGITAL_OBJECT, EXPERIENCE open; BUSINESS/COMPANY/BRAND/CREATOR_PRODUCT/COUNTRY/
+  TERRITORY/EVENT/SERVICE reserved and closed). Human-readable codes (`AST-PROP-000001`) from an atomic
+  counter alongside the internal UUID; status, visibility, structured location, extensible metadata and media.
+- **The 10% resale rule** lives in exactly one function: `minimum_resale_price = ceil(previous completed
+  acquisition price × 11 / 10)`, always derived from the last completed sale — never from base value, current
+  valuation or any client-supplied number. Recalculated server-side on listing creation, price change and purchase.
+- **Ownership** (`ownership_service.py`): one record per ownership period with transfer number, acquisition
+  price, acquisition transaction and order; the full set is the preserved provenance history. There is no
+  client-callable `changeOwner`.
+- **Marketplace** (`marketplace_service.py`): `Listing` (unique ACTIVE listing per asset enforced by a partial
+  index) and `Order` (unique idempotency key). Purchase re-reads listing + asset, re-verifies seller ownership,
+  price, buyer wallet and self-purchase, then claims listing and asset with conditional updates so only one of
+  two concurrent buyers can win; settlement runs through `economy_service.settle_order` (MARKETPLACE_PURCHASE +
+  MARKETPLACE_SALE, both referencing `MARKETPLACE_ORDER`/order id), and any later failure reverses settlement
+  rather than leaving a partial sale. Seller cancellation and price updates are blocked while a purchase holds a lock.
+- **World catalogue** (`app/world_seed.py`): 8 locations and 14 primary-market assets (Alexander as seller),
+  spanning 150,000 ALEX collectibles to a 2.4B ALEX landmark, seeded idempotently by `seed_key`.
+- **APIs**: `/api/assets` (discovery, categories, mine, portfolio, detail, history),
+  `/api/marketplace/listings` (+ mine, price, cancel), `/api/marketplace/orders` (+ detail), all rate limited
+  and authorization-derived from the session. Admin gains monitoring only:
+  `/api/admin/marketplace/overview|listings|orders` and `/api/admin/assets` — no ownership or balance editing.
+- **Frontend**: Market discovery with category/sort/price filters and pagination, asset detail with gallery,
+  record, metadata, provenance and disclaimer, purchase confirmation (asset, price, balance, remaining) with a
+  receipt showing transaction and ownership IDs, list-for-sale dialog showing the enforced minimum, remove
+  listing, My Assets with portfolio summary, and a dashboard holdings panel. Market/Assets are now live nav items.
+
+## Verified (inspection only — no test suite run, per instruction)
+Backend imports and starts cleanly; world seed ran once and is idempotent across restarts; frontend compiles
+successfully. Phase 1/2 data untouched. Not exercised at runtime: purchase, listing, cancellation and the new UI.
+
 ## Backlog
-P0: none blocking. P1: admin provisioning command, email delivery for password reset, admin economy UI screen,
-scheduled reconciliation job. P2: reputation, achievements, module scaffolds.
+P1: admin provisioning command, admin economy/marketplace console UI, email delivery for password reset,
+scheduled reconciliation. P2: gifting/private transfers, auctions, richer search, reputation, achievements.
 
 ## Next tasks
-Stop at Phase 2. Phase 3 (marketplace/assets) only on explicit instruction.
+Stop at Phase 3. Phase 4 only on explicit instruction.

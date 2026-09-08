@@ -492,3 +492,50 @@ def limits() -> dict:
         "daily_transfer_limit": str(config.DAILY_TRANSFER_LIMIT_ALEX),
         "message_max_length": config.TRANSFER_MESSAGE_MAX_LENGTH,
     }
+
+
+# ---------------------------------------------------------------------------
+# Marketplace settlement — called by the marketplace service only.
+# The marketplace never touches wallet documents itself.
+# ---------------------------------------------------------------------------
+
+async def settle_order(*, order_id: str, buyer_user_id: str, seller_user_id: str | None,
+                       amount, buyer_alexander_id: str | None = None,
+                       seller_alexander_id: str | None = None,
+                       description: str | None = None, ip: str | None = None):
+    """Debits the buyer and credits the seller for a marketplace order.
+
+    Returns (purchase_transaction, sale_transaction | None). If the seller credit
+    fails, the buyer debit is reversed so no ALEX is stranded. A primary-market
+    asset (seller_user_id is None) has no credit leg — the ALEX is retired by the
+    world, which the ledger records explicitly.
+    """
+    value = parse_amount(amount)
+
+    purchase = await debit(
+        buyer_user_id, value,
+        transaction_type=TransactionType.MARKETPLACE_PURCHASE.value,
+        idempotency_key=f"order:{order_id}:purchase",
+        reference_type="MARKETPLACE_ORDER", reference_id=order_id,
+        description=description, metadata={"counterparty": seller_alexander_id or "ALEXANDER"},
+        ip=ip,
+    )
+
+    if seller_user_id is None:
+        return purchase, None
+
+    try:
+        sale = await credit(
+            seller_user_id, value,
+            transaction_type=TransactionType.MARKETPLACE_SALE.value,
+            idempotency_key=f"order:{order_id}:sale",
+            reference_type="MARKETPLACE_ORDER", reference_id=order_id,
+            description=description, metadata={"counterparty": buyer_alexander_id},
+            ip=ip,
+        )
+    except Exception:
+        await reverse(purchase.id, reason=f"Marketplace order {order_id} settlement failed",
+                      actor_user_id=buyer_user_id, ip=ip)
+        raise transaction_failed()
+
+    return purchase, sale

@@ -185,6 +185,134 @@ class LedgerEntry(BaseDocument):
     reference_id: Optional[str] = None
 
 
+# ---------------------------------------------------------------------------
+# Phase 3 — Universal Asset Engine
+# ---------------------------------------------------------------------------
+
+class AssetStatus(str, Enum):
+    AVAILABLE = "AVAILABLE"
+    LISTED = "LISTED"
+    LOCKED = "LOCKED"
+    SOLD = "SOLD"
+    UNLISTED = "UNLISTED"
+    SUSPENDED = "SUSPENDED"
+    RETIRED = "RETIRED"
+
+
+class AssetVisibility(str, Enum):
+    PUBLIC = "PUBLIC"
+    PRIVATE = "PRIVATE"
+    UNLISTED = "UNLISTED"
+
+
+class Location(BaseDocument):
+    slug: str
+    city: str
+    region: Optional[str] = None
+    country: str
+    district: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+
+
+class Asset(BaseDocument):
+    asset_code: str
+    category: str
+    asset_type: str
+    name: str
+    description: Optional[str] = None
+    location_id: Optional[str] = None
+    location: dict = Field(default_factory=dict)
+    # Exact integer digit strings — the economy never uses floating point.
+    base_value: str
+    current_value: str
+    acquisition_price: Optional[str] = None
+    minimum_resale_price: str
+    status: str = AssetStatus.AVAILABLE.value
+    visibility: str = AssetVisibility.PUBLIC.value
+    owner_user_id: Optional[str] = None  # None = unowned primary-market asset
+    media: dict = Field(default_factory=dict)
+    metadata: dict = Field(default_factory=dict)
+    transfer_count: int = 0
+    locked_by_order_id: Optional[str] = None
+    seed_key: Optional[str] = None
+
+
+class OwnershipStatus(str, Enum):
+    ACTIVE = "ACTIVE"
+    ENDED = "ENDED"
+
+
+class Ownership(BaseDocument):
+    """One record per ownership period. The full set is the ownership history."""
+
+    asset_id: str
+    asset_code: str
+    owner_user_id: str
+    owner_alexander_id: Optional[str] = None
+    previous_owner_user_id: Optional[str] = None
+    previous_owner_alexander_id: Optional[str] = None
+    status: str = OwnershipStatus.ACTIVE.value
+    transfer_number: int = 1
+    acquisition_price: str
+    acquisition_transaction_id: Optional[str] = None
+    order_id: Optional[str] = None
+    acquisition_type: str = "MARKETPLACE_PURCHASE"
+    started_at: str = Field(default_factory=utcnow_iso)
+    ended_at: Optional[str] = None
+
+
+class ListingStatus(str, Enum):
+    ACTIVE = "ACTIVE"
+    SOLD = "SOLD"
+    CANCELLED = "CANCELLED"
+    EXPIRED = "EXPIRED"
+    SUSPENDED = "SUSPENDED"
+
+
+class Listing(BaseDocument):
+    asset_id: str
+    asset_code: str
+    seller_user_id: Optional[str] = None  # None = Alexander primary market
+    seller_alexander_id: Optional[str] = None
+    price: str
+    minimum_price: str
+    currency: str = "ALEX"
+    status: str = ListingStatus.ACTIVE.value
+    expires_at: Optional[str] = None
+    order_id: Optional[str] = None
+    locked_by_order_id: Optional[str] = None
+    metadata: dict = Field(default_factory=dict)
+
+
+class OrderStatus(str, Enum):
+    PENDING = "PENDING"
+    PROCESSING = "PROCESSING"
+    COMPLETED = "COMPLETED"
+    FAILED = "FAILED"
+    CANCELLED = "CANCELLED"
+
+
+class Order(BaseDocument):
+    idempotency_key: str
+    listing_id: str
+    asset_id: str
+    asset_code: str
+    buyer_user_id: str
+    buyer_alexander_id: Optional[str] = None
+    seller_user_id: Optional[str] = None
+    seller_alexander_id: Optional[str] = None
+    price: str
+    currency: str = "ALEX"
+    status: str = OrderStatus.PENDING.value
+    purchase_transaction_id: Optional[str] = None
+    sale_transaction_id: Optional[str] = None
+    ownership_id: Optional[str] = None
+    completed_at: Optional[str] = None
+    failure_reason: Optional[str] = None
+    metadata: dict = Field(default_factory=dict)
+
+
 class Onboarding(BaseDocument):
     user_id: str
     status: str = OnboardingStatus.NOT_STARTED.value
@@ -302,3 +430,28 @@ class TransferRequest(BaseModel):
         if isinstance(v, str):
             return v.replace(",", "").replace(" ", "").strip()
         raise ValueError("Enter a whole ALEX amount greater than zero.")
+
+
+class CreateListingRequest(BaseModel):
+    asset_id: str = Field(min_length=8, max_length=64)
+    price: str = Field(min_length=1, max_length=40)
+    expires_at: Optional[str] = None
+
+    @field_validator("price", mode="before")
+    @classmethod
+    def as_digits(cls, v):
+        return TransferRequest.as_digits(v)
+
+
+class UpdateListingPriceRequest(BaseModel):
+    price: str = Field(min_length=1, max_length=40)
+
+    @field_validator("price", mode="before")
+    @classmethod
+    def as_digits(cls, v):
+        return TransferRequest.as_digits(v)
+
+
+class PurchaseRequest(BaseModel):
+    listing_id: str = Field(min_length=8, max_length=64)
+    idempotency_key: Optional[str] = Field(default=None, max_length=128)

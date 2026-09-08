@@ -8,7 +8,7 @@ router = APIRouter(tags=["config"])
 @router.get("/config")
 async def platform_config():
     return {
-        "phase": 2,
+        "phase": 3,
         "currency": config.CURRENCY_CODE,
         "currency_decimals": config.CURRENCY_DECIMALS,
         "initial_balance": str(config.INITIAL_ALEX_BALANCE),
@@ -22,4 +22,11 @@ async def platform_config():
             # Documentation only — real-money purchasing is not implemented.
             "planned_usd_to_alex_rate": str(config.USD_TO_ALEX_RATE),
         },
+        "marketplace": {
+            "resale_rule": "Minimum resale = previous completed acquisition price + 10%",
+            "resale_multiplier": f"{config.RESALE_MULTIPLIER_NUMERATOR}/{config.RESALE_MULTIPLIER_DENOMINATOR}",
+            "fee_basis_points": config.MARKETPLACE_FEE_BASIS_POINTS,
+            "page_size": config.ASSET_PAGE_SIZE,
+        },
+        "asset_disclaimer": config.ASSET_DISCLAIMER,
     }

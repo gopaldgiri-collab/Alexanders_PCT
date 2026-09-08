@@ -27,6 +27,58 @@ BALANCE_CAS_MAX_ATTEMPTS = 8
 TRANSACTION_PAGE_SIZE = 20
 TRANSACTION_PAGE_MAX_SIZE = 100
 
+# ---------------------------------------------------------------------------
+# Phase 3 — Universal Asset Engine, ownership and marketplace
+# ---------------------------------------------------------------------------
+# The Alexander 10% resale rule, expressed as exact integer arithmetic.
+# minimum resale = ceil(previous completed acquisition price * 11 / 10)
+RESALE_MULTIPLIER_NUMERATOR = 11
+RESALE_MULTIPLIER_DENOMINATOR = 10
+
+ASSET_CODE_PREFIX = "AST"
+
+# Category -> (code fragment, allowed types). Extend here, never in business logic.
+ASSET_CATEGORIES = {
+    "PROPERTY": {"code": "PROP", "types": [
+        "APARTMENT", "PENTHOUSE", "VILLA", "HOUSE", "OFFICE", "COMMERCIAL_SPACE", "HOTEL",
+    ]},
+    "LAND": {"code": "LAND", "types": ["PLOT", "ESTATE", "ISLAND", "DEVELOPMENT_SITE"]},
+    "BUILDING": {"code": "BLDG", "types": ["TOWER", "RESIDENTIAL_BLOCK", "COMPLEX"]},
+    "VEHICLE": {"code": "VEH", "types": [
+        "CAR", "LUXURY_CAR", "SUPERCAR", "PRIVATE_JET", "HELICOPTER", "YACHT",
+    ]},
+    "LANDMARK": {"code": "LMK", "types": [
+        "ICONIC_BUILDING", "LANDMARK", "TOURIST_DESTINATION", "DIGITAL_REPRESENTATION",
+    ]},
+    "DIGITAL_OBJECT": {"code": "DIGI", "types": ["COLLECTIBLE", "ART", "DISPLAY_OBJECT", "DIGITAL_ITEM"]},
+    "EXPERIENCE": {"code": "EXP", "types": ["TRAVEL", "PRIVATE_EVENT", "ACCESS_PASS"]},
+    # Reserved for later phases — architecture only, no business systems yet.
+    "BUSINESS": {"code": "BUS", "types": []},
+    "COMPANY": {"code": "COMP", "types": []},
+    "BRAND": {"code": "BRND", "types": []},
+    "CREATOR_PRODUCT": {"code": "CRTR", "types": []},
+    "COUNTRY": {"code": "CTRY", "types": []},
+    "TERRITORY": {"code": "TERR", "types": []},
+    "EVENT": {"code": "EVNT", "types": []},
+    "SERVICE": {"code": "SRVC", "types": []},
+}
+
+TRADEABLE_CATEGORIES = [
+    "PROPERTY", "LAND", "BUILDING", "VEHICLE", "LANDMARK", "DIGITAL_OBJECT", "EXPERIENCE",
+]
+
+ASSET_PAGE_SIZE = 12
+ASSET_PAGE_MAX_SIZE = 48
+
+# Every Alexander asset is a digital representation inside the game world.
+ASSET_DISCLAIMER = (
+    "Alexander assets are digital items inside the Alexander world. Owning an Alexander "
+    "asset conveys no real-world property, company, brand or territory rights."
+)
+
+# No platform commission is charged in Phase 3; kept configurable for later phases.
+MARKETPLACE_FEE_BASIS_POINTS = 0
+
 # Alexander public identity structure: Alexander_[LETTER]_[NUMBER]
 ALEXANDER_ID_PREFIX = os.environ.get("ALEXANDER_ID_PREFIX", "Alexander")
 ALEXANDER_ID_SEPARATOR = "_"
@@ -63,7 +115,9 @@ FEATURE_FLAGS = {
     "ALEX_ECONOMY": True,
     "ALEX_TRANSFERS": True,
     "ALEX_LEDGER": True,
-    "MARKETPLACE": False,
+    "ASSETS": True,
+    "OWNERSHIP": True,
+    "MARKETPLACE": True,
     "SOCIAL": False,
     "BUSINESS": False,
     "CREATOR": False,

@@ -1,9 +1,11 @@
 export const NAV_MODULES = [
   { id: "home", label: "Home", path: "/dashboard", enabled: true },
+  { id: "market", label: "Market", path: "/market", enabled: true },
+  { id: "assets", label: "Assets", path: "/assets", enabled: true },
+  { id: "wallet", label: "Wallet", path: "/wallet", enabled: true },
+  { id: "profile", label: "Profile", path: "/profile", enabled: true },
   { id: "world", label: "World", path: "/world", enabled: false, badge: "Phase 7",
     description: "Persistent global cities, travel and digital land." },
-  { id: "market", label: "Market", path: "/market", enabled: false, badge: "Phase 3",
-    description: "Peer-to-peer exchange of digital assets and artifacts." },
   { id: "work", label: "Work", path: "/work", enabled: false, badge: "Phase 4",
     description: "Contracts, professions and earning inside Alexander." },
   { id: "create", label: "Create", path: "/create", enabled: false, badge: "Phase 6",
@@ -14,8 +16,24 @@ export const NAV_MODULES = [
     description: "Circles, alliances and citizen-to-citizen presence." },
   { id: "events", label: "Events", path: "/events", enabled: false, badge: "Phase 7",
     description: "Global summits, launches and live world moments." },
-  { id: "wallet", label: "Wallet", path: "/wallet", enabled: true },
-  { id: "profile", label: "Profile", path: "/profile", enabled: true },
 ];
 
 export const COMING_SOON = NAV_MODULES.filter((m) => !m.enabled);
+
+export const ASSET_CATEGORY_FILTERS = [
+  { value: "ALL", label: "All" },
+  { value: "PROPERTY", label: "Property" },
+  { value: "VEHICLE", label: "Vehicles" },
+  { value: "LAND", label: "Land" },
+  { value: "BUILDING", label: "Buildings" },
+  { value: "LANDMARK", label: "Landmarks" },
+  { value: "DIGITAL_OBJECT", label: "Digital Objects" },
+  { value: "EXPERIENCE", label: "Experiences" },
+];
+
+export const ASSET_SORTS = [
+  { value: "NEWEST", label: "Newest" },
+  { value: "OLDEST", label: "Oldest" },
+  { value: "PRICE_ASC", label: "Price · low to high" },
+  { value: "PRICE_DESC", label: "Price · high to low" },
+];

@@ -144,3 +144,83 @@ async def economy_wallets(status: str | None = Query(None), limit: int = Query(5
 async def economy_reconciliation(limit: int = Query(500, le=2000), _: User = Depends(get_admin_user)):
     """Internal integrity check — wallet totals versus net ledger activity."""
     return await ledger_service.reconcile(limit=limit)
+
+
+# ---------------------------------------------------------------------------
+# Phase 3 — asset / marketplace monitoring only.
+# No ownership editing, no balance editing, no economic bypasses.
+# ---------------------------------------------------------------------------
+
+@router.get("/marketplace/overview")
+async def marketplace_overview(_: User = Depends(get_admin_user)):
+    return {
+        "assets_total": await db.assets.count_documents({}),
+        "assets_listed": await db.assets.count_documents({"status": "LISTED"}),
+        "assets_owned": await db.assets.count_documents({"owner_user_id": {"$ne": None}}),
+        "assets_locked": await db.assets.count_documents({"status": "LOCKED"}),
+        "assets_suspended": await db.assets.count_documents({"status": "SUSPENDED"}),
+        "listings_active": await db.listings.count_documents({"status": "ACTIVE"}),
+        "listings_sold": await db.listings.count_documents({"status": "SOLD"}),
+        "orders_total": await db.orders.count_documents({}),
+        "orders_completed": await db.orders.count_documents({"status": "COMPLETED"}),
+        "orders_failed": await db.orders.count_documents({"status": "FAILED"}),
+        "ownership_records": await db.ownerships.count_documents({}),
+    }
+
+
+@router.get("/marketplace/listings")
+async def marketplace_listings(status: str | None = Query(None), limit: int = Query(50, le=200),
+                               _: User = Depends(get_admin_user)):
+    query = {"status": status.upper()} if status else {}
+    docs = await db.listings.find(query).sort("created_at", -1).to_list(limit)
+    return {"listings": [
+        {
+            "listing_id": d["_id"], "asset_code": d.get("asset_code"), "price": d.get("price"),
+            "minimum_price": d.get("minimum_price"), "status": d.get("status"),
+            "seller_alexander_id": d.get("seller_alexander_id"),
+            "created_at": d.get("created_at"),
+        } for d in docs
+    ]}
+
+
+@router.get("/marketplace/orders")
+async def marketplace_orders(status: str | None = Query(None), limit: int = Query(50, le=200),
+                             _: User = Depends(get_admin_user)):
+    query = {"status": status.upper()} if status else {}
+    docs = await db.orders.find(query).sort("created_at", -1).to_list(limit)
+    return {"orders": [
+        {
+            "order_id": d["_id"], "asset_code": d.get("asset_code"), "price": d.get("price"),
+            "status": d.get("status"), "buyer_alexander_id": d.get("buyer_alexander_id"),
+            "seller_alexander_id": d.get("seller_alexander_id"),
+            "purchase_transaction_id": d.get("purchase_transaction_id"),
+            "sale_transaction_id": d.get("sale_transaction_id"),
+            "created_at": d.get("created_at"), "completed_at": d.get("completed_at"),
+            "failure_reason": d.get("failure_reason"),
+        } for d in docs
+    ]}
+
+
+@router.get("/assets")
+async def admin_assets(status: str | None = Query(None), limit: int = Query(50, le=200),
+                       _: User = Depends(get_admin_user)):
+    query = {"status": status.upper()} if status else {}
+    docs = await db.assets.find(query).sort("created_at", -1).to_list(limit)
+    out = []
+    for d in docs:
+        identity = None
+        if d.get("owner_user_id"):
+            identity = await db.alexander_identities.find_one(
+                {"user_id": d["owner_user_id"]}, {"alexander_id": 1}
+            )
+        out.append({
+            "asset_id": d["_id"], "asset_code": d.get("asset_code"), "name": d.get("name"),
+            "category": d.get("category"), "asset_type": d.get("asset_type"),
+            "status": d.get("status"), "visibility": d.get("visibility"),
+            "owner_alexander_id": identity.get("alexander_id") if identity else None,
+            "current_value": d.get("current_value"),
+            "acquisition_price": d.get("acquisition_price"),
+            "minimum_resale_price": d.get("minimum_resale_price"),
+            "transfer_count": d.get("transfer_count", 0),
+        })
+    return {"assets": out}
