@@ -1,0 +1,114 @@
+@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    :root {
+        --background: 240 12% 4%;
+        --foreground: 210 40% 98%;
+        --card: 240 14% 7%;
+        --card-foreground: 210 40% 98%;
+        --popover: 240 16% 6%;
+        --popover-foreground: 210 40% 98%;
+        --primary: 45 60% 52%;
+        --primary-foreground: 240 20% 6%;
+        --secondary: 240 8% 14%;
+        --secondary-foreground: 210 40% 96%;
+        --muted: 240 8% 12%;
+        --muted-foreground: 215 16% 62%;
+        --accent: 45 60% 52%;
+        --accent-foreground: 240 20% 6%;
+        --destructive: 0 62% 45%;
+        --destructive-foreground: 210 40% 98%;
+        --border: 240 8% 16%;
+        --input: 240 8% 16%;
+        --ring: 45 70% 55%;
+        --radius: 0.375rem;
+    }
+}
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+    html {
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+    body {
+        margin: 0;
+        @apply bg-background text-foreground;
+        font-family: "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+        background-color: #070709;
+        background-image:
+            radial-gradient(
+                circle at 12% -10%,
+                rgba(212, 175, 55, 0.13),
+                transparent 45%
+            ),
+            radial-gradient(
+                circle at 88% 8%,
+                rgba(148, 163, 184, 0.07),
+                transparent 40%
+            );
+        background-attachment: fixed;
+    }
+    ::selection {
+        background: rgba(212, 175, 55, 0.28);
+        color: #fff;
+    }
+    *:focus-visible {
+        outline: none;
+        @apply ring-2 ring-amber-400/50 ring-offset-2 ring-offset-[#070709];
+    }
+}
+
+@layer components {
+    .display {
+        font-family: "Cinzel", ui-serif, Georgia, serif;
+    }
+    .mono {
+        font-family: "JetBrains Mono", ui-monospace, monospace;
+    }
+    .glass-panel {
+        background: rgba(18, 18, 26, 0.72);
+        backdrop-filter: blur(18px);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .gold-text {
+        background: linear-gradient(
+            100deg,
+            #8a7322 0%,
+            #e6ca65 38%,
+            #fff3c4 52%,
+            #d4af37 74%,
+            #8a7322 100%
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+    .gold-rule {
+        height: 1px;
+        background: linear-gradient(
+            90deg,
+            rgba(212, 175, 55, 0) 0%,
+            rgba(212, 175, 55, 0.55) 30%,
+            rgba(212, 175, 55, 0) 100%
+        );
+    }
+    .eyebrow {
+        font-family: "JetBrains Mono", ui-monospace, monospace;
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        @apply text-xs text-amber-400/80;
+    }
+}
+
+@layer base {
+    [data-debug-wrapper="true"] {
+        display: contents !important;
+    }
+}

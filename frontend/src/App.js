@@ -1,0 +1,88 @@
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Toaster } from "sonner";
+import { AuthProvider, useAuth } from "@/context/AuthContext";
+import { AppShell } from "@/components/alexander/AppShell";
+import { LoadingScreen } from "@/components/alexander/States";
+import Landing from "@/pages/Landing";
+import Login from "@/pages/Login";
+import Register from "@/pages/Register";
+import ForgotPassword from "@/pages/ForgotPassword";
+import ResetPassword from "@/pages/ResetPassword";
+import Onboarding from "@/pages/Onboarding";
+import Dashboard from "@/pages/Dashboard";
+import Profile from "@/pages/Profile";
+import Wallet from "@/pages/Wallet";
+import Settings from "@/pages/Settings";
+import ComingSoon from "@/pages/ComingSoon";
+import NotFound from "@/pages/NotFound";
+import AuthCallback from "@/pages/AuthCallback";
+import { NAV_MODULES } from "@/constants/navigation";
+import "@/App.css";
+
+function RequireAuth({ children }) {
+  const { session, loading } = useAuth();
+  const location = useLocation();
+  if (loading || session === null) return <LoadingScreen />;
+  if (!session) return <Navigate to="/login" replace state={{ from: location }} />;
+  return children;
+}
+
+function RequireOnboarded({ children }) {
+  const { session } = useAuth();
+  if (session?.account?.onboarding_status !== "COMPLETED") return <Navigate to="/onboarding" replace />;
+  return <AppShell>{children}</AppShell>;
+}
+
+function GuestOnly({ children }) {
+  const { session, loading } = useAuth();
+  if (loading || session === null) return <LoadingScreen />;
+  if (session) {
+    return <Navigate to={session.account?.onboarding_status === "COMPLETED" ? "/dashboard" : "/onboarding"} replace />;
+  }
+  return children;
+}
+
+function OnboardingRoute() {
+  const { session } = useAuth();
+  if (session?.account?.onboarding_status === "COMPLETED") return <Navigate to="/dashboard" replace />;
+  return <Onboarding />;
+}
+
+const lockedModules = NAV_MODULES.filter((m) => !m.enabled);
+
+function AppRoutes() {
+  const location = useLocation();
+  if (location.hash?.includes("session_id=")) return <AuthCallback />;
+
+  return (
+    <Routes>
+      <Route path="/" element={<GuestOnly><Landing /></GuestOnly>} />
+      <Route path="/login" element={<GuestOnly><Login /></GuestOnly>} />
+      <Route path="/register" element={<GuestOnly><Register /></GuestOnly>} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/onboarding" element={<RequireAuth><OnboardingRoute /></RequireAuth>} />
+      <Route path="/dashboard" element={<RequireAuth><RequireOnboarded><Dashboard /></RequireOnboarded></RequireAuth>} />
+      <Route path="/profile" element={<RequireAuth><RequireOnboarded><Profile /></RequireOnboarded></RequireAuth>} />
+      <Route path="/wallet" element={<RequireAuth><RequireOnboarded><Wallet /></RequireOnboarded></RequireAuth>} />
+      <Route path="/settings" element={<RequireAuth><RequireOnboarded><Settings /></RequireOnboarded></RequireAuth>} />
+      {lockedModules.map((m) => (
+        <Route key={m.id} path={m.path}
+          element={<RequireAuth><RequireOnboarded><ComingSoon /></RequireOnboarded></RequireAuth>} />
+      ))}
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <AppRoutes />
+        <Toaster theme="dark" position="top-right"
+          toastOptions={{ style: { background: "rgba(15,15,20,0.96)", border: "1px solid rgba(212,175,55,0.25)", color: "#f8fafc" } }} />
+      </AuthProvider>
+    </BrowserRouter>
+  );
+}

@@ -1,0 +1,91 @@
+{
+  "project_name": "Alexander - Phase 1 Digital-Life Platform Foundation",
+  "theme": "Dark, premium, futuristic visual direction with deep obsidian foundation, sophisticated champagne gold accents, crisp metallic silver trim, micro-textures, and high-contrast typography.",
+  "instructions_to_main_agent": [
+    "Follow the React .js (not .tsx) setup in /app/frontend/src/.",
+    "Implement the reusable Alexander Design System components in frontend/src/components/ui and frontend/src/components/alexander/.",
+    "Ensure ALL interactive and key informational elements have explicit data-testid attributes (e.g., data-testid='login-submit-button', data-testid='alex-balance-display', data-testid='nav-link-world').",
+    "Maintain strict read-only server-authoritative balance of exactly 1,000,000 ALEX across header, dashboard, wallet, and public profile views.",
+    "Implement full onboarding flow: Registration -> Account Created -> Generate unique Alexander ID (e.g. Alexander_G_21) -> Profile Creation -> Preset Avatar Select or Upload -> Initialize -> Enter Alexander Dashboard.",
+    "Ensure header nav link states and non-functional page placeholders ('Coming Soon' module cards) render with pristine luxury presentation rather than generic admin styling.",
+    "Use backdrop-blur glass containers with subtle 1px metallic borders (border-amber-500/20 or border-white/10). NEVER use 100% transparent backgrounds for headers, dropdowns, or modals.",
+    "Use sonner for notifications with customized metallic gold theme styling."
+  ],
+  "typography": {
+    "heading_font": "Cinzel / Cormorant Garamond / Outfit (Serif & Modern Geometric Display)",
+    "body_font": "Plus Jakarta Sans / Inter",
+    "mono_font": "JetBrains Mono (for Alexander IDs, wallet balances, transaction logs)",
+    "scale": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-slate-100",
+      "h2": "text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-tight text-slate-100",
+      "h3": "text-xl sm:text-2xl font-medium tracking-normal text-slate-200",
+      "h4": "text-lg sm:text-xl font-medium text-slate-200",
+      "body": "text-sm sm:text-base font-normal text-slate-300 leading-relaxed",
+      "caption": "text-xs font-mono uppercase tracking-[0.2em] text-amber-400/80"
+    }
+  },
+  "colors": {
+    "background": {
+      "deep_obsidian": "#070709",
+      "surface_dark": "#0f0f14",
+      "card_bg": "rgba(18, 18, 26, 0.75)",
+      "glass_header": "rgba(10, 10, 15, 0.85)"
+    },
+    "accents": {
+      "gold_primary": "#d4af37",
+      "gold_champagne": "#e6ca65",
+      "gold_muted": "#8a7322",
+      "silver_metallic": "#94a3b8",
+      "cyan_neural_subtle": "#38bdf8"
+    },
+    "text": {
+      "primary": "#f8fafc",
+      "secondary": "#94a3b8",
+      "gold_highlight": "#fef08a",
+      "muted": "#64748b"
+    },
+    "borders": {
+      "gold_subtle": "rgba(212, 175, 55, 0.2)",
+      "glass_stroke": "rgba(255, 255, 255, 0.08)",
+      "active_glow": "rgba(230, 202, 101, 0.4)"
+    }
+  },
+  "layout_and_grids": {
+    "hero_grid": "grid grid-cols-1 lg:grid-cols-12 gap-8 items-center",
+    "bento_dashboard": "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6",
+    "coming_soon_grid": "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6",
+    "container_padding": "px-4 sm:px-6 lg:px-12 py-8 max-w-7xl mx-auto"
+  },
+  "component_architecture": {
+    "header": "Sticky glass header with logo, active Alexander ID pill, ALEX balance counter with gold shimmer, primary navigation tabs, profile avatar trigger, and notification dropdown.",
+    "balance_display": "Dedicated ALEX Wallet Balance component with 1,000,000 ALEX, formatted digits, currency badge, gold metallic sheen, and copy/export options.",
+    "preset_avatars": [
+      "https://images.unsplash.com/photo-1729767559071-32ad5d1e3534?crop=entropy&cs=srgb&fm=jpg&q=85 (Aurelia Gold Cyber Portrait)",
+      "https://images.unsplash.com/photo-1698500278205-bf650c97a1f3?crop=entropy&cs=srgb&fm=jpg&q=85 (Obsidian Metallic Geometry)",
+      "https://images.unsplash.com/photo-1667832273606-c4a9e46c7d1a?crop=entropy&cs=srgb&fm=jpg&q=85 (Chrono Gold Waves)",
+      "https://images.unsplash.com/photo-1741356474365-5f0041f89eaa?crop=entropy&cs=srgb&fm=jpg&q=85 (Golden Kinetic Ribbon)"
+    ],
+    "coming_soon_modules": [
+      {"id": "world", "title": "World", "description": "Persistent 3D digital realm expansion & land ownership.", "badge": "Phase 2"},
+      {"id": "market", "title": "Market", "description": "Peer-to-peer asset exchange and digital artifact trading.", "badge": "Phase 2"},
+      {"id": "work", "title": "Work", "description": "Autonomous AI contract labor & skill-node execution.", "badge": "Phase 2"},
+      {"id": "create", "title": "Create", "description": "Neural studio for generative digital life synthesis.", "badge": "Phase 2"},
+      {"id": "business", "title": "Business", "description": "Corporate entity formation & automated treasury ops.", "badge": "Phase 3"},
+      {"id": "social", "title": "Social", "description": "Encrypted neural mesh messaging & clan alliances.", "badge": "Phase 2"},
+      {"id": "events", "title": "Events", "description": "Global digital summit & live metaverse broadcasts.", "badge": "Phase 3"}
+    ]
+  },
+  "motion_and_interactions": {
+    "library": "framer-motion",
+    "card_hover": "hover:-translate-y-1 hover:border-amber-500/40 transition-all duration-300 ease-out shadow-lg hover:shadow-amber-500/10",
+    "button_press": "active:scale-95 transition-transform duration-150",
+    "page_transition": "initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.3 }}"
+  },
+  "universal_guidelines_for_main_agent": [
+    "Never use dark gradients that look muddy. Keep deep dark slate/obsidian solid bases with subtle radial gold ambient glows.",
+    "Do NOT center align body text or form inputs. Maintain crisp left alignment with generous padding.",
+    "Ensure accessibility contrast (APCA / WCAG AA) for all text against dark surfaces.",
+    "All navigation items must be accessible via keyboard and display visible focus rings in gold (ring-2 ring-amber-400/50).",
+    "Avoid generic SaaS looks. Infuse editorial typography, crisp 1px borders, subtle metallic sheen, and high-end digital identity branding."
+  ]
+}
