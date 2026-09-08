@@ -41,3 +41,47 @@ def conflict(code: str, message: str):
 
 def rate_limited(message="Too many attempts. Please try again later."):
     return ApiError(429, "RATE_LIMITED", message)
+
+
+# ---------------------------------------------------------------------------
+# Phase 2 — economy errors
+# ---------------------------------------------------------------------------
+
+def insufficient_balance():
+    return ApiError(409, "INSUFFICIENT_BALANCE", "You do not have enough available ALEX for this transaction.")
+
+
+def invalid_amount(message="Enter a whole ALEX amount greater than zero."):
+    return ApiError(400, "INVALID_AMOUNT", message)
+
+
+def invalid_recipient(message="That Alexander ID does not exist."):
+    return ApiError(404, "INVALID_RECIPIENT", message)
+
+
+def self_transfer():
+    return ApiError(400, "SELF_TRANSFER_NOT_ALLOWED", "You cannot transfer ALEX to yourself.")
+
+
+def wallet_not_active(message="This wallet cannot perform transactions right now."):
+    return ApiError(409, "WALLET_NOT_ACTIVE", message)
+
+
+def wallet_frozen(message="This wallet is frozen and cannot perform transactions."):
+    return ApiError(409, "WALLET_FROZEN", message)
+
+
+def transaction_limit_exceeded(message="This transaction exceeds your transfer limits."):
+    return ApiError(409, "TRANSACTION_LIMIT_EXCEEDED", message)
+
+
+def duplicate_transaction():
+    return ApiError(409, "DUPLICATE_TRANSACTION", "This transaction is already being processed.")
+
+
+def invalid_currency():
+    return ApiError(400, "INVALID_CURRENCY", "Unsupported currency.")
+
+
+def transaction_failed(message="The transaction could not be completed. No ALEX was moved."):
+    return ApiError(409, "TRANSACTION_FAILED", message)

@@ -2,9 +2,30 @@
 import os
 
 CURRENCY_CODE = "ALEX"
+CURRENCY_DECIMALS = 0
 
 # Never hard-code the starting balance elsewhere in the application.
 INITIAL_ALEX_BALANCE = int(os.environ.get("INITIAL_ALEX_BALANCE", "1000000"))
+
+# ---------------------------------------------------------------------------
+# Phase 2 — ALEX economy configuration (single source of truth)
+# ---------------------------------------------------------------------------
+# Documentation only. Real-money purchasing is NOT implemented in any phase yet.
+USD_TO_ALEX_RATE = int(os.environ.get("USD_TO_ALEX_RATE", "1000000"))
+
+MIN_TRANSFER_ALEX = int(os.environ.get("MIN_TRANSFER_ALEX", "1"))
+MAX_TRANSFER_ALEX = int(os.environ.get("MAX_TRANSFER_ALEX", "100000000000"))
+DAILY_TRANSFER_LIMIT_ALEX = int(os.environ.get("DAILY_TRANSFER_LIMIT_ALEX", "500000000000"))
+TRANSFER_MESSAGE_MAX_LENGTH = 140
+
+# Upper sanity bound for a single submitted amount (guards absurd payloads).
+MAX_TRANSACTION_DIGITS = 30
+
+# Optimistic concurrency retries for compare-and-swap balance updates.
+BALANCE_CAS_MAX_ATTEMPTS = 8
+
+TRANSACTION_PAGE_SIZE = 20
+TRANSACTION_PAGE_MAX_SIZE = 100
 
 # Alexander public identity structure: Alexander_[LETTER]_[NUMBER]
 ALEXANDER_ID_PREFIX = os.environ.get("ALEXANDER_ID_PREFIX", "Alexander")
@@ -39,7 +60,9 @@ FEATURE_FLAGS = {
     "PROFILE": True,
     "SETTINGS": True,
     "ADMIN_FOUNDATION": True,
-    "ALEX_ECONOMY": False,
+    "ALEX_ECONOMY": True,
+    "ALEX_TRANSFERS": True,
+    "ALEX_LEDGER": True,
     "MARKETPLACE": False,
     "SOCIAL": False,
     "BUSINESS": False,

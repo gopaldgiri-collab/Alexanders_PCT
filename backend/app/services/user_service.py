@@ -50,8 +50,12 @@ async def session_view(user: User) -> dict:
             "preset_id": avatar.preset_id,
         } if avatar else None,
         "wallet": {
+            "wallet_id": wallet.id,
             "currency": wallet.currency,
-            "balance": wallet.balance,
+            "available": wallet.available,
+            "locked": wallet.locked,
+            "total": wallet.total,
+            "balance": wallet.total,
             "status": wallet.status,
         } if wallet else None,
     }
@@ -77,6 +81,6 @@ async def public_profile_view(alexander_id: str) -> dict | None:
         view["created_at"] = identity.created_at
     if settings.show_balance_publicly:
         wallet = await wallet_service.get_wallet(identity.user_id)
-        view["balance"] = wallet.balance if wallet else None
+        view["balance"] = wallet.total if wallet else None
         view["currency"] = wallet.currency if wallet else None
     return view

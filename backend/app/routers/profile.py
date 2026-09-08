@@ -61,19 +61,3 @@ async def update_settings(payload: SettingsUpdateRequest, request: Request,
                                metadata=updates, ip=client_ip(request))
     settings = await user_service.get_settings(user.id)
     return settings.model_dump(exclude={"id", "user_id", "created_at", "updated_at"})
-
-
-@router.get("/wallet")
-async def get_wallet(user: User = Depends(get_onboarded_user)):
-    """Read-only. There is no client-controlled balance modification in Phase 1."""
-    from ..services import wallet_service
-    wallet = await wallet_service.get_wallet(user.id)
-    if not wallet:
-        raise not_found("WALLET_NOT_FOUND", "Wallet not found.")
-    return {
-        "currency": wallet.currency,
-        "balance": wallet.balance,
-        "status": wallet.status,
-        "initialized_at": wallet.initialized_at,
-        "read_only": True,
-    }

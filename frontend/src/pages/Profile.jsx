@@ -74,7 +74,7 @@ export default function Profile() {
           </div>
           <div className="sm:text-right">
             <p className="eyebrow mb-2">Balance</p>
-            <AlexBalance balance={session?.wallet?.balance} currency={session?.wallet?.currency} testId="profile-alex-balance" />
+            <AlexBalance balance={session?.wallet?.total ?? session?.wallet?.balance} currency={session?.wallet?.currency} testId="profile-alex-balance" />
           </div>
         </div>
       </Panel>

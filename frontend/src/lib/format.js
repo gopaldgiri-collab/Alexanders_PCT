@@ -1,8 +1,33 @@
 /** ALEX balances are exact integer strings from the server — never floats. */
 export function formatAlex(balance) {
   if (balance === null || balance === undefined) return "—";
-  const digits = String(balance).replace(/[^0-9]/g, "") || "0";
-  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const text = String(balance);
+  const sign = text.trim().startsWith("-") ? "-" : text.trim().startsWith("+") ? "+" : "";
+  const digits = text.replace(/[^0-9]/g, "") || "0";
+  return sign + digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+const UNITS = [
+  { value: 1000000000000000n, suffix: "Q" },
+  { value: 1000000000000n, suffix: "T" },
+  { value: 1000000000n, suffix: "B" },
+  { value: 1000000n, suffix: "M" },
+];
+
+/** Presentation only — the exact value always comes from the backend. */
+export function formatAlexCompact(balance) {
+  if (balance === null || balance === undefined) return "—";
+  const digits = String(balance).replace(/[^0-9]/g, "");
+  if (!digits) return "0";
+  const value = BigInt(digits);
+  for (const unit of UNITS) {
+    if (value >= unit.value) {
+      const whole = value / unit.value;
+      const remainder = ((value % unit.value) * 10n) / unit.value;
+      return `${whole}${remainder > 0n ? `.${remainder}` : ""}${unit.suffix}`;
+    }
+  }
+  return formatAlex(digits);
 }
 
 export function formatDate(iso) {

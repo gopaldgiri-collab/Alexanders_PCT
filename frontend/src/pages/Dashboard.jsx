@@ -5,7 +5,7 @@ import { StatusBadge } from "@/components/alexander/StatusBadge";
 import { ComingSoonCard } from "@/components/alexander/ComingSoonCard";
 import { COMING_SOON } from "@/constants/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatAlex } from "@/lib/format";
 
 export default function Dashboard() {
   const { session } = useAuth();
@@ -35,8 +35,11 @@ export default function Dashboard() {
 
         <Panel testId="dashboard-wallet-card">
           <p className="eyebrow mb-4">ALEX Balance</p>
-          <AlexBalance balance={wallet?.balance} currency={wallet?.currency} testId="dashboard-alex-balance" />
-          <p className="mt-4 text-xs text-slate-500">Server-authoritative · Read only in Phase 1</p>
+          <AlexBalance balance={wallet?.total ?? wallet?.balance} currency={wallet?.currency} testId="dashboard-alex-balance" />
+          <p className="mono mt-4 text-xs text-slate-500" data-testid="dashboard-balance-breakdown">
+            {formatAlex(wallet?.available)} available · {formatAlex(wallet?.locked)} locked
+          </p>
+          <p className="mt-2 text-xs text-slate-500">Server-authoritative · every movement is ledgered</p>
         </Panel>
 
         <Panel testId="dashboard-avatar-card">

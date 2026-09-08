@@ -63,7 +63,7 @@ export const AppShell = ({ children }) => {
                 {identity.alexander_id}
               </span>
             )}
-            {wallet && <AlexBalance balance={wallet.balance} size="sm" testId="header-alex-balance" className="hidden sm:flex" />}
+            {wallet && <AlexBalance balance={wallet.total ?? wallet.balance} size="sm" testId="header-alex-balance" className="hidden sm:flex" />}
 
             <DropdownMenu>
               <DropdownMenuTrigger data-testid="header-profile-trigger" aria-label="Account menu" className="rounded-full">

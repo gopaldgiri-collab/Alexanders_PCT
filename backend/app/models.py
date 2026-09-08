@@ -92,12 +92,97 @@ class Avatar(BaseDocument):
     items: list[dict] = Field(default_factory=list)
 
 
+class WalletStatus(str, Enum):
+    ACTIVE = "ACTIVE"
+    FROZEN = "FROZEN"
+    CLOSED = "CLOSED"
+
+
 class Wallet(BaseDocument):
     user_id: str
     currency: str = "ALEX"
-    balance: str = "0"  # exact integer digits, never a float
-    status: str = "ACTIVE"
+    # Exact integer digit strings — never floating point.
+    available: str = "0"
+    locked: str = "0"
+    balance: str = "0"  # denormalized total (available + locked)
+    status: str = WalletStatus.ACTIVE.value
     initialized_at: Optional[str] = None
+
+    @property
+    def total(self) -> str:
+        return str(int(self.available) + int(self.locked))
+
+
+class TransactionType(str, Enum):
+    # Phase 2 — implemented
+    INITIAL_ALLOCATION = "INITIAL_ALLOCATION"
+    CREDIT = "CREDIT"
+    DEBIT = "DEBIT"
+    TRANSFER = "TRANSFER"
+    REVERSAL = "REVERSAL"
+    LOCK = "LOCK"
+    UNLOCK = "UNLOCK"
+    # Reserved for later phases — architecture only, no business logic yet.
+    MARKETPLACE_PURCHASE = "MARKETPLACE_PURCHASE"
+    MARKETPLACE_SALE = "MARKETPLACE_SALE"
+    SALARY = "SALARY"
+    CREATOR_REVENUE = "CREATOR_REVENUE"
+    BUSINESS_REVENUE = "BUSINESS_REVENUE"
+    ADVERTISING = "ADVERTISING"
+    SPONSORSHIP = "SPONSORSHIP"
+    REFUND = "REFUND"
+    AUCTION = "AUCTION"
+    PROPERTY_PURCHASE = "PROPERTY_PURCHASE"
+    VEHICLE_PURCHASE = "VEHICLE_PURCHASE"
+
+
+class TransactionStatus(str, Enum):
+    PENDING = "PENDING"
+    COMPLETED = "COMPLETED"
+    FAILED = "FAILED"
+
+
+class LedgerDirection(str, Enum):
+    DEBIT = "DEBIT"
+    CREDIT = "CREDIT"
+
+
+class Transaction(BaseDocument):
+    """Immutable once COMPLETED. Corrections are made with a REVERSAL transaction."""
+
+    idempotency_key: str
+    currency: str = "ALEX"
+    amount: str
+    transaction_type: str
+    status: str = TransactionStatus.PENDING.value
+    sender_user_id: Optional[str] = None
+    sender_wallet_id: Optional[str] = None
+    sender_alexander_id: Optional[str] = None
+    receiver_user_id: Optional[str] = None
+    receiver_wallet_id: Optional[str] = None
+    receiver_alexander_id: Optional[str] = None
+    reference_type: Optional[str] = None
+    reference_id: Optional[str] = None
+    description: Optional[str] = None
+    metadata: dict = Field(default_factory=dict)
+    completed_at: Optional[str] = None
+    failure_reason: Optional[str] = None
+    reverses_transaction_id: Optional[str] = None
+
+
+class LedgerEntry(BaseDocument):
+    """Double-entry record used for reconciliation. Append-only."""
+
+    transaction_id: str
+    wallet_id: str
+    user_id: str
+    direction: str
+    amount: str
+    balance_after: str
+    currency: str = "ALEX"
+    transaction_type: str
+    reference_type: Optional[str] = None
+    reference_id: Optional[str] = None
 
 
 class Onboarding(BaseDocument):
@@ -201,3 +286,19 @@ class SettingsUpdateRequest(BaseModel):
 
 class AccountStatusUpdateRequest(BaseModel):
     status: AccountStatus
+
+
+class TransferRequest(BaseModel):
+    recipient_alexander_id: str = Field(min_length=3, max_length=64)
+    amount: str = Field(min_length=1, max_length=40)
+    message: Optional[str] = Field(default=None, max_length=140)
+    idempotency_key: Optional[str] = Field(default=None, max_length=128)
+
+    @field_validator("amount", mode="before")
+    @classmethod
+    def as_digits(cls, v):
+        if isinstance(v, int):
+            return str(v)
+        if isinstance(v, str):
+            return v.replace(",", "").replace(" ", "").strip()
+        raise ValueError("Enter a whole ALEX amount greater than zero.")

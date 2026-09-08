@@ -63,11 +63,44 @@ complete (twice) → wallet reads exactly `1,000,000` once; wallet blocked pre-o
 players; public profile returns only public fields; dev reset token issued. Frontend login → dashboard rendered.
 Not verified: Google OAuth round-trip (needs a real Google account), avatar upload through the UI.
 
+## Implemented — Phase 2 (2026-06): ALEX economy & ledger
+Extended Phase 1 in place; no system was rebuilt or duplicated.
+- `app/services/economy_service.py` — the single authoritative balance engine: amount parsing (exact integers,
+  no floats), optimistic compare-and-swap balance mutation, `credit` / `debit` / `transfer` / `lock` / `unlock` /
+  `reverse` / `allocate_initial`. Only `transfer` is reachable by a player; there is no client-facing credit API.
+- `app/services/ledger_service.py` — double-entry read side: cursor-paginated history with
+  ALL/RECEIVED/SENT/SYSTEM/PENDING/FAILED filters, owner-scoped transaction detail, wallet-vs-ledger reconciliation.
+- Models — `Wallet` gained `available` / `locked` / derived `total` and `WalletStatus` (ACTIVE/FROZEN/CLOSED);
+  new `Transaction` (idempotency key, type, status, sender/receiver wallet + user + Alexander ID, reference
+  type/id, description, metadata, timestamps, `reverses_transaction_id`) and append-only `LedgerEntry`.
+- Integrity: unique indexes on `transactions.idempotency_key`, `(user_id, currency)` wallets,
+  `(transaction_id, wallet_id, direction)` ledger entries, one initial allocation per user; available balance can
+  never go negative; completed transactions are never mutated or deleted; a failed transfer leg is compensated
+  with an automatic REVERSAL so no partial transfer can survive.
+- `app/migrations.py` — safe, idempotent upgrade: Phase 1 wallets gain `available`/`locked` with the existing
+  balance preserved, and Phase 1 initial allocations are backfilled into the ledger without touching balances.
+- `app/routers/wallet.py` — `GET /api/wallet`, `/wallet/limits`, `/wallet/recipient/{alexander_id}`,
+  `POST /wallet/transfer` (rate limited, idempotency key), `GET /wallet/transactions`,
+  `GET /wallet/transactions/{id}` (own only). The Phase 1 wallet endpoint moved here.
+- Admin monitoring only — `/api/admin/economy/overview|transactions|wallets|reconciliation`.
+  No add / remove / set / edit balance endpoint or button exists anywhere.
+- Config centralized in `app/config.py`: `CURRENCY_CODE`, `CURRENCY_DECIMALS`, `INITIAL_ALEX_BALANCE`,
+  `MIN_TRANSFER_ALEX`, `MAX_TRANSFER_ALEX`, `DAILY_TRANSFER_LIMIT_ALEX`, and a documentation-only
+  `USD_TO_ALEX_RATE` ($1 = 1,000,000 ALEX). No payment provider anywhere.
+- Frontend — wallet page rebuilt in the existing visual language: available/locked/total, transfer dialog with
+  review → confirm → receipt (transaction ID), filtered paginated history, transaction detail dialog,
+  BigInt compact formatting (1.2B / 1.5T) alongside exact values. Dashboard/header show the authoritative total.
+- Bug found and fixed while migrating: `sparse` unique indexes also index explicit `null`, which blocked a second
+  password-only user and the ledger backfill. Replaced with partial unique indexes (`$type: "string"`).
+
+## Verified (inspection only — no test suite run, per instruction)
+Backend imports and starts cleanly; migration ran and is idempotent; both existing accounts (one password, one
+real Google account) kept exactly 1,000,000 ALEX; reconciliation reports `balanced: true` across all wallets.
+Not exercised: the transfer/lock/reverse endpoints at runtime, and the upgraded wallet UI.
+
 ## Backlog
-P0 (Phase 2 prerequisites): immutable ALEX ledger, transactional balance mutations, controlled admin provisioning CLI.
-P1: email delivery provider behind the existing reset service, email verification flow, admin console UI,
-controlled Alexander ID rename mechanism, avatar inventory/customization schema.
-P2: reputation system, achievements, module scaffolds for World/Market/Work/Create/Business/Social/Events.
+P0: none blocking. P1: admin provisioning command, email delivery for password reset, admin economy UI screen,
+scheduled reconciliation job. P2: reputation, achievements, module scaffolds.
 
 ## Next tasks
-Stop at Phase 1. Phase 2 (ALEX economy + ledger) only on explicit instruction.
+Stop at Phase 2. Phase 3 (marketplace/assets) only on explicit instruction.
