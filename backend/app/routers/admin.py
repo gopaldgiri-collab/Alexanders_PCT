@@ -375,6 +375,58 @@ async def social_relationships(kind: str | None = Query(None), status: str | Non
     return {"relationships": out}
 
 
+@router.get("/work/overview")
+async def work_overview(_: User = Depends(get_admin_user)):
+    """Monitoring only. Admins cannot complete work, mint ALEX or change reputation."""
+    skill_rows = [
+        row async for row in db.citizen_skills.aggregate([
+            {"$group": {"_id": "$category", "citizens": {"$sum": 1},
+                        "avg_level": {"$avg": "$level"}}},
+            {"$sort": {"citizens": -1}},
+        ])
+    ]
+    return {
+        "listings_total": await db.work_listings.count_documents({}),
+        "listings_open": await db.work_listings.count_documents({"status": "OPEN"}),
+        "listings_in_progress": await db.work_listings.count_documents({"status": "IN_PROGRESS"}),
+        "listings_completed": await db.work_listings.count_documents({"status": "COMPLETED"}),
+        "listings_cancelled": await db.work_listings.count_documents({"status": "CANCELLED"}),
+        "applications_total": await db.work_applications.count_documents({}),
+        "orders_active": await db.work_orders.count_documents(
+            {"status": {"$in": ["IN_PROGRESS", "SUBMITTED", "REJECTED"]}}),
+        "orders_completed": await db.work_orders.count_documents({"status": "COMPLETED"}),
+        "orders_cancelled": await db.work_orders.count_documents({"status": "CANCELLED"}),
+        "work_payments": await db.transactions.count_documents(
+            {"transaction_type": "WORK_PAYMENT", "status": "COMPLETED"}),
+        "reviews_total": await db.work_reviews.count_documents({}),
+        "products_total": await db.digital_products.count_documents({}),
+        "products_published": await db.digital_products.count_documents({"status": "PUBLISHED"}),
+        "product_sales": await db.digital_product_orders.count_documents({"status": "COMPLETED"}),
+        "challenge_claims": await db.challenge_completions.count_documents({}),
+        "achievements_unlocked": await db.citizen_achievements.count_documents({}),
+        "careers": await db.career_profiles.count_documents({}),
+        "skill_distribution": [
+            {"category": r["_id"], "citizens": r["citizens"],
+             "average_level": round(r.get("avg_level") or 0, 2)}
+            for r in skill_rows
+        ],
+    }
+
+
+@router.get("/work/listings")
+async def admin_work_listings(status: str | None = Query(None), limit: int = Query(50, le=200),
+                              _: User = Depends(get_admin_user)):
+    query = {"status": status.upper()} if status else {}
+    docs = await db.work_listings.find(query).sort("created_at", -1).to_list(limit)
+    return {"listings": [
+        {"listing_id": d["_id"], "title": d.get("title"), "work_type": d.get("work_type"),
+         "reward": d.get("reward"), "status": d.get("status"),
+         "employer_alexander_id": d.get("employer_alexander_id"),
+         "applications": d.get("application_count", 0), "created_at": d.get("created_at")}
+        for d in docs
+    ]}
+
+
 @router.get("/social/reports")
 async def social_reports(status: str | None = Query(None), page: int = Query(1, ge=1),
                          page_size: int = Query(25, le=100),

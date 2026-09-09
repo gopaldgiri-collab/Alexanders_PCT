@@ -7,12 +7,20 @@ from typing import Optional
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from .config import (
+    CAREER_TITLE_MAX_LENGTH,
     CONNECTION_REQUEST_MESSAGE_MAX_LENGTH,
     DIGITAL_TITLE_MAX_LENGTH,
     FEATURED_ASSETS_MAX,
     MESSAGE_MAX_LENGTH,
     MIN_PASSWORD_LENGTH,
+    PRODUCT_DESCRIPTION_MAX_LENGTH,
+    PRODUCT_TITLE_MAX_LENGTH,
     PROFILE_BIO_MAX_LENGTH,
+    WORK_DESCRIPTION_MAX_LENGTH,
+    WORK_MAX_DURATION_DAYS,
+    WORK_REVIEW_COMMENT_MAX_LENGTH,
+    WORK_SUBMISSION_MAX_LENGTH,
+    WORK_TITLE_MAX_LENGTH,
 )
 
 
@@ -132,6 +140,12 @@ class TransactionType(str, Enum):
     # Reserved for later phases — architecture only, no business logic yet.
     MARKETPLACE_PURCHASE = "MARKETPLACE_PURCHASE"
     MARKETPLACE_SALE = "MARKETPLACE_SALE"
+    # Phase 6 — digital work, creation and controlled system rewards.
+    WORK_PAYMENT = "WORK_PAYMENT"
+    WORK_EARNING = "WORK_EARNING"
+    DIGITAL_PRODUCT_PURCHASE = "DIGITAL_PRODUCT_PURCHASE"
+    DIGITAL_PRODUCT_SALE = "DIGITAL_PRODUCT_SALE"
+    CHALLENGE_REWARD = "CHALLENGE_REWARD"
     SALARY = "SALARY"
     CREATOR_REVENUE = "CREATOR_REVENUE"
     BUSINESS_REVENUE = "BUSINESS_REVENUE"
@@ -472,6 +486,15 @@ class AccountStatusUpdateRequest(BaseModel):
     status: AccountStatus
 
 
+def digits_only(value):
+    """Normalises a client-supplied ALEX amount string. Never a float."""
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, str):
+        return value.replace(",", "").replace(" ", "").strip()
+    return value
+
+
 class TransferRequest(BaseModel):
     recipient_alexander_id: str = Field(min_length=3, max_length=64)
     amount: str = Field(min_length=1, max_length=40)
@@ -496,7 +519,7 @@ class CreateListingRequest(BaseModel):
     @field_validator("price", mode="before")
     @classmethod
     def as_digits(cls, v):
-        return TransferRequest.as_digits(v)
+        return digits_only(v)
 
 
 class UpdateListingPriceRequest(BaseModel):
@@ -505,7 +528,7 @@ class UpdateListingPriceRequest(BaseModel):
     @field_validator("price", mode="before")
     @classmethod
     def as_digits(cls, v):
-        return TransferRequest.as_digits(v)
+        return digits_only(v)
 
 
 class PurchaseRequest(BaseModel):
@@ -870,3 +893,229 @@ class CreateReportRequest(BaseModel):
 class ReportStatusUpdateRequest(BaseModel):
     status: ReportStatus
     resolution_note: Optional[str] = Field(default=None, max_length=500)
+
+
+# ---------------------------------------------------------------------------
+# Phase 6 — digital work, skills, earning and creation
+#
+# No balance, ledger, ownership, world or identity data is stored here: ALEX
+# always moves through the Phase 2 economy service.
+# ---------------------------------------------------------------------------
+
+class CareerProfile(BaseDocument):
+    user_id: str
+    title: Optional[str] = None
+    total_xp: int = 0
+    career_level: int = 1
+    work_completed: int = 0
+    work_cancelled: int = 0
+    lifetime_earnings: str = "0"       # mirror of settled WORK/PRODUCT credits
+    creator_earnings: str = "0"
+    products_published: int = 0
+    rating_total: int = 0
+    rating_count: int = 0
+    show_career: bool = True
+    show_skills: bool = True
+    show_work_history: bool = True
+    show_products: bool = True
+    show_earnings: bool = False        # earnings are private by default
+    show_on_leaderboard: bool = True
+
+
+class CitizenSkill(BaseDocument):
+    user_id: str
+    skill_code: str
+    category: str
+    xp: int = 0
+    level: int = 1
+
+
+class WorkListing(BaseDocument):
+    employer_user_id: str
+    employer_alexander_id: Optional[str] = None
+    work_type: str = "TASK"
+    title: str
+    description: Optional[str] = None
+    skills: list[str] = Field(default_factory=list)
+    reward: str                        # exact integer ALEX string
+    currency: str = "ALEX"
+    status: str = "OPEN"
+    remote: bool = True
+    city_id: Optional[str] = None
+    city_name: Optional[str] = None
+    duration_days: int = 7
+    application_count: int = 0
+    accepted_application_id: Optional[str] = None
+    work_order_id: Optional[str] = None
+    escrow_locked: bool = False
+    closed_at: Optional[str] = None
+    metadata: dict = Field(default_factory=dict)
+
+
+class WorkApplication(BaseDocument):
+    listing_id: str
+    worker_user_id: str
+    worker_alexander_id: Optional[str] = None
+    employer_user_id: str
+    message: Optional[str] = None
+    status: str = "APPLIED"
+    responded_at: Optional[str] = None
+
+
+class WorkOrder(BaseDocument):
+    """One accepted engagement: escrow, delivery, approval and payment."""
+
+    listing_id: str
+    application_id: str
+    employer_user_id: str
+    worker_user_id: str
+    work_type: str
+    title: str
+    reward: str
+    currency: str = "ALEX"
+    status: str = "IN_PROGRESS"
+    submission: Optional[str] = None
+    submitted_at: Optional[str] = None
+    approved_at: Optional[str] = None
+    cancelled_at: Optional[str] = None
+    rejection_reason: Optional[str] = None
+    payment_transaction_id: Optional[str] = None
+    earning_transaction_id: Optional[str] = None
+    escrow_locked: bool = False
+    city_id: Optional[str] = None
+    xp_awarded: int = 0
+
+
+class WorkReview(BaseDocument):
+    work_order_id: str
+    reviewer_user_id: str
+    reviewee_user_id: str
+    rating: int = 5
+    comment: Optional[str] = None
+
+
+class LearningCompletion(BaseDocument):
+    user_id: str
+    activity_code: str
+    skill_code: str
+    xp: int = 0
+
+
+class ChallengeCompletion(BaseDocument):
+    user_id: str
+    challenge_code: str
+    period_key: str
+    xp: int = 0
+    alex: str = "0"
+    reward_transaction_id: Optional[str] = None
+
+
+class CitizenAchievement(BaseDocument):
+    user_id: str
+    achievement_code: str
+    awarded_at: str = Field(default_factory=utcnow_iso)
+    metadata: dict = Field(default_factory=dict)
+
+
+class DigitalProduct(BaseDocument):
+    creator_user_id: str
+    creator_alexander_id: Optional[str] = None
+    title: str
+    description: Optional[str] = None
+    product_type: str = "OTHER"
+    price: str = "0"
+    currency: str = "ALEX"
+    status: str = "DRAFT"
+    visibility: str = "PUBLIC"
+    version: str = "1.0"
+    sales_count: int = 0
+    revenue: str = "0"
+    skills: list[str] = Field(default_factory=list)
+    media: dict = Field(default_factory=dict)
+    # Reference information only. Alexander never executes citizen-supplied code.
+    metadata: dict = Field(default_factory=dict)
+    published_at: Optional[str] = None
+
+
+class DigitalProductOrder(BaseDocument):
+    product_id: str
+    buyer_user_id: str
+    creator_user_id: str
+    price: str
+    currency: str = "ALEX"
+    status: str = "COMPLETED"
+    purchase_transaction_id: Optional[str] = None
+    sale_transaction_id: Optional[str] = None
+
+
+# ---------- Phase 6 request payloads ----------
+
+class CareerUpdateRequest(BaseModel):
+    title: Optional[str] = Field(default=None, max_length=CAREER_TITLE_MAX_LENGTH)
+    show_career: Optional[bool] = None
+    show_skills: Optional[bool] = None
+    show_work_history: Optional[bool] = None
+    show_products: Optional[bool] = None
+    show_earnings: Optional[bool] = None
+    show_on_leaderboard: Optional[bool] = None
+
+
+class CreateWorkRequest(BaseModel):
+    work_type: str = Field(default="TASK", max_length=16)
+    title: str = Field(min_length=4, max_length=WORK_TITLE_MAX_LENGTH)
+    description: Optional[str] = Field(default=None, max_length=WORK_DESCRIPTION_MAX_LENGTH)
+    skills: list[str] = Field(default_factory=list)
+    reward: str = Field(min_length=1, max_length=40)
+    remote: bool = True
+    city_id: Optional[str] = Field(default=None, max_length=64)
+    duration_days: int = Field(default=7, ge=1, le=WORK_MAX_DURATION_DAYS)
+
+    @field_validator("reward", mode="before")
+    @classmethod
+    def as_digits(cls, v):
+        return digits_only(v)
+
+
+class ApplyWorkRequest(BaseModel):
+    message: Optional[str] = Field(default=None, max_length=500)
+
+
+class SubmitWorkRequest(BaseModel):
+    submission: str = Field(min_length=1, max_length=WORK_SUBMISSION_MAX_LENGTH)
+
+
+class RejectWorkRequest(BaseModel):
+    reason: Optional[str] = Field(default=None, max_length=500)
+
+
+class WorkReviewRequest(BaseModel):
+    rating: int = Field(ge=1, le=5)
+    comment: Optional[str] = Field(default=None, max_length=WORK_REVIEW_COMMENT_MAX_LENGTH)
+
+
+class CreateProductRequest(BaseModel):
+    title: str = Field(min_length=3, max_length=PRODUCT_TITLE_MAX_LENGTH)
+    description: Optional[str] = Field(default=None, max_length=PRODUCT_DESCRIPTION_MAX_LENGTH)
+    product_type: str = Field(default="OTHER", max_length=24)
+    price: str = Field(default="0", max_length=40)
+    version: Optional[str] = Field(default="1.0", max_length=16)
+    skills: list[str] = Field(default_factory=list)
+    reference_url: Optional[str] = Field(default=None, max_length=500)
+
+    @field_validator("price", mode="before")
+    @classmethod
+    def as_digits(cls, v):
+        return digits_only(v)
+
+
+class UpdateProductRequest(BaseModel):
+    title: Optional[str] = Field(default=None, max_length=PRODUCT_TITLE_MAX_LENGTH)
+    description: Optional[str] = Field(default=None, max_length=PRODUCT_DESCRIPTION_MAX_LENGTH)
+    price: Optional[str] = Field(default=None, max_length=40)
+    version: Optional[str] = Field(default=None, max_length=16)
+    status: Optional[str] = Field(default=None, max_length=16)
+
+    @field_validator("price", mode="before")
+    @classmethod
+    def as_digits(cls, v):
+        return digits_only(v) if v is not None else v

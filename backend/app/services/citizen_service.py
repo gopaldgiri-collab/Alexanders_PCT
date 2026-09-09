@@ -305,6 +305,14 @@ async def card(target_user_id: str, viewer_user_id: str | None = None, *,
         }
     if settings.show_connection_counts or is_self:
         base["counts"] = await social_service.counts(target_user_id)
+    try:
+        from . import career_service
+        career = await career_service.read_career(target_user_id)
+        if career.show_career or is_self:
+            base["career"] = {"title": career.title, "career_level": career.career_level,
+                              "reputation": await career_service.reputation(target_user_id)}
+    except Exception:  # pragma: no cover
+        pass
     return base
 
 
@@ -391,6 +399,20 @@ async def public_profile(alexander_id: str, viewer_user_id: str | None = None) -
         view["visited_locations"] = None
 
     view["show_activity"] = bool(settings.show_activity) or is_self
+
+    # Phase 6: career, skills, reputation and creations — privacy still governed
+    # by the Phase 5 profile visibility resolved above.
+    try:
+        from . import career_service, product_service
+        view["career"] = await career_service.public_career(
+            target_user_id, viewer_user_id, visibility
+        )
+        career = await career_service.read_career(target_user_id)
+        view["products"] = await product_service.public_products(target_user_id) \
+            if (career.show_products or is_self) else []
+    except Exception:  # pragma: no cover - career is additive to the profile
+        view["career"] = None
+        view["products"] = []
     return view
 
 

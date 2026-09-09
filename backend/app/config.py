@@ -212,6 +212,118 @@ SOCIAL_DISCLAIMER = (
     "ALEX holdings and are not a real-world net worth."
 )
 
+# ---------------------------------------------------------------------------
+# Phase 6 — digital work, skills, earning and creation
+# ---------------------------------------------------------------------------
+# Skill catalogue. Extend here (or seed into the database) — never in the frontend.
+SKILL_CATEGORIES = {
+    "TECHNOLOGY": ["SOFTWARE_DEVELOPMENT", "AI", "CYBERSECURITY", "CLOUD", "DATA",
+                   "WEB_DEVELOPMENT"],
+    "BUSINESS": ["SALES", "MARKETING", "BUSINESS_DEVELOPMENT", "ENTREPRENEURSHIP", "FINANCE",
+                 "STRATEGY"],
+    "CREATIVE": ["GRAPHIC_DESIGN", "UI_UX", "PHOTOGRAPHY", "VIDEO", "WRITING", "MUSIC"],
+    "PROFESSIONAL": ["CONSULTING", "PROJECT_MANAGEMENT", "RESEARCH", "EDUCATION", "OPERATIONS"],
+}
+SKILL_LEVEL_NAMES = [
+    "Beginner", "Novice", "Learner", "Skilled", "Competent",
+    "Advanced", "Expert", "Master", "Elite", "Legendary",
+]
+SKILL_MAX_LEVEL = 10
+# Cumulative XP required to reach each skill level (index 0 = level 1).
+SKILL_LEVEL_XP = [0, 250, 750, 1750, 3500, 6000, 10000, 16000, 25000, 40000]
+CAREER_LEVEL_XP_STEP = int(os.environ.get("CAREER_LEVEL_XP_STEP", "500"))
+CAREER_TITLE_MAX_LENGTH = 48
+
+WORK_TYPES = ["TASK", "FREELANCE", "PROJECT", "CONTRACT"]
+WORK_STATUSES = ["DRAFT", "OPEN", "CLOSED", "IN_PROGRESS", "SUBMITTED", "COMPLETED", "CANCELLED"]
+APPLICATION_STATUSES = ["APPLIED", "SHORTLISTED", "ACCEPTED", "REJECTED", "WITHDRAWN"]
+WORK_ORDER_STATUSES = ["IN_PROGRESS", "SUBMITTED", "APPROVED", "REJECTED", "CANCELLED",
+                       "COMPLETED"]
+WORK_TITLE_MAX_LENGTH = 120
+WORK_DESCRIPTION_MAX_LENGTH = 2000
+WORK_SUBMISSION_MAX_LENGTH = 4000
+WORK_MIN_REWARD_ALEX = int(os.environ.get("WORK_MIN_REWARD_ALEX", "10000"))
+WORK_MAX_REWARD_ALEX = int(os.environ.get("WORK_MAX_REWARD_ALEX", "50000000000"))
+WORK_MAX_OPEN_LISTINGS = int(os.environ.get("WORK_MAX_OPEN_LISTINGS", "20"))
+WORK_MAX_DURATION_DAYS = 365
+WORK_PAGE_SIZE = 12
+WORK_PAGE_MAX_SIZE = 48
+# XP awarded on approved work, by type. Server-side only.
+WORK_XP_REWARD = {"TASK": 120, "FREELANCE": 250, "PROJECT": 600, "CONTRACT": 900}
+WORK_REVIEW_COMMENT_MAX_LENGTH = 500
+
+PRODUCT_TYPES = ["SOFTWARE", "TEMPLATE", "DESIGN", "DOCUMENT", "COURSE", "TOOL", "GAME",
+                 "EXPERIENCE", "OTHER"]
+PRODUCT_STATUSES = ["DRAFT", "PUBLISHED", "UNPUBLISHED", "SUSPENDED"]
+PRODUCT_TITLE_MAX_LENGTH = 120
+PRODUCT_DESCRIPTION_MAX_LENGTH = 2000
+PRODUCT_MIN_PRICE_ALEX = int(os.environ.get("PRODUCT_MIN_PRICE_ALEX", "0"))
+PRODUCT_MAX_PRICE_ALEX = int(os.environ.get("PRODUCT_MAX_PRICE_ALEX", "50000000000"))
+PRODUCT_PUBLISH_XP = 300
+PRODUCT_PAGE_SIZE = 12
+
+# Learning activities improve skills. XP is applied server-side, once per activity.
+LEARNING_ACTIVITIES = [
+    {"code": "REACT_FUNDAMENTALS", "title": "React Fundamentals", "skill": "WEB_DEVELOPMENT",
+     "xp": 250, "summary": "Components, state and composition."},
+    {"code": "AI_BASICS", "title": "AI Basics", "skill": "AI", "xp": 300,
+     "summary": "Models, prompts and applied intelligence."},
+    {"code": "SALES_CHALLENGE", "title": "Sales Challenge", "skill": "SALES", "xp": 500,
+     "summary": "Position value and close a digital deal."},
+    {"code": "DESIGN_SYSTEMS", "title": "Design Systems", "skill": "UI_UX", "xp": 250,
+     "summary": "Tokens, hierarchy and premium interfaces."},
+    {"code": "BUSINESS_STRATEGY", "title": "Business Strategy", "skill": "STRATEGY", "xp": 300,
+     "summary": "Build a durable digital advantage."},
+    {"code": "SECURE_ENGINEERING", "title": "Secure Engineering", "skill": "CYBERSECURITY",
+     "xp": 350, "summary": "Protect citizens, data and value."},
+]
+
+# Challenges are verified server-side from real activity — clients cannot claim rewards.
+CHALLENGES = [
+    {"code": "DAILY_WORK", "period": "DAILY", "title": "Complete approved work",
+     "description": "Have one piece of work approved today.", "xp": 500,
+     "alex": 100000, "rule": "WORK_APPROVED"},
+    {"code": "DAILY_LEARNING", "period": "DAILY", "title": "Learn something new",
+     "description": "Complete one learning activity today.", "xp": 250,
+     "alex": 50000, "rule": "LEARNING_COMPLETED"},
+    {"code": "CREATOR_FIRST_PRODUCT", "period": "ONCE", "title": "Creator challenge",
+     "description": "Publish your first digital product.", "xp": 1000,
+     "alex": 250000, "rule": "PRODUCT_PUBLISHED"},
+    {"code": "FIRST_APPLICATION", "period": "ONCE", "title": "Enter the work market",
+     "description": "Apply for your first piece of digital work.", "xp": 200,
+     "alex": 25000, "rule": "APPLICATION_CREATED"},
+]
+# Hard ceiling on system-generated ALEX per challenge claim (economic safety).
+CHALLENGE_MAX_ALEX_REWARD = int(os.environ.get("CHALLENGE_MAX_ALEX_REWARD", "1000000"))
+
+ACHIEVEMENT_DEFINITIONS = {
+    "FIRST_JOB": {"label": "First Job", "description": "Complete your first piece of work."},
+    "FIRST_MILLION": {"label": "First Million",
+                      "description": "Earn 1,000,000 ALEX from digital work."},
+    "CREATOR": {"label": "Creator", "description": "Publish your first digital product."},
+    "ENTREPRENEUR": {"label": "Entrepreneur", "description": "Create your first work listing."},
+    "SKILL_MASTER": {"label": "Master", "description": "Reach the highest level in a skill."},
+    "GLOBAL_CITIZEN": {"label": "Global Citizen",
+                       "description": "Work with citizens from five cities."},
+}
+ACHIEVEMENT_FIRST_MILLION_ALEX = 1000000
+ACHIEVEMENT_GLOBAL_CITIZEN_CITIES = 5
+
+LEADERBOARD_SIZE = 10
+WORK_RATE_LIMITS = {
+    "WORK_CREATE": (20, 3600),
+    "WORK_APPLY": (40, 3600),
+    "WORK_ACTION": (60, 60),
+    "PRODUCT_CREATE": (20, 3600),
+    "PRODUCT_PURCHASE": (30, 3600),
+    "LEARNING": (60, 3600),
+    "CHALLENGE": (30, 3600),
+}
+WORK_DISCLAIMER = (
+    "Alexander work, careers and digital products exist inside the Alexander world. ALEX is a "
+    "virtual game currency and Alexander work is not real-world employment."
+)
+
 ACCESS_TOKEN_MINUTES = 30
 REFRESH_TOKEN_DAYS = 7
 PASSWORD_RESET_TTL_MINUTES = 30
@@ -257,12 +369,20 @@ FEATURE_FLAGS = {
     # Wealth leaderboards stay optional by default — Alexander is a digital life,
     # not only a wealth competition.
     "PORTFOLIO_RANKING_ENABLED": False,
+    "WORK": True,
+    "WORK_MARKET_ENABLED": True,
+    "SKILLS_ENABLED": True,
+    "CAREER_ENABLED": True,
+    "LEARNING_ENABLED": True,
+    "CHALLENGES_ENABLED": True,
+    "ACHIEVEMENTS_ENABLED": True,
+    "CREATOR": True,
+    "DIGITAL_PRODUCTS_ENABLED": True,
+    "LEADERBOARDS_ENABLED": True,
     "BUSINESS": False,
-    "CREATOR": False,
     "BRANDS": False,
     "AI_WORLD": False,
     "EVENTS": False,
-    "WORK": False,
 }
 
 PRESET_AVATARS = [

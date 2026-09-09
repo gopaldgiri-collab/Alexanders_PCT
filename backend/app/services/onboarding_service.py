@@ -69,9 +69,11 @@ async def complete(user_id: str, ip=None) -> dict:
 
     # Phase 5: the citizen becomes part of the digital society. Never fatal.
     try:
-        from . import badge_service, citizen_service
+        from . import badge_service, career_service, citizen_service
         await citizen_service.ensure_profile(user_id)
         await badge_service.sync(user_id)
+        # Phase 6: the citizen's career record begins with their digital life.
+        await career_service.ensure_career(user_id)
     except Exception:  # pragma: no cover - social must never block onboarding
         pass
 

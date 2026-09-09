@@ -255,3 +255,72 @@ def feature_disabled(message="This part of Alexander is not available right now.
 
 def featured_limit_reached(maximum: int):
     return ApiError(400, "FEATURED_LIMIT_REACHED", f"You can feature up to {maximum} holdings.")
+
+
+# ---------------------------------------------------------------------------
+# Phase 6 — digital work, skills and creation errors
+# ---------------------------------------------------------------------------
+
+def work_not_found():
+    return ApiError(404, "WORK_NOT_FOUND", "This work listing is not available.")
+
+
+def work_not_open():
+    return ApiError(409, "WORK_NOT_OPEN", "This work is no longer open.")
+
+
+def work_invalid_state(message="This work cannot change state right now."):
+    return ApiError(409, "WORK_INVALID_STATE", message)
+
+
+def work_limit_reached(maximum: int):
+    return ApiError(409, "WORK_LIMIT_REACHED",
+                    f"You can keep up to {maximum} work listings open at once.")
+
+
+def application_not_found():
+    return ApiError(404, "APPLICATION_NOT_FOUND", "This application does not exist.")
+
+
+def already_applied():
+    return ApiError(409, "ALREADY_APPLIED", "You have already applied for this work.")
+
+
+def work_order_not_found():
+    return ApiError(404, "WORK_ORDER_NOT_FOUND", "This engagement does not exist.")
+
+
+def review_exists():
+    return ApiError(409, "REVIEW_EXISTS", "You have already reviewed this work.")
+
+
+def product_not_found():
+    return ApiError(404, "PRODUCT_NOT_FOUND", "This digital product is not available.")
+
+
+def product_invalid_state(message="This product cannot change state right now."):
+    return ApiError(409, "PRODUCT_INVALID_STATE", message)
+
+
+def product_already_owned():
+    return ApiError(409, "PRODUCT_ALREADY_OWNED", "You already own this digital product.")
+
+
+def skill_not_found():
+    return ApiError(404, "SKILL_NOT_FOUND", "This skill does not exist in Alexander.")
+
+
+def learning_already_completed():
+    return ApiError(409, "LEARNING_COMPLETED", "You have already completed this activity.")
+
+
+def challenge_not_found():
+    return ApiError(404, "CHALLENGE_NOT_FOUND", "This challenge does not exist.")
+
+
+def challenge_not_ready(message="You have not met the requirement for this challenge yet."):
+    return ApiError(409, "CHALLENGE_NOT_READY", message)
+
+
+def challenge_already_claimed():
+    return ApiError(409, "CHALLENGE_ALREADY_CLAIMED", "You have already claimed this challenge.")

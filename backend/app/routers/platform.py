@@ -8,7 +8,7 @@ router = APIRouter(tags=["config"])
 @router.get("/config")
 async def platform_config():
     return {
-        "phase": 5,
+        "phase": 6,
         "currency": config.CURRENCY_CODE,
         "currency_decimals": config.CURRENCY_DECIMALS,
         "initial_balance": str(config.INITIAL_ALEX_BALANCE),
@@ -53,5 +53,19 @@ async def platform_config():
             "presence_statuses": config.PRESENCE_STATUSES,
             "badges": config.BADGE_DEFINITIONS,
             "disclaimer": config.SOCIAL_DISCLAIMER,
+        },
+        "work": {
+            "work_types": config.WORK_TYPES,
+            "min_reward_alex": str(config.WORK_MIN_REWARD_ALEX),
+            "max_reward_alex": str(config.WORK_MAX_REWARD_ALEX),
+            "max_open_listings": config.WORK_MAX_OPEN_LISTINGS,
+            "title_max_length": config.WORK_TITLE_MAX_LENGTH,
+            "description_max_length": config.WORK_DESCRIPTION_MAX_LENGTH,
+            "skill_categories": config.SKILL_CATEGORIES,
+            "skill_levels": config.SKILL_LEVEL_NAMES,
+            "product_types": config.PRODUCT_TYPES,
+            "career_title_max_length": config.CAREER_TITLE_MAX_LENGTH,
+            "achievements": config.ACHIEVEMENT_DEFINITIONS,
+            "disclaimer": config.WORK_DISCLAIMER,
         },
     }

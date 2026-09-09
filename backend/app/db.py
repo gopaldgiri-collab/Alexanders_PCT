@@ -169,6 +169,54 @@ async def ensure_indexes():
     await db.citizen_badges.create_index([("user_id", 1), ("badge_code", 1)], unique=True)
     await db.citizen_badges.create_index("badge_code")
 
+    # Phase 6 — digital work, skills, earning and creation
+    await db.career_profiles.create_index("user_id", unique=True)
+    await db.career_profiles.create_index([("total_xp", -1)])
+    await db.citizen_skills.create_index([("user_id", 1), ("skill_code", 1)], unique=True)
+    await db.citizen_skills.create_index([("skill_code", 1), ("xp", -1)])
+
+    await db.work_listings.create_index([("status", 1), ("created_at", -1)])
+    await db.work_listings.create_index([("employer_user_id", 1), ("status", 1)])
+    await db.work_listings.create_index([("skills", 1), ("status", 1)])
+    await db.work_listings.create_index([("city_id", 1), ("status", 1)])
+    await db.work_listings.create_index([("work_type", 1), ("status", 1)])
+
+    await db.work_applications.create_index(
+        [("listing_id", 1), ("worker_user_id", 1)], unique=True
+    )
+    await db.work_applications.create_index([("worker_user_id", 1), ("created_at", -1)])
+    await db.work_applications.create_index([("employer_user_id", 1), ("status", 1)])
+
+    await db.work_orders.create_index([("worker_user_id", 1), ("status", 1)])
+    await db.work_orders.create_index([("employer_user_id", 1), ("status", 1)])
+    await db.work_orders.create_index("listing_id")
+    await db.work_orders.create_index([("created_at", -1)])
+
+    await db.work_reviews.create_index(
+        [("work_order_id", 1), ("reviewer_user_id", 1)], unique=True
+    )
+    await db.work_reviews.create_index([("reviewee_user_id", 1), ("created_at", -1)])
+
+    await db.learning_completions.create_index(
+        [("user_id", 1), ("activity_code", 1)], unique=True
+    )
+    await db.challenge_completions.create_index(
+        [("user_id", 1), ("challenge_code", 1), ("period_key", 1)], unique=True
+    )
+    await db.citizen_achievements.create_index(
+        [("user_id", 1), ("achievement_code", 1)], unique=True
+    )
+
+    await db.digital_products.create_index([("status", 1), ("published_at", -1)])
+    await db.digital_products.create_index([("creator_user_id", 1), ("status", 1)])
+    await db.digital_products.create_index([("product_type", 1), ("status", 1)])
+    await db.digital_products.create_index([("sales_count", -1)])
+    await db.digital_product_orders.create_index(
+        [("product_id", 1), ("buyer_user_id", 1)], unique=True
+    )
+    await db.digital_product_orders.create_index([("creator_user_id", 1), ("created_at", -1)])
+    await db.digital_product_orders.create_index([("buyer_user_id", 1), ("created_at", -1)])
+
     await db.sessions.create_index("jti", unique=True)
     await db.sessions.create_index("user_id")
     await db.sessions.create_index("expires_at", expireAfterSeconds=0)
