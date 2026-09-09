@@ -5,6 +5,7 @@ import { Logo } from "@/components/alexander/Logo";
 import { AvatarOrb } from "@/components/alexander/AvatarOrb";
 import { AlexBalance } from "@/components/alexander/AlexBalance";
 import { NotificationBell } from "@/components/alexander/NotificationBell";
+import { SideNav } from "@/components/alexander/SideNav";
 import { NAV_MODULES } from "@/constants/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { useSocial } from "@/context/SocialContext";
@@ -38,12 +39,12 @@ export const AppShell = ({ children }) => {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[rgba(10,10,15,0.88)] backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center gap-6 px-4 py-4 sm:px-6 lg:px-12">
+      <header className="sticky top-0 z-40 border-b border-[#1a1509]/[0.08] bg-[rgba(250,247,241,0.9)] backdrop-blur-xl">
+        <div className="mx-auto flex w-full max-w-[1680px] items-center gap-6 px-4 py-4 sm:px-6 lg:px-10">
           <Logo to="/dashboard" />
 
-          <nav aria-label="Alexander modules" className="hidden flex-1 items-center gap-6 lg:flex">
-            {NAV_MODULES.filter((m) => m.enabled).map((m) => (
+          <nav aria-label="Alexander modules" className="hidden flex-1 items-center gap-6 lg:flex xl:hidden">
+            {NAV_MODULES.filter((m) => m.enabled).slice(0, 6).map((m) => (
               <NavLink key={m.id} to={m.path} className={linkClass} data-testid={`nav-link-${m.id}`}>
                 <span className="relative">
                   {m.label}
@@ -170,12 +171,15 @@ export const AppShell = ({ children }) => {
         )}
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-12">{children}</main>
+      <div className="mx-auto flex w-full max-w-[1680px] gap-8 px-4 sm:px-6 lg:px-10">
+        <SideNav counts={navCounts} />
+        <main className="min-w-0 flex-1 py-10">{children}</main>
+      </div>
 
-      <footer className="mx-auto max-w-7xl px-4 pb-10 sm:px-6 lg:px-12">
+      <footer className="mx-auto w-full max-w-[1680px] px-4 pb-10 sm:px-6 lg:px-10">
         <div className="gold-rule mb-4" />
         <p className="text-[11px] uppercase tracking-[0.22em] text-slate-600">
-          Alexander · Digital Society
+          Alexander · Digital Life
         </p>
       </footer>
     </div>

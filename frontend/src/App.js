@@ -26,6 +26,9 @@ import Citizens from "@/pages/Citizens";
 import CitizenProfilePage from "@/pages/CitizenProfilePage";
 import Messages from "@/pages/Messages";
 import NotificationsPage from "@/pages/NotificationsPage";
+import Work from "@/pages/Work";
+import Skills from "@/pages/Skills";
+import Products from "@/pages/Products";
 import NotFound from "@/pages/NotFound";
 import AuthCallback from "@/pages/AuthCallback";
 import { SocialProvider } from "@/context/SocialContext";
@@ -92,6 +95,10 @@ function AppRoutes() {
       <Route path="/citizen/:alexanderId" element={<RequireAuth><RequireOnboarded><CitizenProfilePage /></RequireOnboarded></RequireAuth>} />
       <Route path="/messages" element={<RequireAuth><RequireOnboarded><Messages /></RequireOnboarded></RequireAuth>} />
       <Route path="/notifications" element={<RequireAuth><RequireOnboarded><NotificationsPage /></RequireOnboarded></RequireAuth>} />
+      <Route path="/work" element={<RequireAuth><RequireOnboarded><Work /></RequireOnboarded></RequireAuth>} />
+      <Route path="/skills" element={<RequireAuth><RequireOnboarded><Skills /></RequireOnboarded></RequireAuth>} />
+      <Route path="/products" element={<RequireAuth><RequireOnboarded><Products /></RequireOnboarded></RequireAuth>} />
+      <Route path="/create" element={<Navigate to="/products" replace />} />
       <Route path="/social" element={<Navigate to="/citizens" replace />} />
       <Route path="/settings" element={<RequireAuth><RequireOnboarded><Settings /></RequireOnboarded></RequireAuth>} />
       {lockedModules.map((m) => (

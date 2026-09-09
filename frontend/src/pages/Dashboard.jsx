@@ -1,186 +1,310 @@
-import { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { ArrowUpRight, Briefcase, Compass, Home, MapPin, Sparkles, Users } from "lucide-react";
 import { Panel } from "@/components/alexander/Panel";
-import { Button } from "@/components/ui/button";
-import { api } from "@/lib/api";
-import { AlexBalance } from "@/components/alexander/AlexBalance";
-import { AvatarOrb } from "@/components/alexander/AvatarOrb";
-import { StatusBadge } from "@/components/alexander/StatusBadge";
-import { ComingSoonCard } from "@/components/alexander/ComingSoonCard";
 import { CitizenRow } from "@/components/alexander/CitizenCard";
-import { COMING_SOON } from "@/constants/navigation";
+import { InlineLoader } from "@/components/alexander/States";
+import {
+  ChallengeCard, GoldButton, QuietButton, SectionHeading, SkillProgress, StatTile,
+} from "@/components/alexander/WorkCards";
+import { api, apiMessage } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
-import { formatDate, formatAlex, formatRelative } from "@/lib/format";
+import { formatAlex, formatAlexCompact, formatRelative } from "@/lib/format";
+import { toast } from "sonner";
 
+function greeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
+}
+
+/**
+ * The Alexander Digital Life Command Center.
+ * Three zones on desktop: navigation (shell) · life · signals.
+ */
 export default function Dashboard() {
   const { session } = useAuth();
-  const identity = session?.identity;
-  const wallet = session?.wallet;
-  const [portfolio, setPortfolio] = useState(null);
-  const [world, setWorld] = useState(null);
-  const [nearby, setNearby] = useState(null);
+  const [data, setData] = useState(null);
   const [activity, setActivity] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [claiming, setClaiming] = useState("");
 
-  useEffect(() => {
-    api.get("/assets/portfolio").then(({ data }) => setPortfolio(data)).catch(() => setPortfolio(null));
-    api.get("/location/me").then(({ data }) => setWorld(data)).catch(() => setWorld(null));
-    api.get("/citizens/nearby", { params: { limit: 6 } })
-      .then(({ data }) => setNearby(data)).catch(() => setNearby(null));
+  const load = useCallback(async () => {
+    try {
+      const { data: payload } = await api.get("/command-center");
+      setData(payload);
+    } catch (err) {
+      toast.error(apiMessage(err));
+    } finally {
+      setLoading(false);
+    }
     api.get("/activity", { params: { scope: "FOLLOWING", page_size: 6 } })
-      .then(({ data }) => setActivity(data.items || [])).catch(() => setActivity([]));
+      .then(({ data: feed }) => setActivity(feed.items || [])).catch(() => setActivity([]));
   }, []);
 
+  useEffect(() => { load(); }, [load]);
+
+  const claim = async (challenge) => {
+    setClaiming(challenge.challenge_code);
+    try {
+      const { data: result } = await api.post(`/challenges/${challenge.challenge_code}/claim`);
+      toast.success(`Claimed +${result.xp} XP and ${formatAlexCompact(result.alex)} ALEX.`);
+      await load();
+    } catch (err) {
+      toast.error(apiMessage(err));
+    } finally {
+      setClaiming("");
+    }
+  };
+
+  if (loading) return <InlineLoader label="Opening your command center…" />;
+
+  const alexanderId = data?.identity?.alexander_id || session?.identity?.alexander_id;
+  const wallet = data?.wealth?.wallet;
+  const portfolio = data?.wealth?.portfolio;
+  const career = data?.career || {};
+  const work = data?.work || {};
+  const creation = data?.creation || {};
+  const world = data?.world || {};
+  const society = data?.society || {};
+  const challenges = (data?.challenges?.items || []).filter((c) => !c.claimed).slice(0, 2);
+
   return (
-    <div data-testid="dashboard-page" className="space-y-12">
-      <section className="animate-rise">
-        <p className="eyebrow mb-4">Your digital life</p>
-        <h1 className="display text-4xl font-semibold text-slate-100 sm:text-5xl">Welcome to Alexander.</h1>
-        <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-400">
-          Your identity is issued, your wallet is live and the world is open. Explore cities, build
-          your portfolio and meet the citizens who live here.
-        </p>
-      </section>
-
-      <section className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-        <Panel testId="dashboard-identity-card">
-          <p className="eyebrow mb-4">Your Alexander ID</p>
-          <p data-testid="dashboard-alexander-id" className="mono text-2xl text-gold-light">
-            {identity?.alexander_id || "—"}
+    <div data-testid="dashboard-page" className="grid grid-cols-1 gap-8 2xl:grid-cols-[minmax(0,1fr)_20rem]">
+      {/* ---------------- Zone 2: the citizen's life ---------------- */}
+      <div className="min-w-0 space-y-8">
+        <section className="lux-hero relative overflow-hidden rounded-3xl p-8 sm:p-10"
+          data-testid="dashboard-hero">
+          <p className="eyebrow mb-3">{greeting()}, {alexanderId}</p>
+          <h1 className="display max-w-xl text-3xl leading-tight text-slate-100 sm:text-4xl">
+            Build your digital empire.
+          </h1>
+          <p className="mt-3 max-w-lg text-sm leading-relaxed text-slate-500">
+            You hold {wallet ? formatAlex(wallet.total ?? wallet.balance) : "—"} ALEX
+            {career.title ? ` as a ${career.title}` : ""}
+            {world.city ? `, currently in ${world.city}` : ""}. What will you build today?
           </p>
-          <p className="mt-4 text-xs text-slate-500">
-            Issued {formatDate(identity?.created_at)} · Permanent
-          </p>
-        </Panel>
 
-        <Panel testId="dashboard-wallet-card">
-          <p className="eyebrow mb-4">ALEX Balance</p>
-          <AlexBalance balance={wallet?.total ?? wallet?.balance} currency={wallet?.currency} testId="dashboard-alex-balance" />
-          <p className="mono mt-4 text-xs text-slate-500" data-testid="dashboard-balance-breakdown">
-            {formatAlex(wallet?.available)} available · {formatAlex(wallet?.locked)} locked
-          </p>
-          <p className="mt-2 text-xs text-slate-500">Server-authoritative · every movement is ledgered</p>
-        </Panel>
-
-        <Panel testId="dashboard-avatar-card">
-          <p className="eyebrow mb-4">Your Avatar</p>
-          <div className="flex items-center gap-5">
-            <AvatarOrb src={session?.avatar?.image_url} size="lg" testId="dashboard-avatar" />
+          <dl className="mt-8 grid grid-cols-2 gap-6 sm:grid-cols-4">
             <div>
-              <StatusBadge status={session?.account?.status} testId="dashboard-account-status" />
-              <p className="mt-3 text-sm text-slate-300">{identity?.tagline || "No tagline yet."}</p>
+              <dt className="eyebrow">ALEX balance</dt>
+              <dd className="mono mt-1.5 text-lg font-semibold text-gold-deep"
+                data-testid="hero-balance">
+                {wallet ? formatAlexCompact(wallet.available ?? wallet.balance) : "—"}
+              </dd>
             </div>
+            <div>
+              <dt className="eyebrow">Portfolio</dt>
+              <dd className="mono mt-1.5 text-lg font-semibold text-slate-100">
+                {formatAlexCompact(portfolio?.estimated_current_value)}
+              </dd>
+            </div>
+            <div>
+              <dt className="eyebrow">Career level</dt>
+              <dd className="mono mt-1.5 text-lg font-semibold text-slate-100">
+                {career.career_level ?? 1}
+              </dd>
+            </div>
+            <div>
+              <dt className="eyebrow">Earned from work</dt>
+              <dd className="mono mt-1.5 text-lg font-semibold text-slate-100">
+                {formatAlexCompact(career.lifetime_earnings)}
+              </dd>
+            </div>
+          </dl>
+
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link to="/work"><GoldButton data-testid="hero-explore-work">
+              Explore work <ArrowUpRight className="h-3 w-3" />
+            </GoldButton></Link>
+            <Link to="/world"><QuietButton data-testid="hero-explore-world">
+              Explore world
+            </QuietButton></Link>
           </div>
-        </Panel>
+        </section>
 
-        <Panel testId="dashboard-portfolio-card" className="md:col-span-2 lg:col-span-3">
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-4">
-            <div>
-              <p className="eyebrow mb-3">Currently in</p>
-              <p className="display text-lg text-slate-100" data-testid="dashboard-current-city">
-                {world?.current_location?.city || "—"}
-              </p>
-              <p className="mt-1 text-xs text-slate-500">{world?.current_location?.country || ""}</p>
+        <section className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <Panel className="rounded-2xl" testId="dashboard-career-card">
+            <SectionHeading eyebrow="Your career" title={career.title || "Untitled citizen"}
+              action={<Link to="/skills" className="mono text-[10px] uppercase tracking-[0.16em] text-gold-light hover:text-gold-deep">All skills</Link>} />
+            <div className="mb-5 rounded-xl border border-gold/20 bg-gold/[0.05] p-4">
+              <div className="flex items-baseline justify-between">
+                <span className="mono text-[10px] uppercase tracking-[0.16em] text-slate-500">
+                  Level {career.career_level ?? 1}
+                </span>
+                <span className="mono text-[11px] text-gold-deep">
+                  {(career.total_xp ?? 0).toLocaleString()} XP
+                </span>
+              </div>
+              <div className="progress-track mt-2 h-1.5 overflow-hidden rounded-full">
+                <div className="progress-fill h-full rounded-full"
+                  style={{ width: `${Math.min(100, Math.round(((career.total_xp || 0) % 500) / 5))}%` }} />
+              </div>
             </div>
-            <div>
-              <p className="eyebrow mb-3">My home</p>
-              <p className="display text-lg text-slate-100" data-testid="dashboard-home">
-                {world?.home?.name || "Not set"}
-              </p>
-              <p className="mt-1 text-xs text-slate-500">
-                {world?.home ? `${world.home.city}, ${world.home.country}` : "Find your first residence"}
-              </p>
+            <div className="space-y-4">
+              {(career.skills || []).slice(0, 4).map((skill) => (
+                <SkillProgress key={skill.skill_code} skill={skill} compact />
+              ))}
+              {!(career.skills || []).length && (
+                <p className="text-xs text-slate-500">
+                  Complete work or learning to develop your first skills.
+                </p>
+              )}
             </div>
-            <div>
-              <p className="eyebrow mb-3">Digital wealth</p>
-              <AlexBalance balance={portfolio?.estimated_current_value} testId="dashboard-portfolio-value" />
-              <p className="mt-2 text-xs text-slate-500" data-testid="dashboard-portfolio-summary">
-                {portfolio ? `${portfolio.total_assets} asset${portfolio.total_assets === 1 ? "" : "s"} · ${portfolio.assets_listed} listed` : "Loading holdings…"}
-              </p>
-            </div>
-            <div className="flex flex-col justify-end gap-3">
-              <Button asChild data-testid="dashboard-world-button"
-                className="h-11 rounded-full bg-gold px-6 text-obsidian hover:bg-gold-light active:scale-95">
-                <Link to="/world">Explore World</Link>
-              </Button>
-              <Button asChild variant="outline" data-testid="dashboard-market-button"
-                className="h-11 rounded-full border-white/15 bg-transparent px-6 text-slate-300 hover:border-gold/40 hover:text-gold-light">
-                <Link to="/market">Market</Link>
-              </Button>
-            </div>
-          </div>
-        </Panel>
-      </section>
+          </Panel>
 
-      <section>
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="eyebrow mb-2">Digital society</p>
-            <h2 className="display text-xl text-slate-100 sm:text-2xl">People live here</h2>
-          </div>
-          <Link to="/citizens" data-testid="dashboard-citizens-link"
-            className="mono text-[10px] uppercase tracking-[0.16em] text-slate-500 hover:text-gold-light">
-            Discover citizens
-          </Link>
-        </div>
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <Panel testId="dashboard-nearby-card">
-            <p className="eyebrow mb-4">
-              Citizens in {nearby?.city?.name || world?.current_location?.city || "your city"}
-              {nearby?.citizen_count ? ` · ${nearby.citizen_count.toLocaleString()}` : ""}
+          <Panel className="rounded-2xl" testId="dashboard-work-card">
+            <SectionHeading eyebrow="Your work" title="Digital work"
+              action={<Briefcase className="h-4 w-4 text-gold" aria-hidden="true" />} />
+            <div className="grid grid-cols-2 gap-3">
+              <StatTile label="Active" value={work.summary?.active_count ?? 0} testId="work-active" />
+              <StatTile label="Applications" value={work.summary?.application_count ?? 0} />
+              <StatTile label="Completed" value={work.summary?.completed_count ?? 0} />
+              <StatTile label="Earned" accent
+                value={`${formatAlexCompact(work.summary?.lifetime_earnings)}`} hint="ALEX" />
+            </div>
+            <p className="mono mt-4 text-[10px] uppercase tracking-[0.16em] text-slate-500">
+              {work.open_listings ?? 0} opportunities open in Alexander
             </p>
-            {nearby?.items?.length ? (
-              <ul className="space-y-1" data-testid="dashboard-nearby-list">
-                {nearby.items.slice(0, 5).map((citizen) => (
-                  <li key={citizen.alexander_id}>
-                    <CitizenRow citizen={citizen} />
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-slate-500" data-testid="dashboard-nearby-empty">
-                No citizens are publicly visible here yet. Travel the world to meet more citizens.
-              </p>
-            )}
+            <Link to="/work" className="mt-4 inline-block">
+              <QuietButton data-testid="dashboard-work-cta">Explore work</QuietButton>
+            </Link>
           </Panel>
 
-          <Panel testId="dashboard-activity-card">
-            <p className="eyebrow mb-4">Your digital journey</p>
-            {activity.length ? (
-              <ul className="space-y-3" data-testid="dashboard-activity-list">
-                {activity.slice(0, 6).map((item) => (
-                  <li key={item.activity_id} className="border-b border-white/5 pb-2">
-                    <p className="text-sm text-slate-300">
-                      <span className="mono text-gold-light">{item.actor?.alexander_id}</span>{" "}
-                      {item.message}
-                    </p>
-                    <p className="mono mt-1 text-[10px] uppercase tracking-[0.16em] text-slate-600">
-                      {formatRelative(item.created_at)}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-slate-500" data-testid="dashboard-activity-empty">
-                Follow other citizens to see their journeys, or travel to begin your own.
-              </p>
-            )}
+          <Panel className="rounded-2xl" testId="dashboard-creator-card">
+            <SectionHeading eyebrow="Your creations" title="Creator economy"
+              action={<Sparkles className="h-4 w-4 text-gold" aria-hidden="true" />} />
+            <div className="grid grid-cols-2 gap-3">
+              <StatTile label="Products" value={creation.products ?? 0} />
+              <StatTile label="Published" value={creation.published ?? 0} />
+              <StatTile label="Sales" value={creation.sales ?? 0} />
+              <StatTile label="Creator ALEX" accent
+                value={formatAlexCompact(creation.creator_earnings)} />
+            </div>
+            <Link to="/products" className="mt-4 inline-block">
+              <QuietButton data-testid="dashboard-create-cta">Create something</QuietButton>
+            </Link>
           </Panel>
-        </div>
-      </section>
+        </section>
 
-      <section>
-        <div className="mb-6 flex items-end justify-between">
-          <div>
-            <p className="eyebrow mb-2">The world ahead</p>
-            <h2 className="display text-xl text-slate-100 sm:text-2xl">Modules arriving in later phases</h2>
+        <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <Panel className="rounded-2xl" testId="dashboard-world-card">
+            <SectionHeading eyebrow="Your world" title={world.city || "Unplaced"} />
+            <ul className="space-y-3 text-sm">
+              <li className="flex items-center justify-between gap-3 border-b border-white/[0.07] pb-2.5">
+                <span className="flex items-center gap-2 text-slate-500">
+                  <MapPin className="h-3.5 w-3.5 text-gold" aria-hidden="true" /> Current city
+                </span>
+                <span className="text-slate-200">{world.city || "—"}</span>
+              </li>
+              <li className="flex items-center justify-between gap-3 border-b border-white/[0.07] pb-2.5">
+                <span className="flex items-center gap-2 text-slate-500">
+                  <Home className="h-3.5 w-3.5 text-gold" aria-hidden="true" /> Digital home
+                </span>
+                <span className="text-slate-200">{world.home || "None yet"}</span>
+              </li>
+              <li className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-2 text-slate-500">
+                  <Compass className="h-3.5 w-3.5 text-gold" aria-hidden="true" /> Cities visited
+                </span>
+                <span className="mono text-slate-200">{world.cities_visited ?? 0}</span>
+              </li>
+            </ul>
+            <div className="mt-5 flex gap-3">
+              <Link to="/world"><QuietButton>Travel</QuietButton></Link>
+              <Link to="/market"><QuietButton>Marketplace</QuietButton></Link>
+            </div>
+          </Panel>
+
+          <Panel className="rounded-2xl" testId="dashboard-portfolio-card">
+            <SectionHeading eyebrow="Your wealth" title="Digital portfolio" />
+            <p className="mono text-2xl font-semibold text-gold-deep" data-testid="dashboard-portfolio-value">
+              {formatAlex(portfolio?.estimated_current_value)} <span className="text-sm">ALEX</span>
+            </p>
+            <p className="mt-1 text-[11px] text-slate-500">
+              {portfolio?.total_assets ?? 0} assets held inside the Alexander world
+            </p>
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <StatTile label="Available" value={wallet ? formatAlexCompact(wallet.available ?? wallet.balance) : "—"} />
+              <StatTile label="Locked" value={wallet ? formatAlexCompact(wallet.locked ?? 0) : "—"}
+                hint="Escrow and holds" />
+            </div>
+            <Link to="/wallet" className="mt-4 inline-block"><QuietButton>Open wallet</QuietButton></Link>
+          </Panel>
+        </section>
+      </div>
+
+      {/* ---------------- Zone 3: signals (collapses below on tablet/mobile) ---------------- */}
+      <aside className="min-w-0 space-y-6" data-testid="dashboard-right-panel">
+        {challenges.length > 0 && (
+          <div className="space-y-3">
+            <p className="eyebrow">Today in Alexander</p>
+            {challenges.map((challenge) => (
+              <ChallengeCard key={challenge.challenge_code} challenge={challenge}
+                onClaim={claim} busy={claiming === challenge.challenge_code} />
+            ))}
           </div>
-        </div>
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4" data-testid="coming-soon-grid">
-          {COMING_SOON.map((m) => (
-            <ComingSoonCard key={m.id} module={m} />
-          ))}
-        </div>
-      </section>
+        )}
+
+        <Panel className="rounded-2xl" testId="dashboard-society-card">
+          <SectionHeading eyebrow="Your society" title="Citizens"
+            action={<Users className="h-4 w-4 text-gold" aria-hidden="true" />} />
+          <div className="mb-4 grid grid-cols-3 gap-2 text-center">
+            <div>
+              <p className="mono text-base font-semibold text-slate-100">{society.counts?.connections ?? 0}</p>
+              <p className="eyebrow mt-1">Links</p>
+            </div>
+            <div>
+              <p className="mono text-base font-semibold text-slate-100">{society.unread_messages ?? 0}</p>
+              <p className="eyebrow mt-1">Unread</p>
+            </div>
+            <div>
+              <p className="mono text-base font-semibold text-slate-100">{society.city_population ?? 0}</p>
+              <p className="eyebrow mt-1">In city</p>
+            </div>
+          </div>
+          <ul className="space-y-1">
+            {(society.nearby || []).slice(0, 4).map((citizen) => (
+              <li key={citizen.alexander_id}><CitizenRow citizen={citizen} /></li>
+            ))}
+          </ul>
+          {!(society.nearby || []).length && (
+            <p className="text-[11px] text-slate-500">No citizens are publicly visible nearby.</p>
+          )}
+          <Link to="/citizens" className="mt-4 inline-block"><QuietButton>Discover citizens</QuietButton></Link>
+        </Panel>
+
+        <Panel className="rounded-2xl" testId="dashboard-activity-card">
+          <SectionHeading eyebrow="Activity" title="The world moves" />
+          {activity.length ? (
+            <ul className="space-y-3" data-testid="dashboard-activity-list">
+              {activity.map((item) => (
+                <li key={item.activity_id} className="border-b border-white/[0.07] pb-2.5 last:border-0">
+                  <p className="text-[13px] leading-snug text-slate-300">
+                    <Link to={`/citizen/${item.actor?.alexander_id}`}
+                      className="mono text-gold-light hover:underline">
+                      {item.actor?.alexander_id}
+                    </Link>{" "}
+                    {item.message}
+                  </p>
+                  <p className="mono mt-1 text-[10px] uppercase tracking-[0.14em] text-slate-600">
+                    {formatRelative(item.created_at)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-[11px] text-slate-500">
+              Follow citizens to watch their digital lives unfold.
+            </p>
+          )}
+        </Panel>
+
+        <p className="text-[10px] leading-relaxed text-slate-600" data-testid="dashboard-disclaimer">
+          {data?.disclaimer}
+        </p>
+      </aside>
     </div>
   );
 }

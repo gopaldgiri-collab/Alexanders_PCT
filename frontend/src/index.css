@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap");
 
 @tailwind base;
 @tailwind components;
@@ -6,26 +6,27 @@
 
 @layer base {
     :root {
-        --background: 240 12% 4%;
-        --foreground: 210 40% 98%;
-        --card: 240 14% 7%;
-        --card-foreground: 210 40% 98%;
-        --popover: 240 16% 6%;
-        --popover-foreground: 210 40% 98%;
-        --primary: 45 60% 52%;
-        --primary-foreground: 240 20% 6%;
-        --secondary: 240 8% 14%;
-        --secondary-foreground: 210 40% 96%;
-        --muted: 240 8% 12%;
-        --muted-foreground: 215 16% 62%;
-        --accent: 45 60% 52%;
-        --accent-foreground: 240 20% 6%;
-        --destructive: 0 62% 45%;
-        --destructive-foreground: 210 40% 98%;
-        --border: 240 8% 16%;
-        --input: 240 8% 16%;
-        --ring: 45 70% 55%;
-        --radius: 0.375rem;
+        /* Alexander light system — warm parchment canvas, ink type, gold accent. */
+        --background: 40 33% 96%;
+        --foreground: 44 51% 8%;
+        --card: 0 0% 100%;
+        --card-foreground: 44 51% 8%;
+        --popover: 0 0% 100%;
+        --popover-foreground: 44 51% 8%;
+        --primary: 43 51% 54%;
+        --primary-foreground: 44 51% 8%;
+        --secondary: 39 33% 93%;
+        --secondary-foreground: 44 51% 8%;
+        --muted: 39 30% 94%;
+        --muted-foreground: 41 12% 45%;
+        --accent: 43 51% 54%;
+        --accent-foreground: 44 51% 8%;
+        --destructive: 0 65% 45%;
+        --destructive-foreground: 0 0% 100%;
+        --border: 44 20% 88%;
+        --input: 44 20% 88%;
+        --ring: 43 55% 45%;
+        --radius: 0.75rem;
     }
 }
 
@@ -40,51 +41,74 @@
     body {
         margin: 0;
         @apply bg-background text-foreground;
-        font-family: "Plus Jakarta Sans", ui-sans-serif, sans-serif;
-        background-color: #070709;
+        font-family: "Inter", ui-sans-serif, sans-serif;
+        color: #1a1509;
+        background-color: #faf7f1;
         background-image:
             radial-gradient(
-                circle at 12% -10%,
-                rgba(212, 175, 55, 0.13),
-                transparent 45%
+                circle at 10% -12%,
+                rgba(200, 162, 74, 0.16),
+                transparent 46%
             ),
             radial-gradient(
-                circle at 88% 8%,
-                rgba(148, 163, 184, 0.07),
+                circle at 92% 4%,
+                rgba(200, 162, 74, 0.08),
                 transparent 40%
             );
         background-attachment: fixed;
     }
     ::selection {
-        background: rgba(212, 175, 55, 0.28);
-        color: #fff;
+        background: rgba(200, 162, 74, 0.3);
+        color: #1a1509;
     }
     *:focus-visible {
         outline: none;
-        @apply ring-2 ring-amber-400/50 ring-offset-2 ring-offset-[#070709];
+        @apply ring-2 ring-[#c8a24a]/60 ring-offset-2 ring-offset-[#faf7f1];
     }
 }
 
 @layer components {
     .display {
-        font-family: "Cinzel", ui-serif, Georgia, serif;
+        font-family: "Inter", ui-sans-serif, sans-serif;
+        font-weight: 600;
+        letter-spacing: -0.03em;
     }
     .mono {
-        font-family: "JetBrains Mono", ui-monospace, monospace;
+        font-family: "Inter", ui-sans-serif, sans-serif;
+        font-variant-numeric: tabular-nums;
+        font-feature-settings: "tnum" 1, "ss01" 1;
+        letter-spacing: 0.01em;
     }
+    /* Alexander cards: white, soft-shadowed, hairline gold edge. Never a flat SaaS box. */
     .glass-panel {
-        background: rgba(18, 18, 26, 0.72);
-        backdrop-filter: blur(18px);
-        border: 1px solid rgba(255, 255, 255, 0.07);
+        background: #ffffff;
+        border: 1px solid rgba(26, 21, 9, 0.07);
+        box-shadow:
+            0 1px 2px rgba(26, 21, 9, 0.04),
+            0 18px 40px -28px rgba(26, 21, 9, 0.24);
+    }
+    .lux-card {
+        background: linear-gradient(180deg, #ffffff 0%, #fdfbf7 100%);
+        border: 1px solid rgba(200, 162, 74, 0.22);
+        box-shadow:
+            0 1px 2px rgba(26, 21, 9, 0.04),
+            0 24px 48px -32px rgba(111, 82, 16, 0.3);
+    }
+    .lux-hero {
+        background:
+            radial-gradient(circle at 88% -30%, rgba(200, 162, 74, 0.28), transparent 55%),
+            linear-gradient(140deg, #ffffff 0%, #fdfaf3 55%, #f7f0e0 100%);
+        border: 1px solid rgba(200, 162, 74, 0.3);
+        box-shadow: 0 30px 60px -40px rgba(111, 82, 16, 0.45);
     }
     .gold-text {
         background: linear-gradient(
             100deg,
-            #8a7322 0%,
-            #e6ca65 38%,
-            #fff3c4 52%,
-            #d4af37 74%,
-            #8a7322 100%
+            #6f5210 0%,
+            #a9852c 34%,
+            #c8a24a 52%,
+            #8f6b16 78%,
+            #6f5210 100%
         );
         -webkit-background-clip: text;
         background-clip: text;
@@ -94,16 +118,23 @@
         height: 1px;
         background: linear-gradient(
             90deg,
-            rgba(212, 175, 55, 0) 0%,
-            rgba(212, 175, 55, 0.55) 30%,
-            rgba(212, 175, 55, 0) 100%
+            rgba(200, 162, 74, 0) 0%,
+            rgba(200, 162, 74, 0.7) 30%,
+            rgba(200, 162, 74, 0) 100%
         );
     }
     .eyebrow {
-        font-family: "JetBrains Mono", ui-monospace, monospace;
-        letter-spacing: 0.28em;
+        font-family: "Inter", ui-sans-serif, sans-serif;
+        letter-spacing: 0.26em;
         text-transform: uppercase;
-        @apply text-xs text-amber-400/80;
+        font-weight: 600;
+        @apply text-[10px] text-[#8f6b16];
+    }
+    .progress-track {
+        background: rgba(26, 21, 9, 0.08);
+    }
+    .progress-fill {
+        background: linear-gradient(90deg, #c8a24a 0%, #a9852c 100%);
     }
 }
 

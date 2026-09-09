@@ -6,9 +6,9 @@ module.exports = {
     theme: {
         extend: {
             fontFamily: {
-                display: ["Cinzel", "ui-serif", "Georgia", "serif"],
-                sans: ["Plus Jakarta Sans", "ui-sans-serif", "sans-serif"],
-                mono: ["JetBrains Mono", "ui-monospace", "monospace"],
+                display: ["Inter", "ui-sans-serif", "sans-serif"],
+                sans: ["Inter", "ui-sans-serif", "sans-serif"],
+                mono: ["Inter", "ui-sans-serif", "sans-serif"],
             },
             borderRadius: {
                 lg: "var(--radius)",
@@ -18,13 +18,39 @@ module.exports = {
             colors: {
                 background: "hsl(var(--background))",
                 foreground: "hsl(var(--foreground))",
-                obsidian: "#070709",
-                surface: "#0f0f14",
+                /* Alexander light system: warm parchment canvas, ink type, restrained gold.
+                   `obsidian` stays the deep ink used for text on gold surfaces. */
+                obsidian: "#1a1509",
+                ink: "#1a1509",
+                surface: "#ffffff",
+                canvas: "#faf7f1",
+                parchment: "#f4efe5",
                 gold: {
-                    DEFAULT: "#d4af37",
-                    light: "#e6ca65",
-                    pale: "#fef08a",
-                    muted: "#8a7322",
+                    DEFAULT: "#c8a24a",
+                    light: "#8f6b16",
+                    deep: "#6f5210",
+                    pale: "#e7d6a8",
+                    muted: "#a9852c",
+                },
+                /* The whole application already styles with `slate-*` and `white/xx`.
+                   Remapping them here converts every existing screen to the light
+                   system in one place instead of touching hundreds of classes:
+                   slate-100 is now the darkest ink, slate-600 the softest, and
+                   `white` becomes a warm ink so `bg-white/[0.03]` reads as a tint
+                   and `border-white/10` as a hairline rule. */
+                white: "#1a1509",
+                slate: {
+                    50: "#0f0c05",
+                    100: "#1a1509",
+                    200: "#2a2314",
+                    300: "#3d3420",
+                    400: "#6b5f45",
+                    500: "#8a7d61",
+                    600: "#a89b80",
+                    700: "#c9bfa8",
+                    800: "#e4dcc9",
+                    900: "#f4efe5",
+                    950: "#faf7f1",
                 },
                 card: {
                     DEFAULT: "hsl(var(--card))",
