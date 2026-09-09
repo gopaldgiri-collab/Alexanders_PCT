@@ -6,7 +6,14 @@ from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
-from .config import MIN_PASSWORD_LENGTH
+from .config import (
+    CONNECTION_REQUEST_MESSAGE_MAX_LENGTH,
+    DIGITAL_TITLE_MAX_LENGTH,
+    FEATURED_ASSETS_MAX,
+    MESSAGE_MAX_LENGTH,
+    MIN_PASSWORD_LENGTH,
+    PROFILE_BIO_MAX_LENGTH,
+)
 
 
 def new_id() -> str:
@@ -348,6 +355,19 @@ class UserSettings(BaseDocument):
     profile_public: bool = True
     show_balance_publicly: bool = False
     show_join_date: bool = True
+    # ----- Phase 5 social privacy (extends the existing settings document) -----
+    profile_visibility: str = "PUBLIC"
+    discoverable: bool = True
+    show_current_city: bool = True
+    show_online_status: bool = True
+    allow_connection_requests: str = "ANYONE"
+    allow_messages_from: str = "CONNECTIONS_ONLY"
+    show_asset_showcase: bool = True
+    show_badges: bool = True
+    # Visited locations are private by default.
+    show_visited_locations: bool = False
+    show_activity: bool = True
+    show_connection_counts: bool = True
 
 
 # ---------- Request payloads ----------
@@ -410,6 +430,42 @@ class SettingsUpdateRequest(BaseModel):
     profile_public: Optional[bool] = None
     show_balance_publicly: Optional[bool] = None
     show_join_date: Optional[bool] = None
+    # ----- Phase 5 social privacy -----
+    profile_visibility: Optional[str] = None
+    discoverable: Optional[bool] = None
+    show_current_city: Optional[bool] = None
+    show_online_status: Optional[bool] = None
+    allow_connection_requests: Optional[str] = None
+    allow_messages_from: Optional[str] = None
+    show_asset_showcase: Optional[bool] = None
+    show_badges: Optional[bool] = None
+    show_visited_locations: Optional[bool] = None
+    show_activity: Optional[bool] = None
+    show_connection_counts: Optional[bool] = None
+
+    @field_validator("profile_visibility")
+    @classmethod
+    def valid_visibility(cls, v):
+        from .config import PROFILE_VISIBILITY_OPTIONS
+        if v is not None and v not in PROFILE_VISIBILITY_OPTIONS:
+            raise ValueError("Choose a valid profile visibility.")
+        return v
+
+    @field_validator("allow_connection_requests")
+    @classmethod
+    def valid_connection_permission(cls, v):
+        from .config import CONNECTION_PERMISSION_OPTIONS
+        if v is not None and v not in CONNECTION_PERMISSION_OPTIONS:
+            raise ValueError("Choose a valid connection permission.")
+        return v
+
+    @field_validator("allow_messages_from")
+    @classmethod
+    def valid_message_permission(cls, v):
+        from .config import MESSAGE_PERMISSION_OPTIONS
+        if v is not None and v not in MESSAGE_PERMISSION_OPTIONS:
+            raise ValueError("Choose a valid message permission.")
+        return v
 
 
 class AccountStatusUpdateRequest(BaseModel):
@@ -574,3 +630,243 @@ class TravelRequest(BaseModel):
 
 class LocationVisibilityRequest(BaseModel):
     location_visibility: str = Field(pattern="^(PRIVATE|FRIENDS_ONLY|PUBLIC)$")
+
+
+# ---------------------------------------------------------------------------
+# Phase 5 — digital society, citizen interaction and social life
+#
+# Nothing here stores money, ownership, location or identity: those remain
+# owned by the Phase 1–4 systems and are always read from them.
+# ---------------------------------------------------------------------------
+
+class ProfileVisibility(str, Enum):
+    PUBLIC = "PUBLIC"
+    LIMITED = "LIMITED"
+    PRIVATE = "PRIVATE"
+
+
+class CitizenProfile(BaseDocument):
+    """Citizen-authored public profile content plus derived presence timestamp."""
+
+    user_id: str
+    digital_title: Optional[str] = None
+    bio: Optional[str] = None
+    # Ownership is never stored here — these ids are filtered against live ownership.
+    featured_asset_ids: list[str] = Field(default_factory=list)
+    last_seen_at: Optional[str] = None
+
+
+class RelationshipKind(str, Enum):
+    FOLLOW = "FOLLOW"
+    CONNECTION = "CONNECTION"
+    BLOCK = "BLOCK"
+
+
+class RelationshipStatus(str, Enum):
+    ACTIVE = "ACTIVE"        # FOLLOW / BLOCK
+    PENDING = "PENDING"      # CONNECTION requested
+    ACCEPTED = "ACCEPTED"    # CONNECTION mutual
+    DECLINED = "DECLINED"
+    CANCELLED = "CANCELLED"
+    REMOVED = "REMOVED"
+
+
+def pair_key(user_a: str, user_b: str) -> str:
+    """Order-independent key so one pair can only hold one connection record."""
+    return "|".join(sorted([user_a, user_b]))
+
+
+class Relationship(BaseDocument):
+    """One reusable relationship system for FOLLOW, CONNECTION and BLOCK."""
+
+    kind: str
+    actor_user_id: str
+    target_user_id: str
+    status: str = RelationshipStatus.ACTIVE.value
+    # Only set for CONNECTION — enforces a single connection record per pair.
+    pair: Optional[str] = None
+    request_message: Optional[str] = None
+    responded_at: Optional[str] = None
+    ended_at: Optional[str] = None
+
+
+class ConversationStatus(str, Enum):
+    ACTIVE = "ACTIVE"
+    RESTRICTED = "RESTRICTED"
+    ARCHIVED = "ARCHIVED"
+
+
+class Conversation(BaseDocument):
+    participant_user_ids: list[str] = Field(default_factory=list)
+    pair: str
+    status: str = ConversationStatus.ACTIVE.value
+    message_count: int = 0
+    last_message_at: Optional[str] = None
+    last_message_preview: Optional[str] = None
+    last_message_sender_id: Optional[str] = None
+
+
+class MessageStatus(str, Enum):
+    ACTIVE = "ACTIVE"
+    DELETED = "DELETED"      # soft deletion — moderation references survive
+
+
+class Message(BaseDocument):
+    conversation_id: str
+    sender_user_id: str
+    content: str
+    status: str = MessageStatus.ACTIVE.value
+    client_reference: Optional[str] = None  # idempotency for accidental duplicates
+    edited_at: Optional[str] = None
+    deleted_at: Optional[str] = None
+
+
+class ConversationReadState(BaseDocument):
+    conversation_id: str
+    user_id: str
+    last_read_at: Optional[str] = None
+    last_read_message_id: Optional[str] = None
+
+
+class NotificationType(str, Enum):
+    CONNECTION_REQUEST = "CONNECTION_REQUEST"
+    CONNECTION_ACCEPTED = "CONNECTION_ACCEPTED"
+    NEW_FOLLOWER = "NEW_FOLLOWER"
+    NEW_MESSAGE = "NEW_MESSAGE"
+    BADGE_EARNED = "BADGE_EARNED"
+    REPORT_UPDATE = "REPORT_UPDATE"
+    SYSTEM = "SYSTEM"
+
+
+class Notification(BaseDocument):
+    recipient_user_id: str
+    notification_type: str
+    actor_user_id: Optional[str] = None
+    target_type: Optional[str] = None
+    target_id: Optional[str] = None
+    message: Optional[str] = None
+    read: bool = False
+    read_at: Optional[str] = None
+    # Unique logical event reference — prevents duplicate notifications.
+    event_key: Optional[str] = None
+    metadata: dict = Field(default_factory=dict)
+
+
+class ActivityType(str, Enum):
+    CITIZEN_JOINED = "CITIZEN_JOINED"
+    CITY_VISITED = "CITY_VISITED"
+    TRAVEL_COMPLETED = "TRAVEL_COMPLETED"
+    HOME_ESTABLISHED = "HOME_ESTABLISHED"
+    ASSET_ACQUIRED = "ASSET_ACQUIRED"
+    BADGE_EARNED = "BADGE_EARNED"
+
+
+class ActivityVisibility(str, Enum):
+    PUBLIC = "PUBLIC"
+    CONNECTIONS = "CONNECTIONS"
+    PRIVATE = "PRIVATE"
+
+
+class ActivityEvent(BaseDocument):
+    actor_user_id: str
+    event_type: str
+    target_type: Optional[str] = None
+    target_id: Optional[str] = None
+    visibility: str = ActivityVisibility.PUBLIC.value
+    message: Optional[str] = None
+    metadata: dict = Field(default_factory=dict)
+
+
+class ReportTargetType(str, Enum):
+    CITIZEN = "CITIZEN"
+    PROFILE = "PROFILE"
+    MESSAGE = "MESSAGE"
+    ACTIVITY = "ACTIVITY"
+
+
+class ReportReason(str, Enum):
+    SPAM = "SPAM"
+    HARASSMENT = "HARASSMENT"
+    IMPERSONATION = "IMPERSONATION"
+    SCAM = "SCAM"
+    INAPPROPRIATE_CONTENT = "INAPPROPRIATE_CONTENT"
+    OTHER = "OTHER"
+
+
+class ReportStatus(str, Enum):
+    OPEN = "OPEN"
+    UNDER_REVIEW = "UNDER_REVIEW"
+    RESOLVED = "RESOLVED"
+    DISMISSED = "DISMISSED"
+
+
+class Report(BaseDocument):
+    reporter_user_id: str
+    reported_user_id: Optional[str] = None
+    target_type: str = ReportTargetType.CITIZEN.value
+    target_id: Optional[str] = None
+    reason: str = ReportReason.OTHER.value
+    description: Optional[str] = None
+    status: str = ReportStatus.OPEN.value
+    handled_by_user_id: Optional[str] = None
+    resolution_note: Optional[str] = None
+    resolved_at: Optional[str] = None
+
+
+class CitizenBadge(BaseDocument):
+    """System-awarded only. Derived from authoritative Phase 1–4 data."""
+
+    user_id: str
+    badge_code: str
+    awarded_at: str = Field(default_factory=utcnow_iso)
+    metadata: dict = Field(default_factory=dict)
+
+
+# ---------- Phase 5 request payloads ----------
+
+class SocialProfileUpdateRequest(BaseModel):
+    digital_title: Optional[str] = Field(default=None, max_length=DIGITAL_TITLE_MAX_LENGTH)
+    bio: Optional[str] = Field(default=None, max_length=PROFILE_BIO_MAX_LENGTH)
+    featured_asset_ids: Optional[list[str]] = None
+
+    @field_validator("featured_asset_ids")
+    @classmethod
+    def limit_featured(cls, v):
+        if v is None:
+            return v
+        cleaned = [x.strip() for x in v if isinstance(x, str) and x.strip()]
+        if len(cleaned) > FEATURED_ASSETS_MAX:
+            raise ValueError(f"You can feature up to {FEATURED_ASSETS_MAX} holdings.")
+        return list(dict.fromkeys(cleaned))
+
+
+class CitizenTargetRequest(BaseModel):
+    alexander_id: str = Field(min_length=3, max_length=64)
+
+
+class ConnectionRequestPayload(CitizenTargetRequest):
+    message: Optional[str] = Field(
+        default=None, max_length=CONNECTION_REQUEST_MESSAGE_MAX_LENGTH
+    )
+
+
+class SendMessageRequest(BaseModel):
+    """Sender identity is NEVER taken from the client — only the recipient is."""
+
+    alexander_id: Optional[str] = Field(default=None, max_length=64)
+    conversation_id: Optional[str] = Field(default=None, max_length=64)
+    content: str = Field(min_length=1, max_length=MESSAGE_MAX_LENGTH)
+    client_reference: Optional[str] = Field(default=None, max_length=128)
+
+
+class CreateReportRequest(BaseModel):
+    target_type: ReportTargetType = ReportTargetType.CITIZEN
+    alexander_id: Optional[str] = Field(default=None, max_length=64)
+    target_id: Optional[str] = Field(default=None, max_length=64)
+    reason: ReportReason = ReportReason.OTHER
+    description: Optional[str] = Field(default=None, max_length=1000)
+
+
+class ReportStatusUpdateRequest(BaseModel):
+    status: ReportStatus
+    resolution_note: Optional[str] = Field(default=None, max_length=500)

@@ -89,6 +89,39 @@ async def backfill_initial_allocation_ledger():
     return created
 
 
+async def backfill_social_settings():
+    """Adds the Phase 5 privacy fields to existing settings documents.
+
+    Only missing fields are written: no existing citizen choice is overwritten
+    and no record is ever deleted or reset.
+    """
+    defaults = {
+        "profile_visibility": config.DEFAULT_PROFILE_VISIBILITY,
+        "discoverable": True,
+        "show_current_city": True,
+        "show_online_status": True,
+        "allow_connection_requests": config.DEFAULT_CONNECTION_PERMISSION,
+        "allow_messages_from": config.DEFAULT_MESSAGE_PERMISSION,
+        "show_asset_showcase": True,
+        "show_badges": True,
+        # Visited locations stay private by default.
+        "show_visited_locations": False,
+        "show_activity": True,
+        "show_connection_counts": True,
+    }
+    updated = 0
+    for field, value in defaults.items():
+        result = await db.settings.update_many(
+            {field: {"$exists": False}},
+            {"$set": {field: value, "updated_at": utcnow_iso()}},
+        )
+        updated += result.modified_count
+    if updated:
+        logger.info("Backfilled %s Phase 5 social privacy field(s)", updated)
+    return updated
+
+
 async def run_all():
     await upgrade_wallets_to_phase2()
     await backfill_initial_allocation_ledger()
+    await backfill_social_settings()

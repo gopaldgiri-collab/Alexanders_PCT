@@ -9,6 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
 import { api, apiMessage } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { formatDateTime } from "@/lib/format";
@@ -20,10 +23,55 @@ const PRIVACY_FIELDS = [
   { key: "show_join_date", label: "Show citizen since date", hint: "Display your profile creation date." },
 ];
 
+const SOCIAL_TOGGLES = [
+  { key: "discoverable", label: "Appear in the citizen directory", hint: "Allow other citizens to discover you." },
+  { key: "show_current_city", label: "Show my current city", hint: "Still governed by your world location privacy." },
+  { key: "show_online_status", label: "Show my digital presence", hint: "Online, recently active or hidden." },
+  { key: "show_asset_showcase", label: "Show my featured holdings", hint: "Only assets you explicitly feature are ever shown." },
+  { key: "show_badges", label: "Show my badges", hint: "Badges are awarded by Alexander." },
+  { key: "show_visited_locations", label: "Show places I have visited", hint: "Private by default." },
+  { key: "show_activity", label: "Share my activity", hint: "Lets connections follow your digital journey." },
+  { key: "show_connection_counts", label: "Show connection counts", hint: "Followers and connections on your profile." },
+];
+
+const SOCIAL_CHOICES = [
+  {
+    key: "profile_visibility",
+    label: "Profile visibility",
+    hint: "Limited shares your digital life with connections only.",
+    options: [
+      { value: "PUBLIC", label: "Public" },
+      { value: "LIMITED", label: "Limited" },
+      { value: "PRIVATE", label: "Private" },
+    ],
+  },
+  {
+    key: "allow_messages_from",
+    label: "Who can message me",
+    hint: "Connections only by default.",
+    options: [
+      { value: "ANYONE", label: "Anyone" },
+      { value: "CONNECTIONS_ONLY", label: "Connections only" },
+      { value: "NOBODY", label: "Nobody" },
+    ],
+  },
+  {
+    key: "allow_connection_requests",
+    label: "Who can request a connection",
+    hint: "Controls incoming connection requests.",
+    options: [
+      { value: "ANYONE", label: "Anyone" },
+      { value: "CONNECTIONS_OF_CONNECTIONS", label: "Connections of connections" },
+      { value: "NOBODY", label: "Nobody" },
+    ],
+  },
+];
+
 export default function Settings() {
   const { session, logout } = useAuth();
   const navigate = useNavigate();
   const [privacy, setPrivacy] = useState(null);
+  const [blocks, setBlocks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -42,7 +90,25 @@ export default function Settings() {
         setLoading(false);
       }
     })();
+    (async () => {
+      try {
+        const { data } = await api.get("/social/blocks");
+        setBlocks(data.items || []);
+      } catch {
+        setBlocks([]);
+      }
+    })();
   }, []);
+
+  const unblock = async (alexanderId) => {
+    try {
+      await api.delete(`/social/blocks/${alexanderId}`);
+      setBlocks((current) => current.filter((entry) => entry.alexander_id !== alexanderId));
+      toast.success("Citizen unblocked.");
+    } catch (err) {
+      toast.error(apiMessage(err));
+    }
+  };
 
   const togglePrivacy = async (key, value) => {
     const nextPrivacy = { ...privacy, [key]: value };
@@ -163,6 +229,74 @@ export default function Settings() {
                   </div>
                 ))}
               </div>
+            )}
+          </Panel>
+
+          <Panel testId="settings-social-privacy-card">
+            <PanelHeading eyebrow="Digital society" title="Social privacy"
+              description="Alexander is privacy-first: sensitive information stays private until you choose to share it." />
+            {loading || !privacy ? (
+              <InlineLoader label="Loading social privacy…" />
+            ) : (
+              <div className="space-y-6">
+                {SOCIAL_CHOICES.map((field) => (
+                  <div key={field.key} className="space-y-2 border-b border-white/5 pb-5">
+                    <Label className="text-sm text-slate-200">{field.label}</Label>
+                    <p className="text-xs text-slate-500">{field.hint}</p>
+                    <Select value={privacy[field.key] || field.options[0].value}
+                      onValueChange={(value) => togglePrivacy(field.key, value)}>
+                      <SelectTrigger data-testid={`settings-select-${field.key}`}
+                        className="h-11 border-white/10 bg-white/[0.03] text-slate-100">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="border-white/10 bg-[rgba(15,15,20,0.98)] text-slate-200">
+                        {field.options.map((option) => (
+                          <SelectItem key={option.value} value={option.value}
+                            data-testid={`settings-option-${field.key}-${option.value}`}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                ))}
+
+                {SOCIAL_TOGGLES.map((field) => (
+                  <div key={field.key} className="flex items-start justify-between gap-6 border-b border-white/5 pb-4">
+                    <div>
+                      <Label htmlFor={field.key} className="text-sm text-slate-200">{field.label}</Label>
+                      <p className="mt-1 text-xs text-slate-500">{field.hint}</p>
+                    </div>
+                    <Switch id={field.key} data-testid={`settings-toggle-${field.key}`}
+                      checked={Boolean(privacy[field.key])}
+                      onCheckedChange={(value) => togglePrivacy(field.key, value)} />
+                  </div>
+                ))}
+              </div>
+            )}
+          </Panel>
+
+          <Panel testId="settings-blocked-card">
+            <PanelHeading eyebrow="Restrictions" title="Blocked citizens"
+              description="Blocked citizens cannot message you or interact with your profile." />
+            {blocks.length ? (
+              <ul className="space-y-3" data-testid="settings-blocked-list">
+                {blocks.map((entry) => (
+                  <li key={entry.alexander_id}
+                    className="flex items-center justify-between gap-4 border-b border-white/5 pb-3">
+                    <span className="mono text-xs text-slate-300">{entry.alexander_id}</span>
+                    <button type="button" onClick={() => unblock(entry.alexander_id)}
+                      data-testid={`settings-unblock-${entry.alexander_id}`}
+                      className="mono rounded-full border border-white/10 px-4 py-1.5 text-[10px] uppercase tracking-[0.16em] text-slate-400 hover:border-gold/30 hover:text-gold-light">
+                      Unblock
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-slate-500" data-testid="settings-blocked-empty">
+                You have not blocked any citizens.
+              </p>
             )}
           </Panel>
         </div>

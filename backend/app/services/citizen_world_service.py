@@ -47,6 +47,40 @@ async def ensure_citizen_world(user_id: str, ip: str | None = None) -> CitizenWo
     return state
 
 
+def _activity_visibility(location_visibility: str | None) -> str:
+    """World activities inherit Phase 4 location privacy — private by default."""
+    if location_visibility == "PUBLIC":
+        return "PUBLIC"
+    if location_visibility == "FRIENDS_ONLY":
+        return "CONNECTIONS"
+    return "PRIVATE"
+
+
+async def _record_world_activity(user_id: str, event_type: str, *, message: str,
+                                 target_type: str | None = None, target_id: str | None = None,
+                                 metadata: dict | None = None,
+                                 location_visibility: str | None = None,
+                                 once: bool = False):
+    """Social side-effect only. Never breaks a Phase 4 world operation."""
+    try:
+        from . import activity_service
+        await activity_service.record(
+            user_id, event_type, target_type=target_type, target_id=target_id,
+            message=message, metadata=metadata or {},
+            visibility=_activity_visibility(location_visibility), once=once,
+        )
+    except Exception:  # pragma: no cover - defensive
+        pass
+
+
+async def _sync_badges(user_id: str):
+    try:
+        from . import badge_service
+        await badge_service.sync(user_id)
+    except Exception:  # pragma: no cover - defensive
+        pass
+
+
 async def _record_visit(user_id: str, city: dict):
     country = await db.countries.find_one({"_id": city["country_id"]}, {"name": 1})
     now = utcnow_iso()
@@ -169,6 +203,15 @@ async def set_home(user_id: str, asset_id: str, ip: str | None = None) -> dict:
         "HOME_ASSIGNED", actor_user_id=user_id,
         metadata={"asset_id": asset["_id"], "asset_code": asset.get("asset_code")}, ip=ip,
     )
+    await _record_world_activity(
+        user_id, "HOME_ESTABLISHED",
+        message=f"Established a digital home: {asset.get('name')}",
+        target_type="ASSET", target_id=asset["_id"],
+        metadata={"asset_code": asset.get("asset_code"),
+                  "city": (asset.get("location") or {}).get("city")},
+        location_visibility=state.location_visibility,
+    )
+    await _sync_badges(user_id)
     _ = state
     return await my_world(user_id)
 
@@ -260,6 +303,22 @@ async def travel_to(user_id: str, destination_city_id: str, ip: str | None = Non
         "LOCATION_CHANGED", actor_user_id=user_id,
         metadata={"city": destination["name"], "reason": "TRAVEL"}, ip=ip,
     )
+    # Phase 5 social layer consumes this world event. It can never fail travel.
+    await _record_world_activity(
+        user_id, "TRAVEL_COMPLETED",
+        message=f"Travelled to {destination['name']}",
+        target_type="CITY", target_id=destination["_id"],
+        metadata={"city": destination["name"], "origin": travel.origin_city_name},
+        location_visibility=state.location_visibility,
+    )
+    await _record_world_activity(
+        user_id, "CITY_VISITED",
+        message=f"Arrived in {destination['name']}",
+        target_type="CITY", target_id=destination["_id"],
+        metadata={"city": destination["name"]},
+        location_visibility=state.location_visibility, once=True,
+    )
+    await _sync_badges(user_id)
 
     return {
         "travel": {

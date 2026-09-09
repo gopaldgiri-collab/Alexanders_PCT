@@ -3,8 +3,11 @@ from fastapi import APIRouter, Depends, Query, Request
 from ..db import db
 from ..deps import client_ip, get_admin_user
 from ..errors import not_found
-from ..models import AccountStatusUpdateRequest, Transaction, TransactionStatus, User, utcnow_iso
-from ..services import audit_service, ledger_service
+from ..models import (
+    AccountStatusUpdateRequest, ReportStatusUpdateRequest, Transaction, TransactionStatus,
+    User, utcnow_iso,
+)
+from ..services import audit_service, ledger_service, report_service, social_service
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -276,3 +279,111 @@ async def world_travel(limit: int = Query(50, le=200), _: User = Depends(get_adm
          "departed_at": d.get("departed_at"), "arrived_at": d.get("arrived_at")}
         for d in docs
     ]}
+
+
+# ---------------------------------------------------------------------------
+# Phase 5 — social monitoring and the moderation foundation.
+#
+# Volumes and reports only. There is deliberately NO endpoint that returns
+# private message content, and social moderation can never touch wallets,
+# ALEX, ownership or marketplace settlement.
+# ---------------------------------------------------------------------------
+
+@router.get("/social/overview")
+async def social_overview(_: User = Depends(get_admin_user)):
+    overview = {
+        "citizens_total": await db.alexander_identities.count_documents({}),
+        "citizens_active": await db.users.count_documents(
+            {"status": "ACTIVE", "onboarding_status": "COMPLETED"}),
+        "citizen_profiles": await db.citizen_profiles.count_documents({}),
+        "profiles_private": await db.settings.count_documents({"profile_visibility": "PRIVATE"}),
+        "profiles_limited": await db.settings.count_documents({"profile_visibility": "LIMITED"}),
+        "follows_active": await db.relationships.count_documents(
+            {"kind": "FOLLOW", "status": "ACTIVE"}),
+        "connections_accepted": await db.relationships.count_documents(
+            {"kind": "CONNECTION", "status": "ACCEPTED"}),
+        "connections_pending": await db.relationships.count_documents(
+            {"kind": "CONNECTION", "status": "PENDING"}),
+        "blocks_active": await db.relationships.count_documents(
+            {"kind": "BLOCK", "status": "ACTIVE"}),
+        "conversations_total": await db.conversations.count_documents({}),
+        "conversations_restricted": await db.conversations.count_documents(
+            {"status": "RESTRICTED"}),
+        # Volume only — message content is never exposed here.
+        "messages_total": await db.messages.count_documents({}),
+        "messages_deleted": await db.messages.count_documents({"status": "DELETED"}),
+        "notifications_total": await db.notifications.count_documents({}),
+        "notifications_unread": await db.notifications.count_documents({"read": False}),
+        "activity_events": await db.activity_events.count_documents({}),
+        "badges_awarded": await db.citizen_badges.count_documents({}),
+    }
+    overview.update(await report_service.overview())
+    return overview
+
+
+@router.get("/social/citizens")
+async def social_citizens(limit: int = Query(50, le=200), _: User = Depends(get_admin_user)):
+    docs = await db.alexander_identities.find({}).sort("created_at", -1).to_list(limit)
+    out = []
+    for d in docs:
+        user_id = d["user_id"]
+        settings = await db.settings.find_one(
+            {"user_id": user_id}, {"profile_visibility": 1, "profile_public": 1, "discoverable": 1}
+        ) or {}
+        profile = await db.citizen_profiles.find_one(
+            {"user_id": user_id}, {"digital_title": 1, "last_seen_at": 1}
+        ) or {}
+        out.append({
+            "alexander_id": d.get("alexander_id"),
+            "digital_title": profile.get("digital_title"),
+            "last_seen_at": profile.get("last_seen_at"),
+            "profile_visibility": "PRIVATE" if settings.get("profile_public") is False
+            else settings.get("profile_visibility", "PUBLIC"),
+            "discoverable": settings.get("discoverable", True),
+            "followers": await db.relationships.count_documents(
+                {"kind": "FOLLOW", "target_user_id": user_id, "status": "ACTIVE"}),
+            "connections": await db.relationships.count_documents(
+                {"kind": "CONNECTION", "status": "ACCEPTED",
+                 "$or": [{"actor_user_id": user_id}, {"target_user_id": user_id}]}),
+            "reports_against": await db.reports.count_documents({"reported_user_id": user_id}),
+            "created_at": d.get("created_at"),
+        })
+    return {"citizens": out}
+
+
+@router.get("/social/relationships")
+async def social_relationships(kind: str | None = Query(None), status: str | None = Query(None),
+                               limit: int = Query(50, le=200),
+                               _: User = Depends(get_admin_user)):
+    query: dict = {}
+    if kind:
+        query["kind"] = kind.upper()
+    if status:
+        query["status"] = status.upper()
+    docs = await db.relationships.find(query).sort("created_at", -1).to_list(limit)
+    out = []
+    for d in docs:
+        out.append({
+            "relationship_id": d["_id"],
+            "kind": d.get("kind"),
+            "status": d.get("status"),
+            "actor_alexander_id": await social_service.alexander_id_of(d["actor_user_id"]),
+            "target_alexander_id": await social_service.alexander_id_of(d["target_user_id"]),
+            "created_at": d.get("created_at"),
+            "responded_at": d.get("responded_at"),
+        })
+    return {"relationships": out}
+
+
+@router.get("/social/reports")
+async def social_reports(status: str | None = Query(None), page: int = Query(1, ge=1),
+                         page_size: int = Query(25, le=100),
+                         _: User = Depends(get_admin_user)):
+    return await report_service.admin_list(status=status, page=page, page_size=page_size)
+
+
+@router.patch("/social/reports/{report_id}")
+async def update_social_report(report_id: str, payload: ReportStatusUpdateRequest,
+                               request: Request, admin: User = Depends(get_admin_user)):
+    """Moderation status only — no wallet, ownership or marketplace side-effects."""
+    return await report_service.admin_update(report_id, payload, admin.id, ip=client_ip(request))

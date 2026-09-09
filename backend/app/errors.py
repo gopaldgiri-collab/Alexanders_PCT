@@ -172,3 +172,86 @@ def travel_not_found():
 
 def private_location():
     return ApiError(403, "PRIVATE_LOCATION", "This citizen's location is private.")
+
+
+# ---------------------------------------------------------------------------
+# Phase 5 — digital society errors
+#
+# Blocked citizens deliberately receive generic restrictions: the API never
+# reveals that a block exists or who created it.
+# ---------------------------------------------------------------------------
+
+def citizen_not_found():
+    return ApiError(404, "CITIZEN_NOT_FOUND", "This citizen is not available.")
+
+
+def profile_private():
+    return ApiError(403, "PROFILE_PRIVATE", "This citizen keeps their profile private.")
+
+
+def self_interaction(message="You cannot do that with your own citizen identity."):
+    return ApiError(400, "SELF_INTERACTION_NOT_ALLOWED", message)
+
+
+def interaction_not_allowed(message="This interaction is not available."):
+    return ApiError(403, "INTERACTION_NOT_ALLOWED", message)
+
+
+def already_following():
+    return ApiError(409, "ALREADY_FOLLOWING", "You already follow this citizen.")
+
+
+def not_following():
+    return ApiError(409, "NOT_FOLLOWING", "You do not follow this citizen.")
+
+
+def connection_exists(message="A connection with this citizen already exists."):
+    return ApiError(409, "CONNECTION_EXISTS", message)
+
+
+def connection_not_found():
+    return ApiError(404, "CONNECTION_NOT_FOUND", "This connection request does not exist.")
+
+
+def connection_not_pending():
+    return ApiError(409, "CONNECTION_NOT_PENDING", "This connection request is no longer pending.")
+
+
+def connections_not_accepted():
+    return ApiError(403, "CONNECTIONS_NOT_ACCEPTED", "This citizen is not accepting connection requests.")
+
+
+def messages_not_accepted():
+    return ApiError(403, "MESSAGES_NOT_ACCEPTED", "This citizen is not accepting messages right now.")
+
+
+def conversation_not_found():
+    return ApiError(404, "CONVERSATION_NOT_FOUND", "This conversation does not exist.")
+
+
+def message_not_found():
+    return ApiError(404, "MESSAGE_NOT_FOUND", "This message does not exist.")
+
+
+def message_too_long(maximum: int):
+    return ApiError(400, "MESSAGE_TOO_LONG", f"Messages can be up to {maximum} characters.")
+
+
+def notification_not_found():
+    return ApiError(404, "NOTIFICATION_NOT_FOUND", "This notification does not exist.")
+
+
+def report_not_found():
+    return ApiError(404, "REPORT_NOT_FOUND", "This report does not exist.")
+
+
+def invalid_report_target(message="This cannot be reported."):
+    return ApiError(400, "INVALID_REPORT_TARGET", message)
+
+
+def feature_disabled(message="This part of Alexander is not available right now."):
+    return ApiError(403, "FEATURE_DISABLED", message)
+
+
+def featured_limit_reached(maximum: int):
+    return ApiError(400, "FEATURED_LIMIT_REACHED", f"You can feature up to {maximum} holdings.")

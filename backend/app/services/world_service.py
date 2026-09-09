@@ -46,6 +46,8 @@ async def list_countries(include_inactive: bool = False) -> list[dict]:
             **entity_view(doc, "country"),
             "city_count": await db.cities.count_documents({"country_id": doc["_id"]}),
             "asset_count": await db.assets.count_documents({"location.country_id": doc["_id"]}),
+            "citizen_count": await db.citizen_world.count_documents(
+                {"current_country_id": doc["_id"]}),
         })
     return out
 
@@ -66,6 +68,9 @@ async def list_cities(*, country_id: str | None = None, limit: int = config.WORL
             "listing_count": await db.assets.count_documents(
                 {"location.city_id": doc["_id"], "status": "LISTED"}),
             "district_count": await db.districts.count_documents({"city_id": doc["_id"]}),
+            # Phase 5: digital-world population. No private identity is exposed.
+            "citizen_count": await db.citizen_world.count_documents(
+                {"current_city_id": doc["_id"]}),
         })
     return out
 
@@ -199,8 +204,20 @@ async def search(term: str, viewer_user_id=None, limit: int = 8) -> dict:
                                                     "category": 1, "location": 1}
     ).to_list(limit)
     identities = await db.alexander_identities.find(
-        {"alexander_id": pattern}, {"alexander_id": 1}
-    ).to_list(limit)
+        {"alexander_id": pattern}, {"alexander_id": 1, "user_id": 1}
+    ).to_list(limit * 4)
+    # Phase 5: citizen results respect profile visibility, discovery and blocks.
+    citizens = []
+    if viewer_user_id:
+        from . import citizen_service
+        for identity in identities:
+            if identity["user_id"] == viewer_user_id:
+                continue
+            if not await citizen_service.is_discoverable(identity["user_id"], viewer_user_id):
+                continue
+            citizens.append({"alexander_id": identity["alexander_id"]})
+            if len(citizens) >= limit:
+                break
     return {
         "countries": [entity_view(d, "country") for d in countries],
         "cities": [entity_view(d, "city") for d in cities],
@@ -210,5 +227,5 @@ async def search(term: str, viewer_user_id=None, limit: int = 8) -> dict:
         "assets": [{"asset_id": d["_id"], "asset_code": d.get("asset_code"),
                     "name": d.get("name"), "category": d.get("category"),
                     "city": (d.get("location") or {}).get("city")} for d in assets],
-        "citizens": [{"alexander_id": d["alexander_id"]} for d in identities],
+        "citizens": citizens,
     }

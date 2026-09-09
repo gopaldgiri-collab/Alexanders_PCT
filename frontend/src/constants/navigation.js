@@ -1,21 +1,31 @@
 export const NAV_MODULES = [
   { id: "home", label: "Home", path: "/dashboard", enabled: true },
   { id: "world", label: "World", path: "/world", enabled: true },
+  { id: "citizens", label: "Citizens", path: "/citizens", enabled: true },
   { id: "market", label: "Market", path: "/market", enabled: true },
   { id: "assets", label: "Assets", path: "/assets", enabled: true },
   { id: "myhome", label: "My Home", path: "/my-home", enabled: true },
+  { id: "messages", label: "Messages", path: "/messages", enabled: true, badge: "social" },
   { id: "wallet", label: "Wallet", path: "/wallet", enabled: true },
   { id: "profile", label: "Profile", path: "/profile", enabled: true },
-  { id: "work", label: "Work", path: "/work", enabled: false, badge: "Phase 5",
+  { id: "work", label: "Work", path: "/work", enabled: false, badge: "Phase 6",
     description: "Contracts, professions and earning inside Alexander." },
   { id: "create", label: "Create", path: "/create", enabled: false, badge: "Phase 6",
     description: "Studios for building products and creative output." },
   { id: "business", label: "Business", path: "/business", enabled: false, badge: "Phase 8",
     description: "Company formation, treasury and digital empires." },
-  { id: "social", label: "Social", path: "/social", enabled: false, badge: "Phase 5",
-    description: "Circles, alliances and citizen-to-citizen presence." },
   { id: "events", label: "Events", path: "/events", enabled: false, badge: "Phase 7",
     description: "Global summits, launches and live world moments." },
+];
+
+/** Primary shell navigation: World · Market · Life · People. */
+export const PRIMARY_NAV_IDS = ["home", "world", "citizens", "market", "assets", "myhome", "messages", "wallet", "profile"];
+
+export const CITIZEN_DIRECTORY_TABS = [
+  { id: "discover", label: "Discover" },
+  { id: "directory", label: "Directory" },
+  { id: "connections", label: "Connections" },
+  { id: "requests", label: "Requests" },
 ];
 
 export const COMING_SOON = NAV_MODULES.filter((m) => !m.enabled);

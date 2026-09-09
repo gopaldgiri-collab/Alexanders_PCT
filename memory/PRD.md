@@ -173,10 +173,73 @@ Backend starts clean; geography seed idempotent; all 14 assets placed with econo
 still hold exactly 1,000,000 ALEX; frontend compiles. Not exercised at runtime: travel, home assignment and
 the new world screens.
 
+## Phase 5 — Digital society, citizen interaction and social life (implemented 2026-07)
+Phases 1–4 were preserved in full: no wallet, ledger, transaction, asset, ownership, listing, order,
+identity or world logic was modified, and no data was reset. Phase 5 is an extension layer.
+
+- **Config** (`config.py`): `PROFILE_VISIBILITY_OPTIONS`, `DIGITAL_TITLE_MAX_LENGTH`,
+  `PROFILE_BIO_MAX_LENGTH`, `FEATURED_ASSETS_MAX`, `MESSAGE_MAX_LENGTH`, message/connection permission
+  options, presence windows, `SOCIAL_RATE_LIMITS`, `BADGE_DEFINITIONS` + thresholds
+  (`EARLY_CITIZEN_MAX_CITIZENS`, `WORLD_EXPLORER_MIN_CITIES`, `COLLECTOR_MIN_CATEGORIES`),
+  `CITIZEN_SCAN_LIMIT`, `SOCIAL_DISCLAIMER`. New flags: `SOCIAL_ENABLED`,
+  `CITIZEN_DIRECTORY_ENABLED`, `MESSAGING_ENABLED`, `NOTIFICATIONS_ENABLED`, `ACTIVITY_ENABLED`,
+  `SOCIAL_BADGES_ENABLED`, `PORTFOLIO_RANKING_ENABLED` (off — no wealth leaderboard by default).
+- **Models**: `CitizenProfile` (title/bio/featured ids/last_seen), one reusable `Relationship`
+  (FOLLOW/CONNECTION/BLOCK with PENDING/ACCEPTED/DECLINED/CANCELLED/REMOVED and an order-independent
+  `pair` key), `Conversation`, `Message`, `ConversationReadState`, `Notification`, `ActivityEvent`,
+  `Report`, `CitizenBadge`. `UserSettings` was **extended** (not duplicated) with
+  `profile_visibility`, `discoverable`, `show_current_city`, `show_online_status`,
+  `allow_connection_requests`, `allow_messages_from`, `show_asset_showcase`, `show_badges`,
+  `show_visited_locations` (private by default), `show_activity`, `show_connection_counts`.
+- **Services**: `social_service` (relationships, blocking, permissions, relationship state),
+  `citizen_service` (public read model, privacy resolution, derived lifestyle stats, featured
+  holdings, directory/discovery/nearby, presence), `messaging_service`, `notification_service`,
+  `activity_service`, `badge_service`, `report_service`. All derived values (portfolio value, asset
+  count, cities/countries visited, home) are read from Phase 2/3/4 — never stored again.
+- **Privacy**: server-side only. Effective visibility = PRIVATE when Phase 1 `profile_public` is off;
+  LIMITED opens to accepted connections; current city obeys Phase 4 `location_visibility`
+  (PRIVATE/FRIENDS_ONLY/PUBLIC); visited locations default private; featured holdings are the only
+  assets ever exposed and are re-checked against live ownership, so a sold asset (or sold home)
+  disappears automatically. Blocks are enforced in every discovery, search, profile and message path
+  and are reported generically (`CITIZEN_NOT_FOUND` / `INTERACTION_NOT_ALLOWED`).
+- **APIs**: `/api/citizens` (directory/search), `/api/citizens/discover`, `/api/citizens/nearby`,
+  `/api/citizens/{alexander_id}` (+ `/assets`, `/badges`, `/activity`), `/api/social/*`
+  (me/profile, overview, follow, followers, following, connections + accept/decline/cancel, blocks,
+  reports), `/api/conversations*`, `/api/messages`, `/api/notifications*`, `/api/activity`.
+  Admin monitoring/moderation: `/api/admin/social/{overview,citizens,relationships,reports}` —
+  volumes and report status only, never message content, wallets, ownership or settlement.
+- **Integrity**: unique indexes prevent duplicate relationships/connection pairs, duplicate
+  notifications (`event_key`) and duplicate messages (`client_reference`); indexes added for
+  relationship source/target/status, message conversation/sender/time, notification recipient/read,
+  activity actor/time, reports and citizen/city discovery. Migration `backfill_social_settings` only
+  adds missing fields (additive, idempotent, no deletions).
+- **Audit**: existing `AuditLog` used for `FOLLOW_CREATED/REMOVED`, `CONNECTION_*`,
+  `CITIZEN_BLOCKED/UNBLOCKED`, `MESSAGE_SENT/DELETED`, `SOCIAL_PROFILE_UPDATED`,
+  `REPORT_CREATED/STATUS_CHANGED`, `BADGE_AWARDED`.
+- **Hooks (non-blocking)**: travel/home (Phase 4) publish `TRAVEL_COMPLETED`, `CITY_VISITED`,
+  `HOME_ESTABLISHED` activities inheriting location privacy; marketplace publishes `ASSET_ACQUIRED`
+  after settlement is final; onboarding creates the citizen profile and syncs badges. Every hook is
+  wrapped so the social layer can never affect the economy, ownership or the world.
+- **Frontend**: `Citizens` (Discover / Directory / Connections / Requests), public
+  `/citizen/:alexanderId` profile (hero, lifestyle stats, featured holdings, badges, activity,
+  visited places, private/limited states), `Messages` (conversation list, thread, composer, unread,
+  blocked state), `Notifications` (+ shell bell with unread badge), `SocialProfileEditor` on Profile,
+  social privacy + blocked citizens in Settings, "Citizens here" on the city page, digital-society
+  panels on the dashboard. New components: `CitizenCard`/`CitizenRow`, `RelationshipActions`,
+  `BadgeChip`, `PresenceDot`, `NotificationBell`, `ReportDialog`, plus `SocialContext`. The existing
+  dark obsidian/gold design system and navigation were extended, never replaced.
+- **Not implemented on purpose (later phases)**: likes/reactions/comments, groups, events, jobs,
+  businesses, brands, advertising, creator economy, auctions, gifting, real-money payments.
+
+## Verified (static inspection only — user forbade testing, screenshots, installs and deployment)
+Python lint clean, ESLint clean, full FastAPI app + all Phase 5 services import successfully and all
+128 routes register with correct ordering. No runtime testing was performed. Note: `backend/.env` and
+`frontend/.env` are not present in this workspace (gitignored), so the supervisor services are stopped.
+
 ## Backlog
-P1: admin provisioning command, admin console UI (economy + world), email delivery for password reset,
-scheduled reconciliation. P2: gifting/private transfers, auctions, richer search, reputation, achievements,
-world zones and place-level presence.
+P1: admin provisioning command, admin console UI (economy + world + social moderation), email delivery
+for password reset, scheduled reconciliation. P2: gifting/private transfers, auctions, richer search,
+reputation, groups/communities, event system, world zones and place-level presence.
 
 ## Next tasks
-Stop at Phase 4. Phase 5 only on explicit instruction.
+Stop at Phase 5. Phase 6 only on explicit instruction.

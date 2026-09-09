@@ -119,6 +119,56 @@ async def ensure_indexes():
     await db.travels.create_index("status")
     await db.visits.create_index([("user_id", 1), ("city_id", 1)], unique=True)
 
+    # Phase 5 — digital society: profiles, relationships, messaging, notifications
+    await db.citizen_profiles.create_index("user_id", unique=True)
+    await db.citizen_profiles.create_index("digital_title")
+    await db.citizen_profiles.create_index([("last_seen_at", -1)])
+
+    # One relationship record per (actor, target, kind): duplicate active
+    # requests are impossible at the database level.
+    await db.relationships.create_index(
+        [("kind", 1), ("actor_user_id", 1), ("target_user_id", 1)], unique=True
+    )
+    # A pair can only ever hold a single connection record.
+    await db.relationships.create_index(
+        "pair", name="connection_pair_unique", unique=True,
+        partialFilterExpression={"kind": {"$eq": "CONNECTION"}},
+    )
+    await db.relationships.create_index([("kind", 1), ("target_user_id", 1), ("status", 1)])
+    await db.relationships.create_index([("kind", 1), ("actor_user_id", 1), ("status", 1)])
+    await db.relationships.create_index([("status", 1), ("created_at", -1)])
+
+    await db.conversations.create_index("pair", unique=True)
+    await db.conversations.create_index([("participant_user_ids", 1), ("last_message_at", -1)])
+
+    await db.messages.create_index([("conversation_id", 1), ("created_at", -1)])
+    await db.messages.create_index([("sender_user_id", 1), ("created_at", -1)])
+    await db.messages.create_index([("created_at", -1)])
+    await db.messages.create_index(
+        [("conversation_id", 1), ("sender_user_id", 1), ("client_reference", 1)],
+        name="message_idempotency_unique", unique=True,
+        partialFilterExpression={"client_reference": {"$type": "string"}},
+    )
+
+    await db.conversation_read_states.create_index(
+        [("conversation_id", 1), ("user_id", 1)], unique=True
+    )
+
+    await db.notifications.create_index([("recipient_user_id", 1), ("created_at", -1)])
+    await db.notifications.create_index([("recipient_user_id", 1), ("read", 1)])
+    await _unique_partial_index(db.notifications, "event_key")
+
+    await db.activity_events.create_index([("actor_user_id", 1), ("created_at", -1)])
+    await db.activity_events.create_index([("visibility", 1), ("created_at", -1)])
+    await db.activity_events.create_index([("created_at", -1)])
+
+    await db.reports.create_index([("status", 1), ("created_at", -1)])
+    await db.reports.create_index([("reporter_user_id", 1), ("created_at", -1)])
+    await db.reports.create_index([("reported_user_id", 1), ("created_at", -1)])
+
+    await db.citizen_badges.create_index([("user_id", 1), ("badge_code", 1)], unique=True)
+    await db.citizen_badges.create_index("badge_code")
+
     await db.sessions.create_index("jti", unique=True)
     await db.sessions.create_index("user_id")
     await db.sessions.create_index("expires_at", expireAfterSeconds=0)

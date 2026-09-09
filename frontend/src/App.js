@@ -22,8 +22,13 @@ import CountryPage from "@/pages/CountryPage";
 import CityPage from "@/pages/CityPage";
 import WorldNode from "@/pages/WorldNode";
 import MyHome from "@/pages/MyHome";
+import Citizens from "@/pages/Citizens";
+import CitizenProfilePage from "@/pages/CitizenProfilePage";
+import Messages from "@/pages/Messages";
+import NotificationsPage from "@/pages/NotificationsPage";
 import NotFound from "@/pages/NotFound";
 import AuthCallback from "@/pages/AuthCallback";
+import { SocialProvider } from "@/context/SocialContext";
 import { NAV_MODULES } from "@/constants/navigation";
 import "@/App.css";
 
@@ -83,6 +88,11 @@ function AppRoutes() {
       <Route path="/world/place/:nodeId" element={<RequireAuth><RequireOnboarded><WorldNode level="place" /></RequireOnboarded></RequireAuth>} />
       <Route path="/world/building/:nodeId" element={<RequireAuth><RequireOnboarded><WorldNode level="building" /></RequireOnboarded></RequireAuth>} />
       <Route path="/my-home" element={<RequireAuth><RequireOnboarded><MyHome /></RequireOnboarded></RequireAuth>} />
+      <Route path="/citizens" element={<RequireAuth><RequireOnboarded><Citizens /></RequireOnboarded></RequireAuth>} />
+      <Route path="/citizen/:alexanderId" element={<RequireAuth><RequireOnboarded><CitizenProfilePage /></RequireOnboarded></RequireAuth>} />
+      <Route path="/messages" element={<RequireAuth><RequireOnboarded><Messages /></RequireOnboarded></RequireAuth>} />
+      <Route path="/notifications" element={<RequireAuth><RequireOnboarded><NotificationsPage /></RequireOnboarded></RequireAuth>} />
+      <Route path="/social" element={<Navigate to="/citizens" replace />} />
       <Route path="/settings" element={<RequireAuth><RequireOnboarded><Settings /></RequireOnboarded></RequireAuth>} />
       {lockedModules.map((m) => (
         <Route key={m.id} path={m.path}
@@ -97,9 +107,11 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <AppRoutes />
-        <Toaster theme="dark" position="top-right"
-          toastOptions={{ style: { background: "rgba(15,15,20,0.96)", border: "1px solid rgba(212,175,55,0.25)", color: "#f8fafc" } }} />
+        <SocialProvider>
+          <AppRoutes />
+          <Toaster theme="dark" position="top-right"
+            toastOptions={{ style: { background: "rgba(15,15,20,0.96)", border: "1px solid rgba(212,175,55,0.25)", color: "#f8fafc" } }} />
+        </SocialProvider>
       </AuthProvider>
     </BrowserRouter>
   );

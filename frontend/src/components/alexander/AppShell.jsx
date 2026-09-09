@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { Menu, X, LogOut, Settings as SettingsIcon, UserRound } from "lucide-react";
+import { Menu, X, LogOut, Settings as SettingsIcon, UserRound, Users } from "lucide-react";
 import { Logo } from "@/components/alexander/Logo";
 import { AvatarOrb } from "@/components/alexander/AvatarOrb";
 import { AlexBalance } from "@/components/alexander/AlexBalance";
+import { NotificationBell } from "@/components/alexander/NotificationBell";
 import { NAV_MODULES } from "@/constants/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { useSocial } from "@/context/SocialContext";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -19,10 +21,15 @@ const linkClass = ({ isActive }) =>
 
 export const AppShell = ({ children }) => {
   const { session, logout } = useAuth();
+  const { overview } = useSocial();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const identity = session?.identity;
   const wallet = session?.wallet;
+  const navCounts = {
+    messages: overview?.unread_messages || 0,
+    citizens: overview?.pending_connection_requests || 0,
+  };
 
   const handleLogout = async () => {
     await logout();
@@ -38,10 +45,18 @@ export const AppShell = ({ children }) => {
           <nav aria-label="Alexander modules" className="hidden flex-1 items-center gap-6 lg:flex">
             {NAV_MODULES.filter((m) => m.enabled).map((m) => (
               <NavLink key={m.id} to={m.path} className={linkClass} data-testid={`nav-link-${m.id}`}>
-                {m.label}
+                <span className="relative">
+                  {m.label}
+                  {navCounts[m.id] > 0 && (
+                    <span data-testid={`nav-badge-${m.id}`}
+                      className="mono absolute -right-3.5 -top-2 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[9px] font-semibold text-obsidian">
+                      {navCounts[m.id] > 9 ? "9+" : navCounts[m.id]}
+                    </span>
+                  )}
+                </span>
               </NavLink>
             ))}
-            {NAV_MODULES.filter((m) => !m.enabled).slice(0, 4).map((m) => (
+            {NAV_MODULES.filter((m) => !m.enabled).slice(0, 3).map((m) => (
               <span
                 key={m.id}
                 data-testid={`nav-locked-${m.id}`}
@@ -65,6 +80,8 @@ export const AppShell = ({ children }) => {
             )}
             {wallet && <AlexBalance balance={wallet.total ?? wallet.balance} size="sm" testId="header-alex-balance" className="hidden sm:flex" />}
 
+            <NotificationBell />
+
             <DropdownMenu>
               <DropdownMenuTrigger data-testid="header-profile-trigger" aria-label="Account menu" className="rounded-full">
                 <AvatarOrb src={session?.avatar?.image_url} size="sm" testId="header-avatar" />
@@ -78,6 +95,11 @@ export const AppShell = ({ children }) => {
                 <DropdownMenuItem asChild data-testid="menu-profile-link">
                   <Link to="/profile" className="flex items-center gap-2 text-slate-300">
                     <UserRound className="h-4 w-4" /> Profile
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild data-testid="menu-public-profile-link">
+                  <Link to={identity?.alexander_id ? `/citizen/${identity.alexander_id}` : "/citizens"} className="flex items-center gap-2 text-slate-300">
+                    <Users className="h-4 w-4" /> Public profile
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild data-testid="menu-settings-link">
@@ -115,10 +137,15 @@ export const AppShell = ({ children }) => {
                       data-testid={`mobile-nav-link-${m.id}`}
                       onClick={() => setOpen(false)}
                       className={({ isActive }) =>
-                        cn("block py-2 text-sm uppercase tracking-[0.16em]", isActive ? "text-gold-light" : "text-slate-300")
+                        cn("flex items-center justify-between py-2 text-sm uppercase tracking-[0.16em]", isActive ? "text-gold-light" : "text-slate-300")
                       }
                     >
                       {m.label}
+                      {navCounts[m.id] > 0 && (
+                        <span className="mono grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[9px] font-semibold text-obsidian">
+                          {navCounts[m.id] > 9 ? "9+" : navCounts[m.id]}
+                        </span>
+                      )}
                     </NavLink>
                   ) : (
                     <span className="flex items-center justify-between py-2 text-sm uppercase tracking-[0.16em] text-slate-600">
@@ -128,6 +155,11 @@ export const AppShell = ({ children }) => {
                   )}
                 </li>
               ))}
+              <li>
+                <NavLink to="/notifications" onClick={() => setOpen(false)} data-testid="mobile-nav-link-notifications" className="block py-2 text-sm uppercase tracking-[0.16em] text-slate-300">
+                  Notifications
+                </NavLink>
+              </li>
               <li>
                 <NavLink to="/settings" onClick={() => setOpen(false)} data-testid="mobile-nav-link-settings" className="block py-2 text-sm uppercase tracking-[0.16em] text-slate-300">
                   Settings
@@ -143,7 +175,7 @@ export const AppShell = ({ children }) => {
       <footer className="mx-auto max-w-7xl px-4 pb-10 sm:px-6 lg:px-12">
         <div className="gold-rule mb-4" />
         <p className="text-[11px] uppercase tracking-[0.22em] text-slate-600">
-          Alexander · Phase 1 Foundation
+          Alexander · Digital Society
         </p>
       </footer>
     </div>

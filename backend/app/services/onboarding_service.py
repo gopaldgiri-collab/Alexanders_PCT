@@ -67,6 +67,14 @@ async def complete(user_id: str, ip=None) -> dict:
     from . import citizen_world_service
     await citizen_world_service.ensure_citizen_world(user_id, ip=ip)
 
+    # Phase 5: the citizen becomes part of the digital society. Never fatal.
+    try:
+        from . import badge_service, citizen_service
+        await citizen_service.ensure_profile(user_id)
+        await badge_service.sync(user_id)
+    except Exception:  # pragma: no cover - social must never block onboarding
+        pass
+
     if onboarding.status != OnboardingStatus.COMPLETED.value:
         now = utcnow_iso()
         await _mark(user_id, {

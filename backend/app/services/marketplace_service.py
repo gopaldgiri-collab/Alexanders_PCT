@@ -348,11 +348,32 @@ async def purchase(buyer_user_id: str, listing_id: str, *, idempotency_key: str 
 
     completed = Order.from_mongo(await db.orders.find_one({"_id": order.id}))
     updated_asset = await asset_service.require_asset(asset.id)
+    # Phase 5 social side-effects only. Settlement is already final and these
+    # can never affect the economy, ownership or the order outcome.
+    await _record_social_acquisition(buyer_user_id, updated_asset)
     return {
         "order": order_view(completed),
         "asset": await asset_service.public_view(updated_asset, viewer_user_id=buyer_user_id),
         "wallet": economy_service.wallet_view(await economy_service.get_wallet(buyer_user_id)),
     }
+
+
+async def _record_social_acquisition(buyer_user_id: str, asset):
+    """Publishes a public-asset acquisition activity and refreshes badges."""
+    try:
+        from . import activity_service, badge_service
+        visibility = "PUBLIC" if getattr(asset, "visibility", "PUBLIC") == "PUBLIC" else "PRIVATE"
+        await activity_service.record(
+            buyer_user_id, "ASSET_ACQUIRED",
+            target_type="ASSET", target_id=asset.id,
+            message=f"Acquired {asset.name}",
+            visibility=visibility,
+            metadata={"asset_code": asset.asset_code, "category": asset.category,
+                      "city": (asset.location or {}).get("city")},
+        )
+        await badge_service.sync(buyer_user_id)
+    except Exception:  # pragma: no cover - social must never break settlement
+        pass
 
 
 async def my_orders(user_id: str, limit: int = 50) -> dict:

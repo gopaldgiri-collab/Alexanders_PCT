@@ -8,7 +8,7 @@ router = APIRouter(tags=["config"])
 @router.get("/config")
 async def platform_config():
     return {
-        "phase": 4,
+        "phase": 5,
         "currency": config.CURRENCY_CODE,
         "currency_decimals": config.CURRENCY_DECIMALS,
         "initial_balance": str(config.INITIAL_ALEX_BALANCE),
@@ -37,5 +37,21 @@ async def platform_config():
             "place_types": config.PLACE_TYPES,
             "location_visibility_options": config.LOCATION_VISIBILITY,
             "disclaimer": config.WORLD_DISCLAIMER,
+        },
+        "social": {
+            "profile_visibility_options": config.PROFILE_VISIBILITY_OPTIONS,
+            "default_profile_visibility": config.DEFAULT_PROFILE_VISIBILITY,
+            "message_permission_options": config.MESSAGE_PERMISSION_OPTIONS,
+            "default_message_permission": config.DEFAULT_MESSAGE_PERMISSION,
+            "connection_permission_options": config.CONNECTION_PERMISSION_OPTIONS,
+            "default_connection_permission": config.DEFAULT_CONNECTION_PERMISSION,
+            "digital_title_max_length": config.DIGITAL_TITLE_MAX_LENGTH,
+            "bio_max_length": config.PROFILE_BIO_MAX_LENGTH,
+            "suggested_titles": config.SUGGESTED_DIGITAL_TITLES,
+            "featured_assets_max": config.FEATURED_ASSETS_MAX,
+            "message_max_length": config.MESSAGE_MAX_LENGTH,
+            "presence_statuses": config.PRESENCE_STATUSES,
+            "badges": config.BADGE_DEFINITIONS,
+            "disclaimer": config.SOCIAL_DISCLAIMER,
         },
     }

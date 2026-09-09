@@ -101,3 +101,108 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+user_problem_statement: |
+  ALEXANDER — PHASE 5: Digital Society + Citizen Interaction + Social Life.
+  Phases 1-4 (identity, ALEX economy/ledger, assets/marketplace, world/travel/home) are complete and
+  must be preserved. Phase 5 adds public citizen profiles, citizen directory + Alexander ID search,
+  follow/unfollow, connection requests, blocking, reporting, nearby citizens, city population,
+  digital presence, private messaging, notifications, an activity foundation, asset showcase,
+  badge foundation, lifestyle statistics, privacy controls, moderation + admin social monitoring,
+  audit integration, rate limiting, indexes and responsive premium UI.
+  Execution restrictions from user: NO TESTING, NO SCREENSHOTS, NO INSTALL, NO DEPLOY, NO PRODUCTION,
+  NO PHASE 6. Implementation only.
+
+backend:
+  - task: "Phase 5 social relationship engine (follow / connection / block)"
+    implemented: true
+    working: "NA"
+    file: "backend/app/services/social_service.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        -working: "NA"
+        -agent: "main"
+        -comment: "One reusable Relationship model (FOLLOW/CONNECTION/BLOCK) with unique indexes on (kind, actor, target) and a unique connection pair key. Self-interaction blocked, generic block restrictions, connection permission modes, audit + notification integration, configurable rate limits. NOT TESTED per user instruction (NO TESTING)."
+  - task: "Public citizen read model, directory, discovery, nearby, presence"
+    implemented: true
+    working: "NA"
+    file: "backend/app/services/citizen_service.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        -working: "NA"
+        -agent: "main"
+        -comment: "Server-side privacy resolution (PUBLIC/LIMITED/PRIVATE), derived lifestyle stats from Phase 2/3/4, featured holdings filtered against live ownership, nearby citizens driven by Phase 4 location privacy, bounded directory scan + pagination. NOT TESTED per user instruction."
+  - task: "Private messaging (conversations, messages, unread, read state)"
+    implemented: true
+    working: "NA"
+    file: "backend/app/services/messaging_service.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        -working: "NA"
+        -agent: "main"
+        -comment: "Participant-only access (no IDOR signal), sender derived from session, configurable max length, client_reference idempotency index, soft deletion, block/permission enforcement, content excluded from audit logs. NOT TESTED per user instruction."
+  - task: "Notifications, activity foundation, badges, reports + admin moderation"
+    implemented: true
+    working: "NA"
+    file: "backend/app/services/notification_service.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        -working: "NA"
+        -agent: "main"
+        -comment: "Notification dedupe via unique event_key, mark-all-read, chronological privacy-filtered activity feed, server-derived badges, report workflow with admin status updates (no wallet/ownership/marketplace side-effects, no message content exposed to admins). NOT TESTED per user instruction."
+  - task: "Phase 5 API surface, indexes, migration and Phase 1-4 hooks"
+    implemented: true
+    working: "NA"
+    file: "backend/app/routers/social.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        -working: "NA"
+        -agent: "main"
+        -comment: "/api/citizens, /api/social/*, /api/conversations, /api/messages, /api/notifications, /api/activity plus /api/admin/social/*. Idempotent settings backfill (no data reset), new indexes, non-blocking social hooks in travel/home/marketplace/onboarding. Import check only — NOT TESTED per user instruction."
+
+frontend:
+  - task: "Citizens directory + discovery, public citizen profile, messages, notifications UI"
+    implemented: true
+    working: "NA"
+    file: "frontend/src/pages/Citizens.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        -working: "NA"
+        -agent: "main"
+        -comment: "New pages Citizens, CitizenProfilePage (/citizen/:alexanderId), Messages, NotificationsPage; components CitizenCard, RelationshipActions, BadgeChip, PresenceDot, NotificationBell, ReportDialog, SocialProfileEditor; SocialContext for shell badges; Settings social privacy; CityPage 'Citizens here'; Dashboard society panels. Loading/empty/error/private/blocked states included. NOT TESTED and NO SCREENSHOTS per user instruction."
+
+metadata:
+  created_by: "main_agent"
+  version: "1.0"
+  test_sequence: 0
+  run_ui: false
+
+test_plan:
+  current_focus: []
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+
+agent_communication:
+    -agent: "main"
+    -message: |
+      Phase 5 implemented as an extension of the existing architecture. Phases 1-4 code paths, models,
+      services and data were preserved: no wallet/ledger/asset/marketplace/world logic was modified,
+      and the only migration added is an additive, idempotent backfill of new privacy fields.
+      IMPORTANT: The user explicitly forbade testing, screenshots, installs and deployment for this
+      task, so NO automated tests were run and the testing agent was intentionally NOT invoked.
+      Note for the environment: backend/.env and frontend/.env are absent in this workspace (they are
+      gitignored), so the supervisor backend/frontend services are stopped. Verification was limited
+      to static analysis: Python lint, ESLint and a module/route import check.

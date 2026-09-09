@@ -4,6 +4,7 @@ import { Panel, PanelHeading, FieldRow } from "@/components/alexander/Panel";
 import { AvatarOrb } from "@/components/alexander/AvatarOrb";
 import { AlexBalance } from "@/components/alexander/AlexBalance";
 import { StatusBadge } from "@/components/alexander/StatusBadge";
+import { SocialProfileEditor } from "@/components/alexander/SocialProfileEditor";
 import { EmptyState } from "@/components/alexander/States";
 import { FormError } from "@/components/alexander/FormError";
 import { Button } from "@/components/ui/button";
@@ -124,13 +125,15 @@ export default function Profile() {
           </Panel>
 
           <Panel testId="profile-achievements-card">
-            <PanelHeading eyebrow="Placeholder" title="Achievements" />
-            <EmptyState title="No achievements yet."
-              message="Achievements arrive with later phases of Alexander."
+            <PanelHeading eyebrow="Awarded by Alexander" title="Badges" />
+            <EmptyState title="Badges appear on your public profile."
+              message="Alexander awards badges automatically from your digital life — see the Public citizen profile section below."
               testId="profile-achievements-empty" />
           </Panel>
         </div>
       </div>
+
+      <SocialProfileEditor />
     </div>
   );
 }

@@ -7,9 +7,10 @@ import { AlexBalance } from "@/components/alexander/AlexBalance";
 import { AvatarOrb } from "@/components/alexander/AvatarOrb";
 import { StatusBadge } from "@/components/alexander/StatusBadge";
 import { ComingSoonCard } from "@/components/alexander/ComingSoonCard";
+import { CitizenRow } from "@/components/alexander/CitizenCard";
 import { COMING_SOON } from "@/constants/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { formatDate, formatAlex } from "@/lib/format";
+import { formatDate, formatAlex, formatRelative } from "@/lib/format";
 
 export default function Dashboard() {
   const { session } = useAuth();
@@ -17,19 +18,26 @@ export default function Dashboard() {
   const wallet = session?.wallet;
   const [portfolio, setPortfolio] = useState(null);
   const [world, setWorld] = useState(null);
+  const [nearby, setNearby] = useState(null);
+  const [activity, setActivity] = useState([]);
 
   useEffect(() => {
     api.get("/assets/portfolio").then(({ data }) => setPortfolio(data)).catch(() => setPortfolio(null));
     api.get("/location/me").then(({ data }) => setWorld(data)).catch(() => setWorld(null));
+    api.get("/citizens/nearby", { params: { limit: 6 } })
+      .then(({ data }) => setNearby(data)).catch(() => setNearby(null));
+    api.get("/activity", { params: { scope: "FOLLOWING", page_size: 6 } })
+      .then(({ data }) => setActivity(data.items || [])).catch(() => setActivity([]));
   }, []);
 
   return (
     <div data-testid="dashboard-page" className="space-y-12">
       <section className="animate-rise">
-        <p className="eyebrow mb-4">Phase One · Foundation</p>
+        <p className="eyebrow mb-4">Your digital life</p>
         <h1 className="display text-4xl font-semibold text-slate-100 sm:text-5xl">Welcome to Alexander.</h1>
         <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-400">
-          Your identity is issued and your wallet is live. The world beyond opens in later phases.
+          Your identity is issued, your wallet is live and the world is open. Explore cities, build
+          your portfolio and meet the citizens who live here.
         </p>
       </section>
 
@@ -101,6 +109,63 @@ export default function Dashboard() {
             </div>
           </div>
         </Panel>
+      </section>
+
+      <section>
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="eyebrow mb-2">Digital society</p>
+            <h2 className="display text-xl text-slate-100 sm:text-2xl">People live here</h2>
+          </div>
+          <Link to="/citizens" data-testid="dashboard-citizens-link"
+            className="mono text-[10px] uppercase tracking-[0.16em] text-slate-500 hover:text-gold-light">
+            Discover citizens
+          </Link>
+        </div>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <Panel testId="dashboard-nearby-card">
+            <p className="eyebrow mb-4">
+              Citizens in {nearby?.city?.name || world?.current_location?.city || "your city"}
+              {nearby?.citizen_count ? ` · ${nearby.citizen_count.toLocaleString()}` : ""}
+            </p>
+            {nearby?.items?.length ? (
+              <ul className="space-y-1" data-testid="dashboard-nearby-list">
+                {nearby.items.slice(0, 5).map((citizen) => (
+                  <li key={citizen.alexander_id}>
+                    <CitizenRow citizen={citizen} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-slate-500" data-testid="dashboard-nearby-empty">
+                No citizens are publicly visible here yet. Travel the world to meet more citizens.
+              </p>
+            )}
+          </Panel>
+
+          <Panel testId="dashboard-activity-card">
+            <p className="eyebrow mb-4">Your digital journey</p>
+            {activity.length ? (
+              <ul className="space-y-3" data-testid="dashboard-activity-list">
+                {activity.slice(0, 6).map((item) => (
+                  <li key={item.activity_id} className="border-b border-white/5 pb-2">
+                    <p className="text-sm text-slate-300">
+                      <span className="mono text-gold-light">{item.actor?.alexander_id}</span>{" "}
+                      {item.message}
+                    </p>
+                    <p className="mono mt-1 text-[10px] uppercase tracking-[0.16em] text-slate-600">
+                      {formatRelative(item.created_at)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-slate-500" data-testid="dashboard-activity-empty">
+                Follow other citizens to see their journeys, or travel to begin your own.
+              </p>
+            )}
+          </Panel>
+        </div>
       </section>
 
       <section>

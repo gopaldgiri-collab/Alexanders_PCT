@@ -43,3 +43,23 @@ export function formatDateTime(iso) {
   if (Number.isNaN(date.getTime())) return "—";
   return date.toLocaleString();
 }
+
+/** Compact relative time for social timelines. */
+export function formatRelative(iso) {
+  if (!iso) return "—";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
+  if (seconds < 45) return "Just now";
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
+  if (seconds < 604800) return `${Math.floor(seconds / 86400)}d ago`;
+  return formatDate(iso);
+}
+
+/** "2026" — used for the "Member since" line on public profiles. */
+export function formatYear(iso) {
+  if (!iso) return "—";
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? "—" : String(date.getFullYear());
+}

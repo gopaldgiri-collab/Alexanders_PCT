@@ -68,6 +68,9 @@ async def public_profile_view(alexander_id: str) -> dict | None:
     settings = await get_settings(identity.user_id)
     if not settings.profile_public:
         return None
+    # Phase 5: a citizen who chose a PRIVATE profile stays private everywhere.
+    if settings.profile_visibility == "PRIVATE":
+        return None
     avatar = await avatar_service.get_avatar(identity.user_id)
     view = {
         "alexander_id": identity.alexander_id,

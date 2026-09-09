@@ -118,6 +118,100 @@ ALEXANDER_ID_MIN_NUMBER = 1
 ALEXANDER_ID_MAX_NUMBER = 999
 ALEXANDER_ID_MAX_ATTEMPTS = 40
 
+# ---------------------------------------------------------------------------
+# Phase 5 — digital society, citizen interaction and social life
+# ---------------------------------------------------------------------------
+# Public profile visibility. Sensitive data is protected independently of this.
+PROFILE_VISIBILITY_OPTIONS = ["PUBLIC", "LIMITED", "PRIVATE"]
+DEFAULT_PROFILE_VISIBILITY = "PUBLIC"
+
+# A short digital title is a profile attribute only — it is NOT employment.
+DIGITAL_TITLE_MAX_LENGTH = 40
+SUGGESTED_DIGITAL_TITLES = [
+    "Digital Investor", "Explorer", "Collector", "Entrepreneur",
+    "Builder", "Traveler", "Visionary", "Citizen",
+]
+PROFILE_BIO_MAX_LENGTH = 280
+
+# Featured holdings are configured here, never hard-coded in the frontend.
+FEATURED_ASSETS_MAX = int(os.environ.get("FEATURED_ASSETS_MAX", "6"))
+
+# Messaging
+MESSAGE_MAX_LENGTH = int(os.environ.get("MESSAGE_MAX_LENGTH", "2000"))
+MESSAGE_PAGE_SIZE = 30
+MESSAGE_PAGE_MAX_SIZE = 100
+CONVERSATION_PAGE_SIZE = 20
+CONVERSATION_PAGE_MAX_SIZE = 50
+MESSAGE_PERMISSION_OPTIONS = ["ANYONE", "CONNECTIONS_ONLY", "NOBODY"]
+DEFAULT_MESSAGE_PERMISSION = "CONNECTIONS_ONLY"
+
+# Connections
+CONNECTION_PERMISSION_OPTIONS = ["ANYONE", "CONNECTIONS_OF_CONNECTIONS", "NOBODY"]
+DEFAULT_CONNECTION_PERMISSION = "ANYONE"
+CONNECTION_REQUEST_MESSAGE_MAX_LENGTH = 200
+
+# Discovery / directory
+CITIZEN_PAGE_SIZE = 12
+CITIZEN_PAGE_MAX_SIZE = 48
+# Bounded discovery scan window — discovery never loads every citizen.
+CITIZEN_SCAN_LIMIT = int(os.environ.get("CITIZEN_SCAN_LIMIT", "500"))
+NEARBY_CITIZEN_LIMIT = 12
+NOTIFICATION_PAGE_SIZE = 20
+NOTIFICATION_PAGE_MAX_SIZE = 50
+ACTIVITY_PAGE_SIZE = 20
+ACTIVITY_PAGE_MAX_SIZE = 50
+
+# Digital presence (no real-time infrastructure — derived from last activity).
+PRESENCE_ONLINE_WINDOW_SECONDS = int(os.environ.get("PRESENCE_ONLINE_WINDOW_SECONDS", "300"))
+PRESENCE_RECENT_WINDOW_SECONDS = int(os.environ.get("PRESENCE_RECENT_WINDOW_SECONDS", "86400"))
+PRESENCE_STATUSES = ["ONLINE", "RECENTLY_ACTIVE", "OFFLINE"]
+
+# Social abuse protection. (key, limit, window_seconds)
+SOCIAL_RATE_LIMITS = {
+    "FOLLOW": (40, 60),
+    "CONNECTION_REQUEST": (30, 3600),
+    "CONNECTION_RESPONSE": (60, 60),
+    "BLOCK": (20, 60),
+    "MESSAGE": (30, 60),
+    "MESSAGE_BURST": (8, 10),
+    "REPORT": (5, 3600),
+    "SEARCH": (60, 60),
+    "PROFILE_UPDATE": (20, 300),
+}
+
+# Badges are derived server-side. Clients can never award them.
+BADGE_DEFINITIONS = {
+    "EARLY_CITIZEN": {
+        "label": "Early Citizen",
+        "description": "Among the first citizens of Alexander.",
+    },
+    "FIRST_HOME": {
+        "label": "First Home",
+        "description": "Established a digital home in the Alexander world.",
+    },
+    "PROPERTY_OWNER": {
+        "label": "Property Owner",
+        "description": "Owns property inside the Alexander world.",
+    },
+    "WORLD_EXPLORER": {
+        "label": "World Explorer",
+        "description": "Has travelled widely across the Alexander world.",
+    },
+    "COLLECTOR": {
+        "label": "Collector",
+        "description": "Holds a diverse portfolio of digital asset types.",
+    },
+}
+# Configurable thresholds — never hard-code user IDs for recognition.
+EARLY_CITIZEN_MAX_CITIZENS = int(os.environ.get("EARLY_CITIZEN_MAX_CITIZENS", "1000"))
+WORLD_EXPLORER_MIN_CITIES = int(os.environ.get("WORLD_EXPLORER_MIN_CITIES", "5"))
+COLLECTOR_MIN_CATEGORIES = int(os.environ.get("COLLECTOR_MIN_CATEGORIES", "3"))
+
+SOCIAL_DISCLAIMER = (
+    "Alexander citizens are anonymous digital identities. Portfolio values are digital-world "
+    "ALEX holdings and are not a real-world net worth."
+)
+
 ACCESS_TOKEN_MINUTES = 30
 REFRESH_TOKEN_DAYS = 7
 PASSWORD_RESET_TTL_MINUTES = 30
@@ -153,7 +247,16 @@ FEATURE_FLAGS = {
     "WORLD_DIRECTORY_ENABLED": True,
     "TRAVEL_ENABLED": True,
     "LOCATION_PRESENCE_ENABLED": True,
-    "SOCIAL": False,
+    "SOCIAL": True,
+    "SOCIAL_ENABLED": True,
+    "CITIZEN_DIRECTORY_ENABLED": True,
+    "MESSAGING_ENABLED": True,
+    "NOTIFICATIONS_ENABLED": True,
+    "ACTIVITY_ENABLED": True,
+    "SOCIAL_BADGES_ENABLED": True,
+    # Wealth leaderboards stay optional by default — Alexander is a digital life,
+    # not only a wealth competition.
+    "PORTFOLIO_RANKING_ENABLED": False,
     "BUSINESS": False,
     "CREATOR": False,
     "BRANDS": False,

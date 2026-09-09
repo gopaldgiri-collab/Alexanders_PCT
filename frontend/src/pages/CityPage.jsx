@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { Panel, PanelHeading } from "@/components/alexander/Panel";
 import { Breadcrumbs } from "@/components/alexander/WorldCard";
 import { AssetCard } from "@/components/alexander/AssetCard";
+import { CitizenCard } from "@/components/alexander/CitizenCard";
 import { EmptyState, ErrorState, InlineLoader } from "@/components/alexander/States";
 import { StatusBadge } from "@/components/alexander/StatusBadge";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ export default function CityPage() {
   const { cityId } = useParams();
   const [city, setCity] = useState(null);
   const [current, setCurrent] = useState(null);
+  const [citizens, setCitizens] = useState([]);
   const [category, setCategory] = useState("ALL");
   const [loading, setLoading] = useState(true);
   const [travelling, setTravelling] = useState(false);
@@ -30,6 +32,12 @@ export default function CityPage() {
       ]);
       setCity(data);
       setCurrent(world.current_location);
+      try {
+        const { data: nearby } = await api.get("/citizens/nearby", { params: { city: cityId } });
+        setCitizens(nearby.items || []);
+      } catch {
+        setCitizens([]);
+      }
     } catch (err) {
       setError(apiMessage(err));
     } finally {
@@ -141,6 +149,28 @@ export default function CityPage() {
           ) : <EmptyState title="No buildings yet." testId="city-buildings-empty" />}
         </Panel>
       </div>
+
+      <section>
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+          <p className="eyebrow">Citizens here</p>
+          <Link to={`/citizens?tab=directory`} data-testid="city-citizens-directory-link"
+            className="mono text-[10px] uppercase tracking-[0.16em] text-slate-500 hover:text-gold-light">
+            Citizen directory
+          </Link>
+        </div>
+        {citizens.length ? (
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
+            data-testid="city-citizens-grid">
+            {citizens.map((citizen) => (
+              <CitizenCard key={citizen.alexander_id} citizen={citizen} onChanged={load} compact />
+            ))}
+          </div>
+        ) : (
+          <EmptyState title={`No citizens are publicly visible in ${city.name} right now.`}
+            message="Citizens choose whether their location appears to others."
+            testId="city-citizens-empty" />
+        )}
+      </section>
 
       <section>
         <p className="eyebrow mb-5">Assets in {city.name}</p>

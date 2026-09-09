@@ -17,7 +17,7 @@ from app.migrations import run_all as run_migrations  # noqa: E402
 from app.world_seed import seed_world_assets  # noqa: E402
 from app.world_geography_seed import seed_world_geography  # noqa: E402
 from app.routers import (  # noqa: E402
-    admin, assets, auth, avatar, marketplace, onboarding, platform, profile, wallet, world,
+    admin, assets, auth, avatar, marketplace, onboarding, platform, profile, social, wallet, world,
 )
 from app.services import storage_service  # noqa: E402
 
@@ -43,6 +43,12 @@ api_router.include_router(assets.router)
 api_router.include_router(marketplace.router)
 api_router.include_router(world.world_router)
 api_router.include_router(world.life_router)
+api_router.include_router(social.citizens_router)
+api_router.include_router(social.social_router)
+api_router.include_router(social.conversations_router)
+api_router.include_router(social.messages_router)
+api_router.include_router(social.notifications_router)
+api_router.include_router(social.activity_router)
 api_router.include_router(avatar.router)
 api_router.include_router(admin.router)
 api_router.include_router(platform.router)
