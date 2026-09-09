@@ -60,6 +60,33 @@ async def _activity(user_id: str, event_type: str, message: str, metadata: dict 
 
 
 # ---------------------------------------------------------------------------
+# Phase 7 — business-backed employers (additive; citizen work is unchanged)
+# ---------------------------------------------------------------------------
+
+def payer_account(doc: dict) -> str:
+    """Account that funds escrow and payment.
+
+    A business-backed listing pays from the business treasury; a citizen
+    listing pays from the employing citizen's wallet. Both are the same
+    Phase 2 economy.
+    """
+    return doc.get("payer_account_id") or doc["employer_user_id"]
+
+
+async def can_act_as_employer(doc: dict, user_id: str, permission: str) -> bool:
+    """Employer-side authorization for citizen and business-backed work."""
+    business_id = doc.get("employer_business_id")
+    if business_id:
+        from . import business_service
+        try:
+            await business_service.require_permission(business_id, user_id, permission)
+            return True
+        except Exception:
+            return False
+    return doc.get("employer_user_id") == user_id
+
+
+# ---------------------------------------------------------------------------
 # Views
 # ---------------------------------------------------------------------------
 
@@ -89,6 +116,11 @@ async def listing_view(doc: dict, viewer_user_id: str | None = None) -> dict:
         "duration_days": doc.get("duration_days"),
         "applications": doc.get("application_count", 0),
         "employer_alexander_id": doc.get("employer_alexander_id"),
+        "employer_type": doc.get("employer_type", "CITIZEN"),
+        "employer_business_id": doc.get("employer_business_id"),
+        "employer_business_code": doc.get("employer_business_code"),
+        "employer_display": doc.get("employer_display") or doc.get("employer_alexander_id"),
+        "salary_period": doc.get("salary_period"),
         "is_mine": mine,
         "my_application_status": (application or {}).get("status"),
         "work_order_id": doc.get("work_order_id"),
@@ -106,6 +138,9 @@ def order_view(doc: dict, viewer_user_id: str) -> dict:
         "currency": doc.get("currency", config.CURRENCY_CODE),
         "status": doc.get("status"),
         "role": "EMPLOYER" if doc.get("employer_user_id") == viewer_user_id else "WORKER",
+        "employer_type": doc.get("employer_type", "CITIZEN"),
+        "employer_business_id": doc.get("employer_business_id"),
+        "employer_display": doc.get("employer_display"),
         "submission": doc.get("submission"),
         "submitted_at": doc.get("submitted_at"),
         "approved_at": doc.get("approved_at"),
@@ -129,11 +164,34 @@ async def create_listing(employer_user_id: str, payload, ip: str | None = None) 
             f"The reward must be between {config.WORK_MIN_REWARD_ALEX:,} and "
             f"{config.WORK_MAX_REWARD_ALEX:,} ALEX."
         )
-    open_count = await db.work_listings.count_documents(
-        {"employer_user_id": employer_user_id, "status": {"$in": ["OPEN", "IN_PROGRESS"]}}
-    )
-    if open_count >= config.WORK_MAX_OPEN_LISTINGS:
-        raise work_limit_reached(config.WORK_MAX_OPEN_LISTINGS)
+    # Phase 7: a listing may be posted by a business the citizen is authorized
+    # to act for. The Work Market itself is not duplicated.
+    business = None
+    business_id = getattr(payload, "business_id", None)
+    if business_id:
+        from . import business_service
+        if not config.FEATURE_FLAGS.get("BUSINESS_HIRING_ENABLED"):
+            raise invalid_request("Business hiring is not available right now.")
+        business, _member = await business_service.require_permission(
+            business_id, employer_user_id, "MANAGE_WORK")
+        business_service.require_operating(business)
+        if reward > config.BUSINESS_MAX_SALARY_ALEX:
+            raise invalid_request(
+                f"A business opportunity can offer at most "
+                f"{config.BUSINESS_MAX_SALARY_ALEX:,} ALEX."
+            )
+        open_count = await db.work_listings.count_documents(
+            {"employer_business_id": business_id,
+             "status": {"$in": ["OPEN", "IN_PROGRESS"]}}
+        )
+        if open_count >= config.BUSINESS_MAX_OPEN_LISTINGS:
+            raise work_limit_reached(config.BUSINESS_MAX_OPEN_LISTINGS)
+    else:
+        open_count = await db.work_listings.count_documents(
+            {"employer_user_id": employer_user_id, "status": {"$in": ["OPEN", "IN_PROGRESS"]}}
+        )
+        if open_count >= config.WORK_MAX_OPEN_LISTINGS:
+            raise work_limit_reached(config.WORK_MAX_OPEN_LISTINGS)
 
     skills = [s.upper() for s in (payload.skills or [])
               if s.upper() in career_service.SKILL_LOOKUP][:6]
@@ -159,15 +217,32 @@ async def create_listing(employer_user_id: str, payload, ip: str | None = None) 
         city_id=city_id,
         city_name=city_name,
         duration_days=int(payload.duration_days),
+        salary_period=(getattr(payload, "salary_period", None) or "").upper() or None,
     )
+    if business:
+        listing.employer_type = "BUSINESS"
+        listing.employer_business_id = business["_id"]
+        listing.employer_business_code = business.get("business_code")
+        listing.employer_display = business.get("name")
+        listing.payer_account_id = business["_id"]
+    else:
+        listing.payer_account_id = employer_user_id
+        listing.employer_display = listing.employer_alexander_id
     await db.work_listings.insert_one(listing.to_mongo())
     await audit_service.record(
         audit_service.WORK_CREATED, actor_user_id=employer_user_id,
         metadata={"listing_id": listing.id, "work_type": work_type, "reward": str(reward)}, ip=ip,
     )
     await career_service.sync_achievements(employer_user_id)
-    await _activity(employer_user_id, "WORK_CREATED", f"Posted work: {listing.title}",
-                    {"listing_id": listing.id})
+    if business:
+        from . import business_service
+        await business_service.on_work_created(
+            business["_id"], await db.work_listings.find_one({"_id": listing.id}),
+            employer_user_id,
+        )
+    else:
+        await _activity(employer_user_id, "WORK_CREATED", f"Posted work: {listing.title}",
+                        {"listing_id": listing.id})
     return await listing_view(await db.work_listings.find_one({"_id": listing.id}),
                               employer_user_id)
 
@@ -248,6 +323,7 @@ async def apply(worker_user_id: str, listing_id: str, payload, ip: str | None = 
         worker_user_id=worker_user_id,
         worker_alexander_id=await _alexander_id(worker_user_id),
         employer_user_id=listing["employer_user_id"],
+        employer_business_id=listing.get("employer_business_id"),
         message=(payload.message or "").strip()[:500] or None,
     )
     try:
@@ -260,10 +336,18 @@ async def apply(worker_user_id: str, listing_id: str, payload, ip: str | None = 
         target_user_id=listing["employer_user_id"],
         metadata={"listing_id": listing_id, "application_id": application.id}, ip=ip,
     )
-    await _notify(listing["employer_user_id"],
-                  f"{application.worker_alexander_id} applied for {listing.get('title')}.",
-                  event_key=f"WORK_APPLICATION:{application.id}", target_id=listing_id,
-                  actor_user_id=worker_user_id)
+    if listing.get("employer_business_id"):
+        from . import business_service
+        await business_service.notify_owners(
+            listing["employer_business_id"],
+            f"{application.worker_alexander_id} applied for {listing.get('title')}.",
+            event_key=f"WORK_APPLICATION:{application.id}", actor_user_id=worker_user_id,
+        )
+    else:
+        await _notify(listing["employer_user_id"],
+                      f"{application.worker_alexander_id} applied for {listing.get('title')}.",
+                      event_key=f"WORK_APPLICATION:{application.id}", target_id=listing_id,
+                      actor_user_id=worker_user_id)
     await career_service.sync_achievements(worker_user_id)
     return {"application_id": application.id, "status": application.status}
 
@@ -291,25 +375,33 @@ async def accept_application(employer_user_id: str, application_id: str,
                              ip: str | None = None) -> dict:
     """Accepts a worker and locks the employer's budget using the economy service."""
     application = await db.work_applications.find_one({"_id": application_id})
-    if not application or application["employer_user_id"] != employer_user_id:
+    if not application:
         raise application_not_found()
     if application.get("status") not in ("APPLIED", "SHORTLISTED"):
         raise work_invalid_state("This application is no longer active.")
     listing = await db.work_listings.find_one({"_id": application["listing_id"]})
     if not listing or listing.get("status") != "OPEN":
         raise work_not_open()
+    if not await can_act_as_employer(listing, employer_user_id, "MANAGE_WORK"):
+        raise application_not_found()
 
     reward = economy_service.parse_amount(listing["reward"])
     order = WorkOrder(
         listing_id=listing["_id"], application_id=application_id,
-        employer_user_id=employer_user_id, worker_user_id=application["worker_user_id"],
+        employer_user_id=listing["employer_user_id"],
+        worker_user_id=application["worker_user_id"],
         work_type=listing.get("work_type", "TASK"), title=listing.get("title"),
         reward=str(reward), currency=config.CURRENCY_CODE, status="IN_PROGRESS",
         city_id=listing.get("city_id"),
+        employer_type=listing.get("employer_type", "CITIZEN"),
+        employer_business_id=listing.get("employer_business_id"),
+        employer_display=listing.get("employer_display"),
+        payer_account_id=payer_account(listing),
     )
-    # Escrow: existing wallet locking. No new money system.
+    # Escrow: existing wallet locking. No new money system. A business-backed
+    # engagement locks the business treasury instead of a citizen wallet.
     await economy_service.lock(
-        employer_user_id, reward, idempotency_key=f"work:{order.id}:lock",
+        payer_account(listing), reward, idempotency_key=f"work:{order.id}:lock",
         reference_type="WORK_ORDER", reference_id=order.id,
         description=f"Escrow for work: {order.title}",
     )
@@ -332,6 +424,14 @@ async def accept_application(employer_user_id: str, application_id: str,
                   "work_order_id": order.id, "escrow_locked": True, "closed_at": now,
                   "updated_at": now}},
     )
+    if order.employer_business_id:
+        from . import business_service
+        await business_service.record_event(
+            order.employer_business_id, "BUSINESS_WORK_ACCEPTED",
+            actor_user_id=employer_user_id, target_user_id=order.worker_user_id,
+            message=f"Engaged a citizen for {order.title}",
+            metadata={"work_order_id": order.id, "reward": str(reward)},
+        )
     await audit_service.record(
         audit_service.WORK_ACCEPTED, actor_user_id=employer_user_id,
         target_user_id=order.worker_user_id,
@@ -378,7 +478,9 @@ async def submit_work(worker_user_id: str, work_order_id: str, payload,
 async def approve_work(employer_user_id: str, work_order_id: str, ip: str | None = None) -> dict:
     """Releases escrow and pays the worker through the Phase 2 economy service."""
     order = await db.work_orders.find_one({"_id": work_order_id})
-    if not order or order["employer_user_id"] != employer_user_id:
+    if not order:
+        raise work_order_not_found()
+    if not await can_act_as_employer(order, employer_user_id, "APPROVE_WORK"):
         raise work_order_not_found()
     if order.get("status") != "SUBMITTED":
         raise work_invalid_state("Only submitted work can be approved.")
@@ -386,16 +488,18 @@ async def approve_work(employer_user_id: str, work_order_id: str, ip: str | None
     reward = economy_service.parse_amount(order["reward"])
     worker_user_id = order["worker_user_id"]
     worker_alexander_id = await _alexander_id(worker_user_id)
-    employer_alexander_id = await _alexander_id(employer_user_id)
+    payer = payer_account(order)
+    employer_alexander_id = order.get("employer_display") \
+        or await _alexander_id(order["employer_user_id"])
 
     if order.get("escrow_locked"):
         await economy_service.unlock(
-            employer_user_id, reward, idempotency_key=f"work:{work_order_id}:unlock",
+            payer, reward, idempotency_key=f"work:{work_order_id}:unlock",
             reference_type="WORK_ORDER", reference_id=work_order_id,
             description=f"Escrow release: {order.get('title')}",
         )
     payment = await economy_service.debit(
-        employer_user_id, reward,
+        payer, reward,
         transaction_type=TransactionType.WORK_PAYMENT.value,
         idempotency_key=f"work:{work_order_id}:payment",
         reference_type="WORK_ORDER", reference_id=work_order_id,
@@ -440,6 +544,20 @@ async def approve_work(employer_user_id: str, work_order_id: str, ip: str | None
     await career_service.add_xp(worker_user_id, xp,
                                 skill_codes=(listing or {}).get("skills") or [],
                                 reason="WORK_APPROVED")
+    # Phase 7: business-backed payment is mirrored into business accounting and
+    # progression. The money itself already moved through the economy above.
+    if order.get("employer_business_id"):
+        from . import business_service, business_treasury_service
+        from ..models import BusinessFinancialType
+        await business_treasury_service.record_financial(
+            order["employer_business_id"],
+            record_type=BusinessFinancialType.BUSINESS_WORK_PAYMENT.value, direction="OUT",
+            amount=reward, transaction_id=payment.id, counterparty_user_id=worker_user_id,
+            counterparty_alexander_id=worker_alexander_id, reference_type="WORK_ORDER",
+            reference_id=work_order_id, description=f"Work payment: {order.get('title')}",
+        )
+        await business_service.on_work_completed(
+            order["employer_business_id"], order, reward, worker_user_id)
     for action, actor in ((audit_service.WORK_APPROVED, employer_user_id),
                           (audit_service.WORK_PAYMENT, employer_user_id),
                           (audit_service.WORK_COMPLETED, worker_user_id)):
@@ -461,7 +579,9 @@ async def approve_work(employer_user_id: str, work_order_id: str, ip: str | None
 async def reject_work(employer_user_id: str, work_order_id: str, payload,
                       ip: str | None = None) -> dict:
     order = await db.work_orders.find_one({"_id": work_order_id})
-    if not order or order["employer_user_id"] != employer_user_id:
+    if not order:
+        raise work_order_not_found()
+    if not await can_act_as_employer(order, employer_user_id, "APPROVE_WORK"):
         raise work_order_not_found()
     if order.get("status") != "SUBMITTED":
         raise work_invalid_state("Only submitted work can be rejected.")
@@ -488,7 +608,10 @@ async def reject_work(employer_user_id: str, work_order_id: str, payload,
 async def cancel_work(user_id: str, work_order_id: str, ip: str | None = None) -> dict:
     """Cancels an engagement and returns locked ALEX to the employer."""
     order = await db.work_orders.find_one({"_id": work_order_id})
-    if not order or user_id not in (order["employer_user_id"], order["worker_user_id"]):
+    if not order:
+        raise work_order_not_found()
+    is_employer_side = await can_act_as_employer(order, user_id, "MANAGE_WORK")
+    if not is_employer_side and user_id != order["worker_user_id"]:
         raise work_order_not_found()
     if order.get("status") in ("COMPLETED", "CANCELLED"):
         raise work_invalid_state("This engagement is already finished.")
@@ -496,7 +619,7 @@ async def cancel_work(user_id: str, work_order_id: str, ip: str | None = None) -
     reward = economy_service.parse_amount(order["reward"])
     if order.get("escrow_locked"):
         await economy_service.unlock(
-            order["employer_user_id"], reward,
+            payer_account(order), reward,
             idempotency_key=f"work:{work_order_id}:cancel-unlock",
             reference_type="WORK_ORDER", reference_id=work_order_id,
             description=f"Escrow returned: {order.get('title')}",
@@ -519,16 +642,31 @@ async def cancel_work(user_id: str, work_order_id: str, ip: str | None = None) -
         audit_service.WORK_CANCELLED, actor_user_id=user_id,
         metadata={"work_order_id": work_order_id, "returned": str(reward)}, ip=ip,
     )
-    other = order["worker_user_id"] if user_id == order["employer_user_id"] \
-        else order["employer_user_id"]
-    await _notify(other, f"{order.get('title')} was cancelled.",
-                  event_key=f"WORK_CANCELLED:{work_order_id}", target_id=work_order_id)
+    if order.get("employer_business_id"):
+        from . import business_service
+        if is_employer_side:
+            await _notify(order["worker_user_id"], f"{order.get('title')} was cancelled.",
+                          event_key=f"WORK_CANCELLED:{work_order_id}",
+                          target_id=work_order_id)
+        else:
+            await business_service.notify_owners(
+                order["employer_business_id"], f"{order.get('title')} was cancelled.",
+                event_key=f"WORK_CANCELLED:{work_order_id}", actor_user_id=user_id,
+            )
+        await business_service.refresh_metrics(order["employer_business_id"])
+    else:
+        other = order["worker_user_id"] if user_id == order["employer_user_id"] \
+            else order["employer_user_id"]
+        await _notify(other, f"{order.get('title')} was cancelled.",
+                      event_key=f"WORK_CANCELLED:{work_order_id}", target_id=work_order_id)
     return order_view(await db.work_orders.find_one({"_id": work_order_id}), user_id)
 
 
 async def close_listing(employer_user_id: str, listing_id: str, ip: str | None = None) -> dict:
     listing = await db.work_listings.find_one({"_id": listing_id})
-    if not listing or listing["employer_user_id"] != employer_user_id:
+    if not listing:
+        raise work_not_found()
+    if not await can_act_as_employer(listing, employer_user_id, "MANAGE_WORK"):
         raise work_not_found()
     if listing.get("status") != "OPEN":
         raise work_invalid_state("Only open work can be closed.")
@@ -585,6 +723,10 @@ async def review_work(reviewer_user_id: str, work_order_id: str, payload,
     await _notify(reviewee_user_id, f"You received a {review.rating}-star review.",
                   event_key=f"WORK_REVIEW:{review.id}", target_id=work_order_id,
                   actor_user_id=reviewer_user_id)
+    # A worker reviewing a business-backed engagement also rates the business.
+    if order.get("employer_business_id") and reviewer_user_id == order["worker_user_id"]:
+        from . import business_service
+        await business_service.on_work_review(order["employer_business_id"], review.rating)
     return {"review_id": review.id, "rating": review.rating}
 
 

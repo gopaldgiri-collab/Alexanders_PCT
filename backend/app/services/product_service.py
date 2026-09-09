@@ -57,6 +57,10 @@ async def product_view(doc: dict, viewer_user_id: str | None = None) -> dict:
         "status": doc.get("status"),
         "version": doc.get("version"),
         "creator_alexander_id": doc.get("creator_alexander_id"),
+        "owner_type": doc.get("owner_type", "CITIZEN"),
+        "business_id": doc.get("business_id"),
+        "business_name": doc.get("business_name"),
+        "seller_display": doc.get("seller_display") or doc.get("creator_alexander_id"),
         "skills": [career_service.skill_label(c) for c in (doc.get("skills") or [])],
         "sales_count": doc.get("sales_count", 0),
         "is_creator": is_creator,
@@ -82,6 +86,16 @@ async def create_product(creator_user_id: str, payload, ip: str | None = None) -
             f"The price must be between {config.PRODUCT_MIN_PRICE_ALEX:,} and "
             f"{config.PRODUCT_MAX_PRICE_ALEX:,} ALEX."
         )
+    business = None
+    business_id = getattr(payload, "business_id", None)
+    if business_id:
+        from . import business_service
+        if not config.FEATURE_FLAGS.get("BUSINESS_PRODUCTS_ENABLED"):
+            raise invalid_request("Business products are not available right now.")
+        business, _member = await business_service.require_permission(
+            business_id, creator_user_id, "MANAGE_PRODUCTS")
+        business_service.require_operating(business)
+
     product = DigitalProduct(
         creator_user_id=creator_user_id,
         creator_alexander_id=await _alexander_id(creator_user_id),
@@ -96,6 +110,17 @@ async def create_product(creator_user_id: str, payload, ip: str | None = None) -
                 if s.upper() in career_service.SKILL_LOOKUP][:6],
         metadata={"reference_url": _clean(payload.reference_url, 500)},
     )
+    if business:
+        # The product belongs to the business; sales settle to its treasury
+        # through the same economy. The authoring citizen keeps the credit.
+        product.owner_type = "BUSINESS"
+        product.business_id = business["_id"]
+        product.business_name = business.get("name")
+        product.seller_display = business.get("name")
+        product.payee_account_id = business["_id"]
+    else:
+        product.payee_account_id = creator_user_id
+        product.seller_display = product.creator_alexander_id
     await db.digital_products.insert_one(product.to_mongo())
     await audit_service.record(
         audit_service.PRODUCT_CREATED, actor_user_id=creator_user_id,
@@ -108,8 +133,18 @@ async def create_product(creator_user_id: str, payload, ip: str | None = None) -
 async def update_product(creator_user_id: str, product_id: str, payload,
                          ip: str | None = None) -> dict:
     doc = await db.digital_products.find_one({"_id": product_id})
-    if not doc or doc["creator_user_id"] != creator_user_id:
+    if not doc:
         raise product_not_found()
+    if doc["creator_user_id"] != creator_user_id:
+        # Business products can also be managed by authorized business members.
+        if not doc.get("business_id"):
+            raise product_not_found()
+        from . import business_service
+        try:
+            await business_service.require_permission(
+                doc["business_id"], creator_user_id, "MANAGE_PRODUCTS")
+        except Exception:
+            raise product_not_found()
     if doc.get("status") == "SUSPENDED":
         raise product_invalid_state("This product is suspended.")
 
@@ -147,6 +182,12 @@ async def update_product(creator_user_id: str, product_id: str, payload,
             audit_service.PRODUCT_PUBLISHED, actor_user_id=creator_user_id,
             metadata={"product_id": product_id}, ip=ip,
         )
+        if doc.get("business_id"):
+            from . import business_service
+            await business_service.on_product_published(
+                doc["business_id"], await db.digital_products.find_one({"_id": product_id}),
+                creator_user_id,
+            )
         try:
             from . import activity_service
             await activity_service.record(
@@ -192,7 +233,13 @@ async def get_product(product_id: str, viewer_user_id: str) -> dict:
     if not doc:
         raise product_not_found()
     if doc.get("status") != "PUBLISHED" and doc["creator_user_id"] != viewer_user_id:
-        raise product_not_found()
+        allowed = False
+        if doc.get("business_id"):
+            from . import business_service
+            member = await business_service.member_record(doc["business_id"], viewer_user_id)
+            allowed = "MANAGE_PRODUCTS" in business_service.effective_permissions(member)
+        if not allowed:
+            raise product_not_found()
     return await product_view(doc, viewer_user_id)
 
 
@@ -238,6 +285,15 @@ async def purchase(buyer_user_id: str, product_id: str, ip: str | None = None) -
     creator_user_id = doc["creator_user_id"]
     if creator_user_id == buyer_user_id:
         raise invalid_request("You already created this product.")
+    # Sale proceeds go to the payee account: a business treasury for business
+    # products, otherwise the creating citizen. One economy either way.
+    payee_account_id = doc.get("payee_account_id") or creator_user_id
+    owning_business_id = doc.get("business_id")
+    if owning_business_id:
+        from . import business_service
+        member = await business_service.member_record(owning_business_id, buyer_user_id)
+        if member and member.get("status") == "ACTIVE":
+            raise invalid_request("Your business already owns this product.")
     if await db.digital_product_orders.find_one(
             {"product_id": product_id, "buyer_user_id": buyer_user_id}, {"_id": 1}):
         raise product_already_owned()
@@ -246,6 +302,7 @@ async def purchase(buyer_user_id: str, product_id: str, ip: str | None = None) -
     order = DigitalProductOrder(
         product_id=product_id, buyer_user_id=buyer_user_id, creator_user_id=creator_user_id,
         price=str(price), currency=config.CURRENCY_CODE, status="PENDING",
+        business_id=owning_business_id, payee_account_id=payee_account_id,
     )
     try:
         await db.digital_product_orders.insert_one(order.to_mongo())
@@ -255,7 +312,7 @@ async def purchase(buyer_user_id: str, product_id: str, ip: str | None = None) -
     purchase_txn = sale_txn = None
     if price > 0:
         buyer_alexander_id = await _alexander_id(buyer_user_id)
-        creator_alexander_id = doc.get("creator_alexander_id")
+        creator_alexander_id = doc.get("seller_display") or doc.get("creator_alexander_id")
         purchase_txn = await economy_service.debit(
             buyer_user_id, price,
             transaction_type=TransactionType.DIGITAL_PRODUCT_PURCHASE.value,
@@ -266,7 +323,7 @@ async def purchase(buyer_user_id: str, product_id: str, ip: str | None = None) -
         )
         try:
             sale_txn = await economy_service.credit(
-                creator_user_id, price,
+                payee_account_id, price,
                 transaction_type=TransactionType.DIGITAL_PRODUCT_SALE.value,
                 idempotency_key=f"product:{order.id}:sale",
                 reference_type="DIGITAL_PRODUCT_ORDER", reference_id=order.id,
@@ -293,9 +350,24 @@ async def purchase(buyer_user_id: str, product_id: str, ip: str | None = None) -
         {"$inc": {"sales_count": 1},
          "$set": {"revenue": str(int(doc.get("revenue") or 0) + price), "updated_at": now}},
     )
-    if price > 0:
+    if price > 0 and not owning_business_id:
         await career_service.record_earning(creator_user_id, price, creator=True)
     await career_service.sync_achievements(creator_user_id)
+    if owning_business_id:
+        from . import business_service, business_treasury_service
+        from ..models import BusinessFinancialType
+        if price > 0:
+            await business_treasury_service.record_financial(
+                owning_business_id,
+                record_type=BusinessFinancialType.BUSINESS_PRODUCT_REVENUE.value,
+                direction="IN", amount=price,
+                transaction_id=sale_txn.id if sale_txn else None,
+                counterparty_user_id=buyer_user_id,
+                counterparty_alexander_id=await _alexander_id(buyer_user_id),
+                reference_type="DIGITAL_PRODUCT_ORDER", reference_id=order.id,
+                description=f"Product sale: {doc.get('title')}",
+            )
+        await business_service.on_product_sale(owning_business_id, doc, price, buyer_user_id)
     await audit_service.record(
         audit_service.PRODUCT_PURCHASED, actor_user_id=buyer_user_id,
         target_user_id=creator_user_id,
@@ -303,6 +375,12 @@ async def purchase(buyer_user_id: str, product_id: str, ip: str | None = None) -
     )
     try:
         from . import notification_service
+        if owning_business_id:
+            from . import business_service
+            await business_service.notify_owners(
+                owning_business_id, f"{doc.get('title')} was purchased.",
+                event_key=f"PRODUCT_SALE:{order.id}", actor_user_id=buyer_user_id,
+            )
         await notification_service.create(
             recipient_user_id=creator_user_id,
             notification_type=NotificationType.SYSTEM.value,

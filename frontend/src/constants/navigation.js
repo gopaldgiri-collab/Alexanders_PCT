@@ -11,14 +11,15 @@ export const NAV_MODULES = [
   { id: "products", label: "Create", path: "/products", enabled: true },
   { id: "wallet", label: "Wallet", path: "/wallet", enabled: true },
   { id: "profile", label: "Profile", path: "/profile", enabled: true },
-  { id: "business", label: "Business", path: "/business", enabled: false, badge: "Phase 8",
+  { id: "business", label: "Business", path: "/business", enabled: true,
     description: "Company formation, treasury and digital empires." },
-  { id: "events", label: "Events", path: "/events", enabled: false, badge: "Phase 7",
+  { id: "events", label: "Events", path: "/events", enabled: false, badge: "Phase 8",
     description: "Global summits, launches and live world moments." },
 ];
 
 /** Primary shell navigation: World · Market · Life · People. */
-export const PRIMARY_NAV_IDS = ["home", "world", "work", "market", "citizens", "messages"];
+export const PRIMARY_NAV_IDS = ["home", "world", "work", "business", "market", "citizens",
+  "messages"];
 
 /**
  * Grouped left-hand navigation for the Digital Life Command Center.
@@ -56,6 +57,16 @@ export const SIDEBAR_SECTIONS = [
       { id: "mywork", label: "My Work", path: "/work?tab=mine" },
       { id: "skills", label: "Skills", path: "/skills" },
       { id: "learning", label: "Learning", path: "/skills?tab=learning" },
+    ],
+  },
+  {
+    id: "business",
+    label: "Business",
+    items: [
+      { id: "business", label: "Discover", path: "/business" },
+      { id: "mybusinesses", label: "My Businesses", path: "/business/mine" },
+      { id: "createbusiness", label: "Create Business", path: "/business/new" },
+      { id: "businessjobs", label: "Opportunities", path: "/work?tab=market" },
     ],
   },
   {

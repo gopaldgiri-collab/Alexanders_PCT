@@ -8,7 +8,7 @@ router = APIRouter(tags=["config"])
 @router.get("/config")
 async def platform_config():
     return {
-        "phase": 6,
+        "phase": 7,
         "currency": config.CURRENCY_CODE,
         "currency_decimals": config.CURRENCY_DECIMALS,
         "initial_balance": str(config.INITIAL_ALEX_BALANCE),
@@ -67,5 +67,24 @@ async def platform_config():
             "career_title_max_length": config.CAREER_TITLE_MAX_LENGTH,
             "achievements": config.ACHIEVEMENT_DEFINITIONS,
             "disclaimer": config.WORK_DISCLAIMER,
+        },
+        "business": {
+            "categories": [
+                {"category": code, "label": definition["label"],
+                 "industries": definition["industries"]}
+                for code, definition in config.BUSINESS_CATEGORIES.items()
+            ],
+            "statuses": config.BUSINESS_STATUSES,
+            "visibility_options": config.BUSINESS_VISIBILITY_OPTIONS,
+            "roles": {role: definition["label"]
+                      for role, definition in config.BUSINESS_ROLES.items()},
+            "levels": config.BUSINESS_LEVELS,
+            "achievements": config.BUSINESS_ACHIEVEMENT_DEFINITIONS,
+            "max_per_citizen": config.BUSINESS_MAX_PER_CITIZEN,
+            "min_capital_alex": str(config.BUSINESS_MIN_CAPITAL_ALEX),
+            "max_capital_alex": str(config.BUSINESS_MAX_CAPITAL_ALEX),
+            "max_salary_alex": str(config.BUSINESS_MAX_SALARY_ALEX),
+            "ownership_units_total": config.BUSINESS_OWNERSHIP_UNITS_TOTAL,
+            "disclaimer": config.BUSINESS_DISCLAIMER,
         },
     }

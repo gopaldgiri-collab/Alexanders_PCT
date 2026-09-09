@@ -4,6 +4,7 @@ import { Panel, PanelHeading } from "@/components/alexander/Panel";
 import { Breadcrumbs } from "@/components/alexander/WorldCard";
 import { AssetCard } from "@/components/alexander/AssetCard";
 import { CitizenCard } from "@/components/alexander/CitizenCard";
+import { BusinessCard } from "@/components/alexander/BusinessCards";
 import { EmptyState, ErrorState, InlineLoader } from "@/components/alexander/States";
 import { StatusBadge } from "@/components/alexander/StatusBadge";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ export default function CityPage() {
   const [city, setCity] = useState(null);
   const [current, setCurrent] = useState(null);
   const [citizens, setCitizens] = useState([]);
+  const [businesses, setBusinesses] = useState(null);
   const [category, setCategory] = useState("ALL");
   const [loading, setLoading] = useState(true);
   const [travelling, setTravelling] = useState(false);
@@ -37,6 +39,13 @@ export default function CityPage() {
         setCitizens(nearby.items || []);
       } catch {
         setCitizens([]);
+      }
+      try {
+        // Phase 7 — businesses headquartered in this existing Alexander city.
+        const { data: local } = await api.get(`/world/cities/${cityId}/businesses`);
+        setBusinesses(local);
+      } catch {
+        setBusinesses(null);
       }
     } catch (err) {
       setError(apiMessage(err));
@@ -100,6 +109,19 @@ export default function CityPage() {
           </Button>
         )}
       </section>
+
+      {businesses && (businesses.items || []).length > 0 && (
+        <Panel testId="city-businesses-card">
+          <PanelHeading eyebrow="Enterprise" title="Businesses in this city"
+            description={`${businesses.total} headquartered here · ${businesses.hiring} hiring now`} />
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {businesses.items.map((business) => (
+              <BusinessCard key={business.business_id} business={business}
+                to={`/business/${business.business_id}`} />
+            ))}
+          </div>
+        </Panel>
+      )}
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
         <Panel testId="city-districts-card">

@@ -66,6 +66,7 @@ export default function Dashboard() {
   const career = data?.career || {};
   const work = data?.work || {};
   const creation = data?.creation || {};
+  const business = data?.business || null;
   const world = data?.world || {};
   const society = data?.society || {};
   const challenges = (data?.challenges?.items || []).filter((c) => !c.claimed).slice(0, 2);
@@ -187,6 +188,69 @@ export default function Dashboard() {
             </Link>
           </Panel>
         </section>
+
+        {business && (
+          <section>
+            <Panel className="rounded-2xl" testId="dashboard-business-card">
+              <SectionHeading eyebrow="Your enterprise" title="Digital business"
+                action={(
+                  <Link to="/business/mine"
+                    className="mono text-[10px] uppercase tracking-[0.16em] text-gold-light">
+                    My companies
+                  </Link>
+                )} />
+              {(business.owned || []).length === 0 ? (
+                <div className="rounded-xl border border-gold/20 bg-gold/[0.05] p-6 text-center">
+                  <h3 className="display text-lg text-slate-100">Start Your First Empire</h3>
+                  <p className="mx-auto mt-2 max-w-md text-sm text-slate-400">
+                    You work, you earn and you create. Found a business and let other citizens
+                    build it with you.
+                  </p>
+                  <Link to="/business/new" className="mt-4 inline-block">
+                    <QuietButton data-testid="dashboard-business-cta">Create a business</QuietButton>
+                  </Link>
+                </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+                    <StatTile label="Businesses" value={business.summary?.owned_count ?? 0} />
+                    <StatTile label="Treasury" accent
+                      value={formatAlexCompact(business.summary?.treasury_total)} />
+                    <StatTile label="Team" value={business.summary?.employees ?? 0} />
+                    <StatTile label="Hiring" value={business.summary?.open_opportunities ?? 0} />
+                  </div>
+                  <ul className="mt-4 space-y-2">
+                    {business.owned.map((company) => (
+                      <li key={company.business_id}>
+                        <Link to={`/business/${company.business_id}/manage`}
+                          className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-white/[0.02] px-4 py-3 transition-colors hover:border-gold/30">
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm text-slate-200">{company.name}</span>
+                            <span className="mono block truncate text-[10px] uppercase tracking-[0.16em] text-slate-500">
+                              L{company.level} · {company.level_label} · {company.employees} team
+                            </span>
+                          </span>
+                          <span className="mono shrink-0 text-[11px] text-gold-deep">
+                            {company.reputation}/100
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                  {(business.recent_activity || []).length > 0 && (
+                    <ul className="mt-4 space-y-1.5">
+                      {business.recent_activity.slice(0, 3).map((event) => (
+                        <li key={event.event_id} className="truncate text-xs text-slate-500">
+                          {event.business_name} · {event.message}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              )}
+            </Panel>
+          </section>
+        )}
 
         <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <Panel className="rounded-2xl" testId="dashboard-world-card">

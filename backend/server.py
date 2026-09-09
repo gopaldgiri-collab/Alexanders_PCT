@@ -17,8 +17,8 @@ from app.migrations import run_all as run_migrations  # noqa: E402
 from app.world_seed import seed_world_assets  # noqa: E402
 from app.world_geography_seed import seed_world_geography  # noqa: E402
 from app.routers import (  # noqa: E402
-    admin, assets, auth, avatar, marketplace, onboarding, platform, profile, social, wallet,
-    work, world,
+    admin, assets, auth, avatar, business, marketplace, onboarding, platform, profile, social,
+    wallet, work, world,
 )
 from app.services import storage_service  # noqa: E402
 
@@ -26,7 +26,7 @@ logging.basicConfig(level=logging.INFO,
                     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger("alexander")
 
-app = FastAPI(title="Alexander API", version="1.0.0-phase1")
+app = FastAPI(title="Alexander API", version="1.0.0-phase7")
 
 api_router = APIRouter(prefix="/api")
 
@@ -56,6 +56,7 @@ api_router.include_router(work.career_router)
 api_router.include_router(work.learning_router)
 api_router.include_router(work.challenges_router)
 api_router.include_router(work.products_router)
+api_router.include_router(business.router)
 api_router.include_router(work.command_router)
 api_router.include_router(avatar.router)
 api_router.include_router(admin.router)

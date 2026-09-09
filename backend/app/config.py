@@ -324,6 +324,211 @@ WORK_DISCLAIMER = (
     "virtual game currency and Alexander work is not real-world employment."
 )
 
+# ---------------------------------------------------------------------------
+# Phase 7 — digital business, entrepreneurship and organizations
+#
+# Businesses are fictional digital organizations inside Alexander. They hold no
+# real-world legal standing, issue no securities and never touch real money.
+# All business ALEX movement uses the Phase 2 economy service and the existing
+# immutable ledger — Phase 7 adds no wallet, currency, ledger or marketplace.
+# ---------------------------------------------------------------------------
+BUSINESS_CODE_PREFIX = "BIZ"
+
+# Allowed fictional business categories -> industries. Prohibited real-world
+# activities (gambling, adult, weapons, drugs, fraud, crypto, lending,
+# securities) are deliberately absent and additionally blocked by name/term
+# screening below.
+BUSINESS_CATEGORIES = {
+    "TECHNOLOGY": {"label": "Technology", "industries": [
+        "SOFTWARE", "ARTIFICIAL_INTELLIGENCE", "CLOUD", "CYBERSECURITY", "DATA", "ROBOTICS"]},
+    "FINANCE_SIMULATION": {"label": "Finance Simulation", "industries": [
+        "FINANCIAL_SIMULATION", "ANALYTICS", "ADVISORY_SIMULATION"]},
+    "RETAIL": {"label": "Retail", "industries": ["RETAIL", "ECOMMERCE", "MARKETPLACE"]},
+    "LUXURY": {"label": "Luxury", "industries": ["FASHION", "JEWELLERY", "WATCHES", "YACHTS"]},
+    "HOSPITALITY": {"label": "Hospitality", "industries": ["HOTELS", "RESORTS", "CLUBS"]},
+    "TRAVEL": {"label": "Travel", "industries": ["TRAVEL", "AVIATION", "EXPERIENCES"]},
+    "MEDIA": {"label": "Media", "industries": ["PUBLISHING", "BROADCAST", "SOCIAL_MEDIA"]},
+    "ENTERTAINMENT": {"label": "Entertainment", "industries": ["STUDIO", "MUSIC", "GAMING"]},
+    "CONSULTING": {"label": "Consulting", "industries": ["STRATEGY", "OPERATIONS", "TECHNOLOGY"]},
+    "DESIGN": {"label": "Design", "industries": ["PRODUCT_DESIGN", "BRANDING", "ARCHITECTURE"]},
+    "EDUCATION": {"label": "Education", "industries": ["LEARNING", "TRAINING", "ACADEMY"]},
+    "HEALTHCARE_SIMULATION": {"label": "Healthcare Simulation", "industries": [
+        "WELLNESS_SIMULATION", "HEALTH_TECH_SIMULATION"]},
+    "AUTOMOTIVE": {"label": "Automotive", "industries": ["VEHICLES", "MOBILITY", "MOTORSPORT"]},
+    "REAL_ESTATE": {"label": "Real Estate", "industries": [
+        "RESIDENTIAL", "COMMERCIAL", "DEVELOPMENT", "PROPERTY_MANAGEMENT"]},
+    "FOOD": {"label": "Food", "industries": ["RESTAURANTS", "FOOD_BRAND", "CATERING"]},
+    "SERVICES": {"label": "Services", "industries": [
+        "PROFESSIONAL_SERVICES", "LOGISTICS", "MAINTENANCE", "MARKETING"]},
+    "DIGITAL_PRODUCTS": {"label": "Digital Products", "industries": [
+        "DIGITAL_GOODS", "TEMPLATES", "TOOLS", "COURSES"]},
+}
+
+BUSINESS_STATUSES = ["DRAFT", "ACTIVE", "PAUSED", "SUSPENDED", "CLOSED"]
+# Only these transitions are ever allowed, and only through business_service.
+BUSINESS_STATUS_TRANSITIONS = {
+    "DRAFT": ["ACTIVE", "CLOSED"],
+    "ACTIVE": ["PAUSED", "SUSPENDED", "CLOSED"],
+    "PAUSED": ["ACTIVE", "SUSPENDED", "CLOSED"],
+    "SUSPENDED": ["ACTIVE", "CLOSED"],
+    "CLOSED": [],
+}
+# Statuses allowed to create new economic activity (work, products, payroll).
+BUSINESS_OPERATING_STATUSES = ["ACTIVE"]
+# Statuses a citizen may see in discovery.
+BUSINESS_DISCOVERABLE_STATUSES = ["ACTIVE", "PAUSED"]
+
+BUSINESS_VISIBILITY_OPTIONS = ["PUBLIC", "LIMITED", "PRIVATE"]
+DEFAULT_BUSINESS_VISIBILITY = "PUBLIC"
+
+BUSINESS_PERMISSIONS = [
+    "EDIT_BUSINESS", "MANAGE_MEMBERS", "MANAGE_OWNERSHIP", "MANAGE_WORK", "APPROVE_WORK",
+    "MANAGE_PRODUCTS", "SPEND_TREASURY", "RUN_PAYROLL", "MANAGE_SETTINGS", "VIEW_FINANCE",
+    "TRANSFER_OWNERSHIP", "CLOSE_BUSINESS",
+]
+
+# Server-side role -> permission matrix. Never trusted from a client payload.
+BUSINESS_ROLES = {
+    "FOUNDER": {"label": "Founder", "rank": 100, "owner": True,
+                "permissions": list(BUSINESS_PERMISSIONS)},
+    "CO_FOUNDER": {"label": "Co-Founder", "rank": 90, "owner": True, "permissions": [
+        "EDIT_BUSINESS", "MANAGE_MEMBERS", "MANAGE_WORK", "APPROVE_WORK", "MANAGE_PRODUCTS",
+        "SPEND_TREASURY", "RUN_PAYROLL", "MANAGE_SETTINGS", "VIEW_FINANCE"]},
+    "OWNER": {"label": "Owner", "rank": 80, "owner": True, "permissions": [
+        "EDIT_BUSINESS", "MANAGE_WORK", "APPROVE_WORK", "MANAGE_PRODUCTS", "VIEW_FINANCE"]},
+    "CEO": {"label": "Chief Executive", "rank": 70, "owner": False, "permissions": [
+        "EDIT_BUSINESS", "MANAGE_MEMBERS", "MANAGE_WORK", "APPROVE_WORK", "MANAGE_PRODUCTS",
+        "RUN_PAYROLL", "MANAGE_SETTINGS", "VIEW_FINANCE"]},
+    "EXECUTIVE": {"label": "Executive", "rank": 60, "owner": False, "permissions": [
+        "MANAGE_WORK", "APPROVE_WORK", "MANAGE_PRODUCTS", "VIEW_FINANCE"]},
+    "MANAGER": {"label": "Manager", "rank": 50, "owner": False, "permissions": [
+        "MANAGE_WORK", "APPROVE_WORK", "MANAGE_PRODUCTS"]},
+    "EMPLOYEE": {"label": "Employee", "rank": 20, "owner": False, "permissions": []},
+    "CONTRACTOR": {"label": "Contractor", "rank": 10, "owner": False, "permissions": []},
+}
+BUSINESS_FOUNDER_ROLE = "FOUNDER"
+BUSINESS_MEMBER_STATUSES = ["INVITED", "ACTIVE", "ON_LEAVE", "RESIGNED", "TERMINATED"]
+
+# Fictional ownership is expressed in integer units (basis points). No floats,
+# no securities, no dividends, no tradable shares.
+BUSINESS_OWNERSHIP_UNITS_TOTAL = 10000
+
+BUSINESS_NAME_MIN_LENGTH = 3
+BUSINESS_NAME_MAX_LENGTH = 80
+BUSINESS_SHORT_NAME_MAX_LENGTH = 24
+BUSINESS_TAGLINE_MAX_LENGTH = 140
+BUSINESS_DESCRIPTION_MAX_LENGTH = 2000
+BUSINESS_STORY_MAX_LENGTH = 4000
+
+BUSINESS_MAX_PER_CITIZEN = int(os.environ.get("BUSINESS_MAX_PER_CITIZEN", "5"))
+BUSINESS_MIN_CAPITAL_ALEX = int(os.environ.get("BUSINESS_MIN_CAPITAL_ALEX", "100000"))
+BUSINESS_MAX_CAPITAL_ALEX = int(os.environ.get("BUSINESS_MAX_CAPITAL_ALEX", "100000000000"))
+BUSINESS_MAX_SALARY_ALEX = int(os.environ.get("BUSINESS_MAX_SALARY_ALEX", "50000000000"))
+BUSINESS_MAX_OPEN_LISTINGS = int(os.environ.get("BUSINESS_MAX_OPEN_LISTINGS", "40"))
+BUSINESS_MAX_MEMBERS = int(os.environ.get("BUSINESS_MAX_MEMBERS", "250"))
+BUSINESS_PAGE_SIZE = 12
+BUSINESS_PAGE_MAX_SIZE = 48
+BUSINESS_ACTIVITY_PAGE_SIZE = 20
+
+# Server-derived progression. A level can never be purchased or set by a client.
+BUSINESS_LEVELS = [
+    {"level": 1, "label": "Startup", "min_xp": 0},
+    {"level": 2, "label": "Growing", "min_xp": 2500},
+    {"level": 3, "label": "Established", "min_xp": 10000},
+    {"level": 4, "label": "Recognized", "min_xp": 30000},
+    {"level": 5, "label": "Major Enterprise", "min_xp": 75000},
+    {"level": 6, "label": "Global Enterprise", "min_xp": 150000},
+]
+BUSINESS_XP = {
+    "BUSINESS_LAUNCHED": 500,
+    "MEMBER_HIRED": 400,
+    "WORK_LISTING_CREATED": 100,
+    "WORK_COMPLETED": 300,
+    "PRODUCT_PUBLISHED": 500,
+    "PRODUCT_SALE": 150,
+    "PAYROLL_RUN": 200,
+    "CAPITAL_CONTRIBUTED": 100,
+}
+# XP granted per whole million ALEX of settled business revenue.
+BUSINESS_XP_PER_MILLION_REVENUE = 50
+
+BUSINESS_ACHIEVEMENT_DEFINITIONS = {
+    "FIRST_BUSINESS": {"label": "First Business",
+                       "description": "Launch your first Alexander business."},
+    "FIRST_EMPLOYEE": {"label": "First Employee", "description": "Bring your first citizen on board."},
+    "FIRST_OPPORTUNITY": {"label": "First Opportunity",
+                          "description": "Publish your first work opportunity."},
+    "FIRST_PRODUCT": {"label": "First Product", "description": "Publish your first business product."},
+    "FIRST_SALE": {"label": "First Sale", "description": "Complete your first product sale."},
+    "FIRST_MILLION_REVENUE": {"label": "First Million",
+                              "description": "Earn 1,000,000 ALEX of business revenue."},
+    "TEN_EMPLOYEES": {"label": "Ten Employees", "description": "Employ ten citizens at once."},
+    "HUNDRED_JOBS": {"label": "Hundred Engagements",
+                     "description": "Complete one hundred pieces of work."},
+    "TOP_EMPLOYER": {"label": "Top Employer",
+                     "description": "Complete twenty engagements with a strong rating."},
+    "HIGHLY_RATED": {"label": "Highly Rated", "description": "Reach a reputation of 85."},
+    "GLOBAL_PRESENCE": {"label": "Global Presence",
+                        "description": "Engage citizens across five cities."},
+    "DIGITAL_EMPIRE": {"label": "Digital Empire",
+                       "description": "Reach Global Enterprise level."},
+}
+BUSINESS_ACHIEVEMENT_FIRST_MILLION_ALEX = 1000000
+BUSINESS_ACHIEVEMENT_EMPLOYEES = 10
+BUSINESS_ACHIEVEMENT_JOBS = 100
+BUSINESS_ACHIEVEMENT_TOP_EMPLOYER_JOBS = 20
+BUSINESS_ACHIEVEMENT_REPUTATION = 85
+BUSINESS_ACHIEVEMENT_CITIES = 5
+
+# Reputation is derived only — no endpoint accepts a reputation value.
+BUSINESS_REPUTATION_BASE = 50
+BUSINESS_REPUTATION_MAX = 100
+BUSINESS_REPUTATION_MIN = 0
+
+# "Alexander Estimated Business Value" — a deterministic, fictional indicator.
+# It never moves ALEX and is never supplied by a client.
+BUSINESS_VALUATION_REVENUE_MULTIPLE = 3
+BUSINESS_VALUATION_CAPITAL_WEIGHT = 1
+BUSINESS_VALUATION_PER_EMPLOYEE = 500000
+BUSINESS_VALUATION_PER_PRODUCT = 250000
+BUSINESS_VALUATION_PER_COMPLETED_WORK = 100000
+
+BUSINESS_RATE_LIMITS = {
+    "BUSINESS_CREATE": (10, 3600),
+    "BUSINESS_UPDATE": (60, 3600),
+    "BUSINESS_MEMBER": (60, 3600),
+    "BUSINESS_FINANCE": (40, 3600),
+    "BUSINESS_ACTION": (90, 60),
+}
+
+# Names/terms that may never be claimed by a citizen business. Real-world brands
+# are reserved for a future approved brand programme (not implemented here), and
+# prohibited real-world activities are blocked outright.
+BUSINESS_RESERVED_NAMES = {
+    "alexander", "alexander official", "admin", "administrator", "system", "support",
+    "moderator", "official", "staff", "root",
+}
+BUSINESS_RESERVED_BRAND_TERMS = {
+    "nike", "pepsi", "apple", "google", "meta", "facebook", "amazon", "microsoft", "tesla",
+    "coca cola", "cocacola", "samsung", "sony", "netflix", "adidas", "ferrari", "rolex",
+    "gucci", "louis vuitton", "chanel", "bmw", "mercedes", "audi", "porsche", "toyota",
+    "openai", "anthropic", "nvidia", "visa", "mastercard", "paypal", "stripe",
+}
+BUSINESS_PROHIBITED_TERMS = {
+    "casino", "gambling", "betting", "bet", "lottery", "poker", "porn", "porno", "adult xxx",
+    "escort", "weapon", "weapons", "gun", "guns", "ammo", "drug", "drugs", "cocaine",
+    "cannabis", "narcotic", "fraud", "scam", "launder", "laundering", "hacking", "carding",
+    "crypto", "cryptocurrency", "bitcoin", "ethereum", "token sale", "ico", "nft",
+    "forex", "securities", "stock exchange", "hedge fund", "payday loan", "loan shark",
+    "terror", "human trafficking",
+}
+
+BUSINESS_DISCLAIMER = (
+    "Alexander businesses are fictional digital organizations that exist only inside the "
+    "Alexander world. They are not real-world companies, they issue no shares or securities, "
+    "and ALEX is a virtual game currency with no real-world value."
+)
+
 ACCESS_TOKEN_MINUTES = 30
 REFRESH_TOKEN_DAYS = 7
 PASSWORD_RESET_TTL_MINUTES = 30
@@ -379,7 +584,19 @@ FEATURE_FLAGS = {
     "CREATOR": True,
     "DIGITAL_PRODUCTS_ENABLED": True,
     "LEADERBOARDS_ENABLED": True,
-    "BUSINESS": False,
+    "BUSINESS": True,
+    # Phase 7 — digital business, entrepreneurship and organizations.
+    "BUSINESS_ENABLED": True,
+    "BUSINESS_CREATION_ENABLED": True,
+    "BUSINESS_TREASURY_ENABLED": True,
+    "BUSINESS_HIRING_ENABLED": True,
+    "BUSINESS_PAYROLL_ENABLED": True,
+    "BUSINESS_PRODUCTS_ENABLED": True,
+    "BUSINESS_SOCIAL_ENABLED": True,
+    "BUSINESS_ACHIEVEMENTS_ENABLED": True,
+    "BUSINESS_OWNERSHIP_TRANSFER_ENABLED": True,
+    "BUSINESS_DIRECTORY_ENABLED": True,
+    # Reserved for later phases — architecture only, no implementation.
     "BRANDS": False,
     "AI_WORLD": False,
     "EVENTS": False,

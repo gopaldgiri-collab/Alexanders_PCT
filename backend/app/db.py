@@ -217,6 +217,55 @@ async def ensure_indexes():
     await db.digital_product_orders.create_index([("creator_user_id", 1), ("created_at", -1)])
     await db.digital_product_orders.create_index([("buyer_user_id", 1), ("created_at", -1)])
 
+    # Phase 7 — digital business, entrepreneurship and organizations.
+    # Business ALEX lives in the wallets/transactions/ledger collections above:
+    # nothing here stores a balance.
+    await db.businesses.create_index("business_code", unique=True)
+    await db.businesses.create_index("name_normalized", unique=True)
+    await db.businesses.create_index([("status", 1), ("created_at", -1)])
+    await db.businesses.create_index([("category", 1), ("status", 1)])
+    await db.businesses.create_index([("founder_user_id", 1), ("status", 1)])
+    await db.businesses.create_index([("headquarters.city_id", 1), ("status", 1)])
+    await db.businesses.create_index("headquarters.country_id")
+    await db.businesses.create_index("headquarters.building_id")
+    await db.businesses.create_index([("reputation_score", -1)])
+    await db.businesses.create_index([("level", -1), ("xp", -1)])
+    await db.businesses.create_index([("work_open_count", -1)])
+
+    # One membership record per (business, citizen) — duplicate invitations and
+    # duplicate employment are impossible at the database level.
+    await db.business_members.create_index([("business_id", 1), ("user_id", 1)], unique=True)
+    await db.business_members.create_index([("user_id", 1), ("status", 1)])
+    await db.business_members.create_index([("business_id", 1), ("status", 1), ("role", 1)])
+
+    await db.business_ownership.create_index(
+        [("business_id", 1), ("holder_user_id", 1)], unique=True
+    )
+    await db.business_ownership.create_index([("holder_user_id", 1), ("status", 1)])
+
+    await db.business_events.create_index([("business_id", 1), ("created_at", -1)])
+    await db.business_events.create_index([("event_type", 1), ("created_at", -1)])
+
+    await db.business_financial_records.create_index([("business_id", 1), ("created_at", -1)])
+    await db.business_financial_records.create_index([("business_id", 1), ("record_type", 1)])
+    await _unique_partial_index(db.business_financial_records, "transaction_id")
+
+    await db.business_payroll_runs.create_index([("business_id", 1), ("created_at", -1)])
+    await db.business_payroll_runs.create_index("status")
+
+    await db.business_achievements.create_index(
+        [("business_id", 1), ("achievement_code", 1)], unique=True
+    )
+
+    await db.business_transfers.create_index([("business_id", 1), ("status", 1)])
+    await db.business_transfers.create_index([("to_user_id", 1), ("status", 1)])
+
+    # Business-backed Phase 6 records (additive indexes only).
+    await db.work_listings.create_index([("employer_business_id", 1), ("status", 1)])
+    await db.work_orders.create_index([("employer_business_id", 1), ("status", 1)])
+    await db.digital_products.create_index([("business_id", 1), ("status", 1)])
+    await db.wallets.create_index("account_type")
+
     await db.sessions.create_index("jti", unique=True)
     await db.sessions.create_index("user_id")
     await db.sessions.create_index("expires_at", expireAfterSeconds=0)

@@ -324,3 +324,76 @@ def challenge_not_ready(message="You have not met the requirement for this chall
 
 def challenge_already_claimed():
     return ApiError(409, "CHALLENGE_ALREADY_CLAIMED", "You have already claimed this challenge.")
+
+
+# ---------------------------------------------------------------------------
+# Phase 7 — digital business, entrepreneurship and organizations errors
+# ---------------------------------------------------------------------------
+
+def business_not_found():
+    return ApiError(404, "BUSINESS_NOT_FOUND", "This business is not available.")
+
+
+def business_name_taken():
+    return ApiError(409, "BUSINESS_NAME_TAKEN", "That business name already exists in Alexander.")
+
+
+def business_name_not_allowed(message="That business name is not available in Alexander."):
+    return ApiError(400, "BUSINESS_NAME_NOT_ALLOWED", message)
+
+
+def business_invalid_state(message="This business cannot do that right now."):
+    return ApiError(409, "BUSINESS_INVALID_STATE", message)
+
+
+def business_limit_reached(maximum: int):
+    return ApiError(409, "BUSINESS_LIMIT_REACHED",
+                    f"You can run up to {maximum} businesses at once.")
+
+
+def business_forbidden(message="You do not have permission to do this for this business."):
+    return ApiError(403, "BUSINESS_FORBIDDEN", message)
+
+
+def business_member_not_found():
+    return ApiError(404, "BUSINESS_MEMBER_NOT_FOUND", "This team member does not exist.")
+
+
+def business_member_exists():
+    return ApiError(409, "BUSINESS_MEMBER_EXISTS", "This citizen is already part of the team.")
+
+
+def business_member_limit_reached(maximum: int):
+    return ApiError(409, "BUSINESS_MEMBER_LIMIT_REACHED",
+                    f"A business can have up to {maximum} team members.")
+
+
+def business_invalid_role(message="Choose a valid business role."):
+    return ApiError(400, "BUSINESS_INVALID_ROLE", message)
+
+
+def business_invalid_ownership(message="Business ownership must remain valid."):
+    return ApiError(400, "BUSINESS_INVALID_OWNERSHIP", message)
+
+
+def business_transfer_not_found():
+    return ApiError(404, "BUSINESS_TRANSFER_NOT_FOUND", "This ownership transfer does not exist.")
+
+
+def business_transfer_pending():
+    return ApiError(409, "BUSINESS_TRANSFER_PENDING",
+                    "An ownership transfer is already awaiting a response.")
+
+
+def business_treasury_insufficient():
+    return ApiError(409, "BUSINESS_TREASURY_INSUFFICIENT",
+                    "The business does not have enough available ALEX for this.")
+
+
+def business_has_open_escrow():
+    return ApiError(409, "BUSINESS_HAS_OPEN_ESCROW",
+                    "Settle active engagements before changing this.")
+
+
+def business_payroll_empty():
+    return ApiError(400, "BUSINESS_PAYROLL_EMPTY", "There is nobody to pay in this payroll run.")

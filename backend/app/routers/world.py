@@ -43,6 +43,24 @@ async def city_detail(identifier: str, category: str | None = Query(None),
     return await world_service.city_detail(identifier, category=category, viewer_user_id=user.id)
 
 
+@world_router.get("/cities/{identifier}/businesses")
+async def city_businesses(identifier: str, limit: int = Query(8, ge=1, le=24),
+                          user: User = Depends(get_onboarded_user)):
+    """Phase 7 — businesses headquartered in an existing Alexander city."""
+    if not config.FEATURE_FLAGS.get("BUSINESS_ENABLED"):
+        return {"items": [], "total": 0, "hiring": 0}
+    from ..db import db
+    from ..services import business_service
+    city = await db.cities.find_one(
+        {"$or": [{"_id": identifier}, {"code": identifier}, {"city_code": identifier},
+                 {"slug": identifier}]},
+        {"_id": 1},
+    )
+    if not city:
+        raise location_not_found()
+    return await business_service.city_businesses(city["_id"], user.id, limit_count=limit)
+
+
 @world_router.get("/districts/{identifier}")
 async def district_detail(identifier: str, user: User = Depends(get_onboarded_user)):
     return await world_service.district_detail(identifier, viewer_user_id=user.id)

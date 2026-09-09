@@ -280,7 +280,9 @@ async def purchase_product(product_id: str, request: Request,
 async def command_center(user: User = Depends(get_onboarded_user)):
     """One composed payload for the dashboard: wealth, career, work, creation,
     world and society. Every value is derived by its owning service."""
-    from ..services import asset_service, messaging_service, notification_service, social_service
+    from ..services import (
+        asset_service, business_service, messaging_service, notification_service, social_service,
+    )
 
     await citizen_service.touch_presence(user.id)
     identity = await db.alexander_identities.find_one({"user_id": user.id}, {"alexander_id": 1})
@@ -323,5 +325,8 @@ async def command_center(user: User = Depends(get_onboarded_user)):
         },
         "challenges": await challenge_service.list_challenges(user.id)
         if config.FEATURE_FLAGS.get("CHALLENGES_ENABLED") else {"items": []},
+        # Phase 7 — entrepreneurship block (additive; no second dashboard).
+        "business": await business_service.command_center_block(user.id)
+        if config.FEATURE_FLAGS.get("BUSINESS_ENABLED") else None,
         "disclaimer": config.WORK_DISCLAIMER,
     }

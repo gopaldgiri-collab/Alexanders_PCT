@@ -206,3 +206,22 @@ agent_communication:
       Note for the environment: backend/.env and frontend/.env are absent in this workspace (they are
       gitignored), so the supervisor backend/frontend services are stopped. Verification was limited
       to static analysis: Python lint, ESLint and a module/route import check.
+
+## Phase 7 — Digital Business (implementation complete, NOT tested by request)
+The user explicitly forbade testing, screenshots, installs and deployment for this task, so neither
+`deep_testing_backend_v2` nor any frontend testing agent was invoked and no service was started.
+Static verification only: Python lint clean, ESLint clean (except 3 pre-existing `components/ui`
+warnings), full app imports with 207 routes.
+
+Backend added: `app/services/business_service.py`, `business_hr_service.py`,
+`business_treasury_service.py`, `app/routers/business.py` (+40 routes), admin business monitoring,
+`/api/world/cities/{id}/businesses`, business block on `/api/command-center`, Phase 7 models,
+indexes, errors and one additive idempotent migration.
+Frontend added: `pages/Business.jsx`, `BusinessCreate.jsx`, `BusinessProfile.jsx`,
+`BusinessDashboard.jsx`, `MyBusinesses.jsx`, `components/alexander/BusinessCards.jsx`, plus routes,
+navigation activation, dashboard and city-page integration.
+
+When testing is authorized, priority paths are: business creation + capital (economy legs and
+compensation), business work listing -> apply -> accept (treasury escrow lock) -> submit -> approve
+(unlock/debit/credit), payroll idempotency, business product sale settling to the treasury,
+ownership transfer consent flow, closure guards, and privacy filtering of the public team list.

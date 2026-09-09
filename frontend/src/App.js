@@ -29,6 +29,11 @@ import NotificationsPage from "@/pages/NotificationsPage";
 import Work from "@/pages/Work";
 import Skills from "@/pages/Skills";
 import Products from "@/pages/Products";
+import Business from "@/pages/Business";
+import BusinessCreate from "@/pages/BusinessCreate";
+import BusinessProfile from "@/pages/BusinessProfile";
+import BusinessDashboard from "@/pages/BusinessDashboard";
+import MyBusinesses from "@/pages/MyBusinesses";
 import NotFound from "@/pages/NotFound";
 import AuthCallback from "@/pages/AuthCallback";
 import { SocialProvider } from "@/context/SocialContext";
@@ -98,6 +103,11 @@ function AppRoutes() {
       <Route path="/work" element={<RequireAuth><RequireOnboarded><Work /></RequireOnboarded></RequireAuth>} />
       <Route path="/skills" element={<RequireAuth><RequireOnboarded><Skills /></RequireOnboarded></RequireAuth>} />
       <Route path="/products" element={<RequireAuth><RequireOnboarded><Products /></RequireOnboarded></RequireAuth>} />
+      <Route path="/business" element={<RequireAuth><RequireOnboarded><Business /></RequireOnboarded></RequireAuth>} />
+      <Route path="/business/new" element={<RequireAuth><RequireOnboarded><BusinessCreate /></RequireOnboarded></RequireAuth>} />
+      <Route path="/business/mine" element={<RequireAuth><RequireOnboarded><MyBusinesses /></RequireOnboarded></RequireAuth>} />
+      <Route path="/business/:businessId" element={<RequireAuth><RequireOnboarded><BusinessProfile /></RequireOnboarded></RequireAuth>} />
+      <Route path="/business/:businessId/manage" element={<RequireAuth><RequireOnboarded><BusinessDashboard /></RequireOnboarded></RequireAuth>} />
       <Route path="/create" element={<Navigate to="/products" replace />} />
       <Route path="/social" element={<Navigate to="/citizens" replace />} />
       <Route path="/settings" element={<RequireAuth><RequireOnboarded><Settings /></RequireOnboarded></RequireAuth>} />

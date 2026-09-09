@@ -52,6 +52,17 @@ async def create_report(reporter_user_id: str, payload, ip: str | None = None) -
         if not activity:
             raise invalid_report_target("This activity does not exist.")
         reported_user_id = activity["actor_user_id"]
+    elif target_type == ReportTargetType.BUSINESS.value:
+        # Phase 7 — the report is attached to the business and to its founder,
+        # so moderation uses the same queue and the same privacy boundaries.
+        if not target_id:
+            raise invalid_report_target("Choose the business you want to report.")
+        business = await db.businesses.find_one(
+            {"_id": target_id}, {"founder_user_id": 1, "name": 1, "business_code": 1}
+        )
+        if not business:
+            raise invalid_report_target("This business does not exist.")
+        reported_user_id = business["founder_user_id"]
     else:
         raise invalid_report_target()
 

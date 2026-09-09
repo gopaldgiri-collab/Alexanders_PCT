@@ -121,7 +121,44 @@ async def backfill_social_settings():
     return updated
 
 
+async def backfill_phase7_business_fields():
+    """Adds the Phase 7 additive fields to existing Phase 1-6 documents.
+
+    Purely additive and idempotent: only missing fields are written. No wallet
+    balance, transaction, ledger entry, asset, work record or product is ever
+    modified, reset or deleted. Every existing wallet stays a CITIZEN wallet and
+    every existing work listing/product stays citizen-owned.
+    """
+    updated = 0
+
+    # Existing wallets are citizen wallets. Business treasuries created from now
+    # on carry account_type BUSINESS so the two are never confused.
+    result = await db.wallets.update_many(
+        {"account_type": {"$exists": False}},
+        {"$set": {"account_type": "CITIZEN", "updated_at": utcnow_iso()}},
+    )
+    updated += result.modified_count
+
+    for collection in (db.work_listings, db.work_orders):
+        result = await collection.update_many(
+            {"employer_type": {"$exists": False}},
+            {"$set": {"employer_type": "CITIZEN", "updated_at": utcnow_iso()}},
+        )
+        updated += result.modified_count
+
+    result = await db.digital_products.update_many(
+        {"owner_type": {"$exists": False}},
+        {"$set": {"owner_type": "CITIZEN", "updated_at": utcnow_iso()}},
+    )
+    updated += result.modified_count
+
+    if updated:
+        logger.info("Backfilled %s Phase 7 business-compatibility field(s)", updated)
+    return updated
+
+
 async def run_all():
     await upgrade_wallets_to_phase2()
     await backfill_initial_allocation_ledger()
     await backfill_social_settings()
+    await backfill_phase7_business_fields()

@@ -7,6 +7,12 @@ from typing import Optional
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from .config import (
+    BUSINESS_DESCRIPTION_MAX_LENGTH,
+    BUSINESS_NAME_MAX_LENGTH,
+    BUSINESS_NAME_MIN_LENGTH,
+    BUSINESS_SHORT_NAME_MAX_LENGTH,
+    BUSINESS_STORY_MAX_LENGTH,
+    BUSINESS_TAGLINE_MAX_LENGTH,
     CAREER_TITLE_MAX_LENGTH,
     CONNECTION_REQUEST_MESSAGE_MAX_LENGTH,
     DIGITAL_TITLE_MAX_LENGTH,
@@ -805,6 +811,8 @@ class ReportTargetType(str, Enum):
     PROFILE = "PROFILE"
     MESSAGE = "MESSAGE"
     ACTIVITY = "ACTIVITY"
+    # Phase 7 (additive) — fictional digital businesses are reportable too.
+    BUSINESS = "BUSINESS"
 
 
 class ReportReason(str, Enum):
@@ -933,6 +941,16 @@ class CitizenSkill(BaseDocument):
 class WorkListing(BaseDocument):
     employer_user_id: str
     employer_alexander_id: Optional[str] = None
+    # Phase 7 (additive): a listing may be backed by a business. Existing
+    # citizen listings keep employer_type CITIZEN and behave exactly as before.
+    employer_type: str = "CITIZEN"
+    employer_business_id: Optional[str] = None
+    employer_business_code: Optional[str] = None
+    employer_display: Optional[str] = None
+    # Account that funds escrow and payment: the business treasury when the
+    # employer is a business, otherwise the employing citizen.
+    payer_account_id: Optional[str] = None
+    salary_period: Optional[str] = None
     work_type: str = "TASK"
     title: str
     description: Optional[str] = None
@@ -957,6 +975,7 @@ class WorkApplication(BaseDocument):
     worker_user_id: str
     worker_alexander_id: Optional[str] = None
     employer_user_id: str
+    employer_business_id: Optional[str] = None
     message: Optional[str] = None
     status: str = "APPLIED"
     responded_at: Optional[str] = None
@@ -969,6 +988,11 @@ class WorkOrder(BaseDocument):
     application_id: str
     employer_user_id: str
     worker_user_id: str
+    # Phase 7 (additive) — business-backed engagements.
+    employer_type: str = "CITIZEN"
+    employer_business_id: Optional[str] = None
+    employer_display: Optional[str] = None
+    payer_account_id: Optional[str] = None
     work_type: str
     title: str
     reward: str
@@ -1020,6 +1044,13 @@ class CitizenAchievement(BaseDocument):
 class DigitalProduct(BaseDocument):
     creator_user_id: str
     creator_alexander_id: Optional[str] = None
+    # Phase 7 (additive): a product may be published by a business. Sale
+    # proceeds then settle to the business treasury through the same economy.
+    owner_type: str = "CITIZEN"
+    business_id: Optional[str] = None
+    business_name: Optional[str] = None
+    seller_display: Optional[str] = None
+    payee_account_id: Optional[str] = None
     title: str
     description: Optional[str] = None
     product_type: str = "OTHER"
@@ -1041,6 +1072,8 @@ class DigitalProductOrder(BaseDocument):
     product_id: str
     buyer_user_id: str
     creator_user_id: str
+    business_id: Optional[str] = None
+    payee_account_id: Optional[str] = None
     price: str
     currency: str = "ALEX"
     status: str = "COMPLETED"
@@ -1069,6 +1102,9 @@ class CreateWorkRequest(BaseModel):
     remote: bool = True
     city_id: Optional[str] = Field(default=None, max_length=64)
     duration_days: int = Field(default=7, ge=1, le=WORK_MAX_DURATION_DAYS)
+    # Phase 7 (additive, optional): post this opportunity as a business.
+    business_id: Optional[str] = Field(default=None, max_length=64)
+    salary_period: Optional[str] = Field(default=None, max_length=16)
 
     @field_validator("reward", mode="before")
     @classmethod
@@ -1101,6 +1137,8 @@ class CreateProductRequest(BaseModel):
     version: Optional[str] = Field(default="1.0", max_length=16)
     skills: list[str] = Field(default_factory=list)
     reference_url: Optional[str] = Field(default=None, max_length=500)
+    # Phase 7 (additive, optional): publish this product as a business.
+    business_id: Optional[str] = Field(default=None, max_length=64)
 
     @field_validator("price", mode="before")
     @classmethod
@@ -1119,3 +1157,391 @@ class UpdateProductRequest(BaseModel):
     @classmethod
     def as_digits(cls, v):
         return digits_only(v) if v is not None else v
+
+
+# ---------------------------------------------------------------------------
+# Phase 7 — digital business, entrepreneurship and organizations
+#
+# Businesses reference the existing systems instead of duplicating them:
+#   * ALEX lives in the Phase 2 economy (wallets/transactions/ledger)
+#   * jobs are Phase 6 work listings
+#   * products are Phase 6 digital products
+#   * headquarters are Phase 4 world entities
+#   * followers/messages/reports are Phase 5 social records
+# Nothing below stores a balance, a ledger entry or an identity of its own.
+# ---------------------------------------------------------------------------
+
+class BusinessStatus(str, Enum):
+    DRAFT = "DRAFT"
+    ACTIVE = "ACTIVE"
+    PAUSED = "PAUSED"
+    SUSPENDED = "SUSPENDED"
+    CLOSED = "CLOSED"
+
+
+class BusinessVisibility(str, Enum):
+    PUBLIC = "PUBLIC"
+    LIMITED = "LIMITED"
+    PRIVATE = "PRIVATE"
+
+
+class BusinessMemberStatus(str, Enum):
+    INVITED = "INVITED"
+    ACTIVE = "ACTIVE"
+    ON_LEAVE = "ON_LEAVE"
+    RESIGNED = "RESIGNED"
+    TERMINATED = "TERMINATED"
+
+
+class BusinessEventType(str, Enum):
+    CREATED = "BUSINESS_CREATED"
+    LAUNCHED = "BUSINESS_LAUNCHED"
+    STATUS_CHANGED = "BUSINESS_STATUS_CHANGED"
+    PROFILE_UPDATED = "BUSINESS_PROFILE_UPDATED"
+    HEADQUARTERS_CHANGED = "BUSINESS_HEADQUARTERS_CHANGED"
+    MEMBER_INVITED = "BUSINESS_MEMBER_INVITED"
+    MEMBER_JOINED = "BUSINESS_MEMBER_JOINED"
+    MEMBER_ROLE_CHANGED = "BUSINESS_MEMBER_ROLE_CHANGED"
+    MEMBER_LEFT = "BUSINESS_MEMBER_LEFT"
+    OWNERSHIP_GRANTED = "BUSINESS_OWNERSHIP_GRANTED"
+    OWNERSHIP_TRANSFER_REQUESTED = "BUSINESS_OWNERSHIP_TRANSFER_REQUESTED"
+    OWNERSHIP_TRANSFERRED = "BUSINESS_OWNERSHIP_TRANSFERRED"
+    CAPITAL_CONTRIBUTED = "BUSINESS_CAPITAL_CONTRIBUTED"
+    DISTRIBUTION_PAID = "BUSINESS_DISTRIBUTION_PAID"
+    EXPENSE_RECORDED = "BUSINESS_EXPENSE_RECORDED"
+    PAYROLL_PROCESSED = "BUSINESS_PAYROLL_PROCESSED"
+    WORK_CREATED = "BUSINESS_WORK_CREATED"
+    WORK_COMPLETED = "BUSINESS_WORK_COMPLETED"
+    PRODUCT_PUBLISHED = "BUSINESS_PRODUCT_PUBLISHED"
+    PRODUCT_SOLD = "BUSINESS_PRODUCT_SOLD"
+    LEVEL_UP = "BUSINESS_LEVEL_UP"
+    ACHIEVEMENT_UNLOCKED = "BUSINESS_ACHIEVEMENT_UNLOCKED"
+    CLOSED = "BUSINESS_CLOSED"
+
+
+class BusinessFinancialType(str, Enum):
+    """Accounting classification of an existing economy transaction."""
+
+    BUSINESS_CAPITAL = "BUSINESS_CAPITAL"
+    BUSINESS_REVENUE = "BUSINESS_REVENUE"
+    BUSINESS_PRODUCT_REVENUE = "BUSINESS_PRODUCT_REVENUE"
+    BUSINESS_EXPENSE = "BUSINESS_EXPENSE"
+    BUSINESS_PAYROLL = "BUSINESS_PAYROLL"
+    BUSINESS_WORK_PAYMENT = "BUSINESS_WORK_PAYMENT"
+    BUSINESS_DISTRIBUTION = "BUSINESS_DISTRIBUTION"
+    BUSINESS_REFUND = "BUSINESS_REFUND"
+
+
+class Business(BaseDocument):
+    """A fictional digital organization. Its ALEX lives in the Phase 2 economy.
+
+    `treasury_account_id` is the account key used with `economy_service`; it is
+    the business id itself, so the business owns exactly one wallet row in the
+    existing `wallets` collection (account_type BUSINESS). No second wallet
+    system, no second currency, no second ledger.
+    """
+
+    business_code: str
+    name: str
+    name_normalized: str
+    short_name: Optional[str] = None
+    tagline: Optional[str] = None
+    description: Optional[str] = None
+    story: Optional[str] = None
+    category: str
+    industry: Optional[str] = None
+    founder_user_id: str
+    founder_alexander_id: Optional[str] = None
+    status: str = BusinessStatus.DRAFT.value
+    visibility: str = BusinessVisibility.PUBLIC.value
+    headquarters: dict = Field(default_factory=dict)
+    logo: dict = Field(default_factory=dict)
+    banner: dict = Field(default_factory=dict)
+    brand_color: Optional[str] = None
+    treasury_account_id: str
+
+    # Accounting mirrors of settled economy transactions (never a balance).
+    capital_contributed: str = "0"
+    revenue_total: str = "0"
+    expense_total: str = "0"
+    payroll_total: str = "0"
+    distribution_total: str = "0"
+
+    # Server-derived statistics.
+    member_count: int = 1
+    employee_count: int = 0
+    work_open_count: int = 0
+    work_completed_count: int = 0
+    work_cancelled_count: int = 0
+    product_count: int = 0
+    product_published_count: int = 0
+    product_sales_count: int = 0
+    follower_count: int = 0
+    review_total: int = 0
+    review_count: int = 0
+    engaged_city_ids: list[str] = Field(default_factory=list)
+
+    xp: int = 0
+    level: int = 1
+    level_label: str = "Startup"
+    reputation_score: int = 50
+    reputation_computed_at: Optional[str] = None
+    estimated_value: str = "0"
+
+    settings: dict = Field(default_factory=dict)
+    launched_at: Optional[str] = None
+    paused_at: Optional[str] = None
+    suspended_at: Optional[str] = None
+    closed_at: Optional[str] = None
+    status_reason: Optional[str] = None
+    metadata: dict = Field(default_factory=dict)
+
+
+class BusinessMember(BaseDocument):
+    """Employment/membership. Separate from ownership by design."""
+
+    business_id: str
+    user_id: str
+    alexander_id: Optional[str] = None
+    role: str = "EMPLOYEE"
+    title: Optional[str] = None
+    status: str = BusinessMemberStatus.INVITED.value
+    permissions: list[str] = Field(default_factory=list)
+    salary: str = "0"                  # fictional payroll amount per run
+    salary_period: str = "MONTHLY"
+    invited_by_user_id: Optional[str] = None
+    invited_at: Optional[str] = None
+    joined_at: Optional[str] = None
+    left_at: Optional[str] = None
+    work_completed: int = 0
+    total_paid: str = "0"
+    show_publicly: bool = True
+    metadata: dict = Field(default_factory=dict)
+
+
+class BusinessOwnership(BaseDocument):
+    """Fictional ownership units. Not a security, not tradable, no dividends."""
+
+    business_id: str
+    holder_user_id: str
+    holder_alexander_id: Optional[str] = None
+    units: int = 0                     # of BUSINESS_OWNERSHIP_UNITS_TOTAL
+    role: str = "FOUNDER"
+    status: str = "ACTIVE"
+    acquired_at: Optional[str] = None
+    transferred_at: Optional[str] = None
+    metadata: dict = Field(default_factory=dict)
+
+
+class BusinessEvent(BaseDocument):
+    """Append-only business history. Never deleted, even on closure."""
+
+    business_id: str
+    event_type: str
+    actor_user_id: Optional[str] = None
+    target_user_id: Optional[str] = None
+    message: Optional[str] = None
+    metadata: dict = Field(default_factory=dict)
+
+
+class BusinessFinancialRecord(BaseDocument):
+    """Business-side accounting reference to an existing economy transaction.
+
+    The authoritative money record is always the Phase 2 transaction/ledger
+    entry referenced here. This document adds business context only.
+    """
+
+    business_id: str
+    record_type: str
+    direction: str                     # IN | OUT
+    amount: str
+    currency: str = "ALEX"
+    counterparty_user_id: Optional[str] = None
+    counterparty_alexander_id: Optional[str] = None
+    transaction_id: Optional[str] = None
+    reference_type: Optional[str] = None
+    reference_id: Optional[str] = None
+    description: Optional[str] = None
+    metadata: dict = Field(default_factory=dict)
+
+
+class BusinessPayrollRun(BaseDocument):
+    """Orchestration record only — every payment is an economy transaction."""
+
+    business_id: str
+    actor_user_id: str
+    status: str = "PENDING"            # PENDING | COMPLETED | PARTIAL | FAILED
+    period_key: Optional[str] = None
+    member_count: int = 0
+    paid_count: int = 0
+    total_amount: str = "0"
+    paid_amount: str = "0"
+    results: list[dict] = Field(default_factory=list)
+    completed_at: Optional[str] = None
+    failure_reason: Optional[str] = None
+
+
+class BusinessAchievement(BaseDocument):
+    business_id: str
+    achievement_code: str
+    awarded_at: str = Field(default_factory=utcnow_iso)
+    metadata: dict = Field(default_factory=dict)
+
+
+class BusinessOwnershipTransfer(BaseDocument):
+    """Consent-based ownership transfer. Nothing moves without acceptance."""
+
+    business_id: str
+    from_user_id: str
+    to_user_id: str
+    to_alexander_id: Optional[str] = None
+    units: int = 0
+    include_control: bool = True
+    status: str = "PENDING"            # PENDING | ACCEPTED | DECLINED | CANCELLED
+    message: Optional[str] = None
+    responded_at: Optional[str] = None
+
+
+# ---------- Phase 7 request payloads ----------
+
+class CreateBusinessRequest(BaseModel):
+    name: str = Field(min_length=BUSINESS_NAME_MIN_LENGTH, max_length=BUSINESS_NAME_MAX_LENGTH)
+    short_name: Optional[str] = Field(default=None, max_length=BUSINESS_SHORT_NAME_MAX_LENGTH)
+    category: str = Field(min_length=2, max_length=40)
+    industry: Optional[str] = Field(default=None, max_length=40)
+    tagline: Optional[str] = Field(default=None, max_length=BUSINESS_TAGLINE_MAX_LENGTH)
+    description: Optional[str] = Field(default=None, max_length=BUSINESS_DESCRIPTION_MAX_LENGTH)
+    story: Optional[str] = Field(default=None, max_length=BUSINESS_STORY_MAX_LENGTH)
+    city_id: Optional[str] = Field(default=None, max_length=64)
+    district_id: Optional[str] = Field(default=None, max_length=64)
+    building_id: Optional[str] = Field(default=None, max_length=64)
+    brand_color: Optional[str] = Field(default=None, max_length=16)
+    logo_media_id: Optional[str] = Field(default=None, max_length=64)
+    visibility: Optional[str] = Field(default=None, max_length=16)
+    initial_capital: Optional[str] = Field(default=None, max_length=40)
+    client_reference: Optional[str] = Field(default=None, max_length=128)
+
+    @field_validator("initial_capital", mode="before")
+    @classmethod
+    def as_digits(cls, v):
+        return digits_only(v) if v is not None else v
+
+
+class UpdateBusinessRequest(BaseModel):
+    short_name: Optional[str] = Field(default=None, max_length=BUSINESS_SHORT_NAME_MAX_LENGTH)
+    tagline: Optional[str] = Field(default=None, max_length=BUSINESS_TAGLINE_MAX_LENGTH)
+    description: Optional[str] = Field(default=None, max_length=BUSINESS_DESCRIPTION_MAX_LENGTH)
+    story: Optional[str] = Field(default=None, max_length=BUSINESS_STORY_MAX_LENGTH)
+    industry: Optional[str] = Field(default=None, max_length=40)
+    brand_color: Optional[str] = Field(default=None, max_length=16)
+    logo_media_id: Optional[str] = Field(default=None, max_length=64)
+    banner_media_id: Optional[str] = Field(default=None, max_length=64)
+    visibility: Optional[str] = Field(default=None, max_length=16)
+    city_id: Optional[str] = Field(default=None, max_length=64)
+    district_id: Optional[str] = Field(default=None, max_length=64)
+    building_id: Optional[str] = Field(default=None, max_length=64)
+
+
+class BusinessSettingsRequest(BaseModel):
+    show_team: Optional[bool] = None
+    show_finance_summary: Optional[bool] = None
+    allow_contact: Optional[bool] = None
+    allow_applications: Optional[bool] = None
+    show_on_city_page: Optional[bool] = None
+    visibility: Optional[str] = Field(default=None, max_length=16)
+
+
+class BusinessStatusRequest(BaseModel):
+    status: str = Field(max_length=16)
+    reason: Optional[str] = Field(default=None, max_length=500)
+
+
+class BusinessCapitalRequest(BaseModel):
+    amount: str = Field(min_length=1, max_length=40)
+    note: Optional[str] = Field(default=None, max_length=140)
+    client_reference: Optional[str] = Field(default=None, max_length=128)
+
+    @field_validator("amount", mode="before")
+    @classmethod
+    def as_digits(cls, v):
+        return digits_only(v)
+
+
+class BusinessDistributionRequest(BaseModel):
+    alexander_id: Optional[str] = Field(default=None, max_length=64)
+    amount: str = Field(min_length=1, max_length=40)
+    note: Optional[str] = Field(default=None, max_length=140)
+    client_reference: Optional[str] = Field(default=None, max_length=128)
+
+    @field_validator("amount", mode="before")
+    @classmethod
+    def as_digits(cls, v):
+        return digits_only(v)
+
+
+class BusinessExpenseRequest(BaseModel):
+    amount: str = Field(min_length=1, max_length=40)
+    category: Optional[str] = Field(default=None, max_length=40)
+    note: Optional[str] = Field(default=None, max_length=140)
+    client_reference: Optional[str] = Field(default=None, max_length=128)
+
+    @field_validator("amount", mode="before")
+    @classmethod
+    def as_digits(cls, v):
+        return digits_only(v)
+
+
+class BusinessInviteRequest(BaseModel):
+    alexander_id: str = Field(min_length=3, max_length=64)
+    role: str = Field(default="EMPLOYEE", max_length=24)
+    title: Optional[str] = Field(default=None, max_length=CAREER_TITLE_MAX_LENGTH)
+    salary: Optional[str] = Field(default=None, max_length=40)
+    message: Optional[str] = Field(default=None, max_length=500)
+
+    @field_validator("salary", mode="before")
+    @classmethod
+    def as_digits(cls, v):
+        return digits_only(v) if v is not None else v
+
+
+class BusinessInviteResponseRequest(BaseModel):
+    accept: bool = True
+
+
+class BusinessMemberUpdateRequest(BaseModel):
+    role: Optional[str] = Field(default=None, max_length=24)
+    title: Optional[str] = Field(default=None, max_length=CAREER_TITLE_MAX_LENGTH)
+    salary: Optional[str] = Field(default=None, max_length=40)
+    status: Optional[str] = Field(default=None, max_length=16)
+
+    @field_validator("salary", mode="before")
+    @classmethod
+    def as_digits(cls, v):
+        return digits_only(v) if v is not None else v
+
+
+class BusinessOwnershipGrantRequest(BaseModel):
+    alexander_id: str = Field(min_length=3, max_length=64)
+    units: int = Field(ge=1, le=10000)
+    role: Optional[str] = Field(default="CO_FOUNDER", max_length=24)
+
+
+class BusinessOwnershipTransferRequest(BaseModel):
+    alexander_id: str = Field(min_length=3, max_length=64)
+    units: Optional[int] = Field(default=None, ge=1, le=10000)
+    include_control: bool = True
+    message: Optional[str] = Field(default=None, max_length=500)
+
+
+class BusinessTransferResponseRequest(BaseModel):
+    accept: bool = True
+
+
+class BusinessPayrollRequest(BaseModel):
+    member_ids: list[str] = Field(default_factory=list)
+    note: Optional[str] = Field(default=None, max_length=140)
+    client_reference: Optional[str] = Field(default=None, max_length=128)
+
+
+class BusinessMemberPrivacyRequest(BaseModel):
+    show_publicly: bool = True

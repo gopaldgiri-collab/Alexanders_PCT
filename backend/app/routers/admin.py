@@ -1,11 +1,12 @@
 from fastapi import APIRouter, Depends, Query, Request
 
+from .. import config
 from ..db import db
 from ..deps import client_ip, get_admin_user
 from ..errors import not_found
 from ..models import (
-    AccountStatusUpdateRequest, ReportStatusUpdateRequest, Transaction, TransactionStatus,
-    User, utcnow_iso,
+    AccountStatusUpdateRequest, BusinessStatusRequest, ReportStatusUpdateRequest, Transaction,
+    TransactionStatus, User, utcnow_iso,
 )
 from ..services import audit_service, ledger_service, report_service, social_service
 
@@ -79,12 +80,26 @@ async def audit(limit: int = Query(100, le=500), _: User = Depends(get_admin_use
 async def economy_overview(_: User = Depends(get_admin_user)):
     total_alex = 0
     total_locked = 0
-    async for wallet in db.wallets.find({}, {"available": 1, "locked": 1}):
-        total_alex += int(wallet.get("available", "0")) + int(wallet.get("locked", "0"))
+    citizen_alex = 0
+    business_alex = 0
+    async for wallet in db.wallets.find({}, {"available": 1, "locked": 1, "account_type": 1}):
+        total = int(wallet.get("available", "0")) + int(wallet.get("locked", "0"))
+        total_alex += total
         total_locked += int(wallet.get("locked", "0"))
+        # Phase 7: business treasuries are reported separately so the citizen
+        # money supply stays meaningful.
+        if wallet.get("account_type") == "BUSINESS":
+            business_alex += total
+        else:
+            citizen_alex += total
 
     return {
         "wallets_total": await db.wallets.count_documents({}),
+        "citizen_wallets": await db.wallets.count_documents(
+            {"account_type": {"$ne": "BUSINESS"}}),
+        "business_treasuries": await db.wallets.count_documents({"account_type": "BUSINESS"}),
+        "total_alex_citizens": str(citizen_alex),
+        "total_alex_businesses": str(business_alex),
         "wallets_frozen": await db.wallets.count_documents({"status": "FROZEN"}),
         "wallets_closed": await db.wallets.count_documents({"status": "CLOSED"}),
         "total_alex_recorded": str(total_alex),
@@ -439,3 +454,177 @@ async def update_social_report(report_id: str, payload: ReportStatusUpdateReques
                                request: Request, admin: User = Depends(get_admin_user)):
     """Moderation status only — no wallet, ownership or marketplace side-effects."""
     return await report_service.admin_update(report_id, payload, admin.id, ip=client_ip(request))
+
+
+# ---------------------------------------------------------------------------
+# Phase 7 — business monitoring and moderation (read-mostly)
+#
+# Admins can observe and suspend/reinstate a business. They cannot create or
+# destroy ALEX, edit a treasury balance, move ownership, force payroll, alter
+# reputation or read private message content.
+# ---------------------------------------------------------------------------
+
+@router.get("/business/overview")
+async def business_overview(_: User = Depends(get_admin_user)):
+    treasury_total = 0
+    async for wallet in db.wallets.find({"account_type": "BUSINESS"},
+                                        {"available": 1, "locked": 1}):
+        treasury_total += int(wallet.get("available", "0")) + int(wallet.get("locked", "0"))
+    by_status = {}
+    for status in config.BUSINESS_STATUSES:
+        by_status[status] = await db.businesses.count_documents({"status": status})
+    by_category = {}
+    for category in config.BUSINESS_CATEGORIES:
+        count = await db.businesses.count_documents({"category": category})
+        if count:
+            by_category[category] = count
+    payroll_paid = 0
+    async for run in db.business_payroll_runs.find({}, {"paid_amount": 1}):
+        payroll_paid += int(run.get("paid_amount", "0") or 0)
+    return {
+        "businesses_total": await db.businesses.count_documents({}),
+        "by_status": by_status,
+        "by_category": by_category,
+        "members_active": await db.business_members.count_documents({"status": "ACTIVE"}),
+        "treasury_total": str(treasury_total),
+        "business_work_listings": await db.work_listings.count_documents(
+            {"employer_business_id": {"$ne": None}}),
+        "business_products": await db.digital_products.count_documents(
+            {"business_id": {"$ne": None}}),
+        "payroll_runs": await db.business_payroll_runs.count_documents({}),
+        "payroll_paid_total": str(payroll_paid),
+        "ownership_transfers": await db.business_transfers.count_documents({}),
+        "open_reports": await db.reports.count_documents(
+            {"target_type": "BUSINESS", "status": {"$in": ["OPEN", "UNDER_REVIEW"]}}),
+    }
+
+
+@router.get("/business/list")
+async def business_list(status: str | None = Query(None), category: str | None = Query(None),
+                        q: str | None = Query(None, max_length=60),
+                        limit: int = Query(50, le=200),
+                        _: User = Depends(get_admin_user)):
+    query: dict = {}
+    if status:
+        query["status"] = status.upper()
+    if category:
+        query["category"] = category.upper()
+    if q:
+        query["$or"] = [{"name": {"$regex": q.strip(), "$options": "i"}},
+                        {"business_code": {"$regex": q.strip(), "$options": "i"}}]
+    docs = await db.businesses.find(query).sort("created_at", -1).to_list(limit)
+    items = []
+    for doc in docs:
+        wallet = await db.wallets.find_one({"user_id": doc["_id"]},
+                                          {"available": 1, "locked": 1}) or {}
+        items.append({
+            "business_id": doc["_id"],
+            "business_code": doc.get("business_code"),
+            "name": doc.get("name"),
+            "category": doc.get("category"),
+            "status": doc.get("status"),
+            "visibility": doc.get("visibility"),
+            "founder_alexander_id": doc.get("founder_alexander_id"),
+            "city": (doc.get("headquarters") or {}).get("city_name"),
+            "level": doc.get("level"),
+            "reputation": doc.get("reputation_score"),
+            "employees": doc.get("employee_count"),
+            "capital_contributed": doc.get("capital_contributed"),
+            "revenue_total": doc.get("revenue_total"),
+            "treasury_available": wallet.get("available", "0"),
+            "treasury_locked": wallet.get("locked", "0"),
+            "report_count": await db.reports.count_documents(
+                {"target_type": "BUSINESS", "target_id": doc["_id"]}),
+            "created_at": doc.get("created_at"),
+            "launched_at": doc.get("launched_at"),
+        })
+    return {"items": items, "count": len(items)}
+
+
+@router.get("/business/payroll")
+async def business_payroll(limit: int = Query(50, le=200),
+                           _: User = Depends(get_admin_user)):
+    docs = await db.business_payroll_runs.find({}).sort("created_at", -1).to_list(limit)
+    items = []
+    for doc in docs:
+        business = await db.businesses.find_one({"_id": doc["business_id"]},
+                                               {"name": 1, "business_code": 1}) or {}
+        items.append({
+            "run_id": doc["_id"], "business_name": business.get("name"),
+            "business_code": business.get("business_code"), "status": doc.get("status"),
+            "member_count": doc.get("member_count"), "paid_count": doc.get("paid_count"),
+            "total_amount": doc.get("total_amount"), "paid_amount": doc.get("paid_amount"),
+            "created_at": doc.get("created_at"),
+        })
+    return {"items": items}
+
+
+@router.get("/business/{business_id}")
+async def business_detail(business_id: str, _: User = Depends(get_admin_user)):
+    doc = await db.businesses.find_one({"_id": business_id})
+    if not doc:
+        raise not_found("BUSINESS_NOT_FOUND", "This business does not exist.")
+    members = await db.business_members.find({"business_id": business_id}).to_list(250)
+    ownership = await db.business_ownership.find({"business_id": business_id}).to_list(200)
+    events = await db.business_events.find({"business_id": business_id}) \
+        .sort("created_at", -1).to_list(50)
+    records = await db.business_financial_records.find({"business_id": business_id}) \
+        .sort("created_at", -1).to_list(50)
+    wallet = await db.wallets.find_one({"user_id": business_id}) or {}
+    return {
+        "business": {
+            "business_id": doc["_id"], "business_code": doc.get("business_code"),
+            "name": doc.get("name"), "category": doc.get("category"),
+            "status": doc.get("status"), "visibility": doc.get("visibility"),
+            "founder_alexander_id": doc.get("founder_alexander_id"),
+            "headquarters": doc.get("headquarters"),
+            "level": doc.get("level"), "xp": doc.get("xp"),
+            "reputation": doc.get("reputation_score"),
+            "estimated_value": doc.get("estimated_value"),
+            "capital_contributed": doc.get("capital_contributed"),
+            "revenue_total": doc.get("revenue_total"),
+            "expense_total": doc.get("expense_total"),
+            "payroll_total": doc.get("payroll_total"),
+            "status_reason": doc.get("status_reason"),
+            "created_at": doc.get("created_at"), "closed_at": doc.get("closed_at"),
+        },
+        "treasury": {"available": wallet.get("available", "0"),
+                     "locked": wallet.get("locked", "0"),
+                     "status": wallet.get("status")},
+        "members": [
+            {"member_id": m["_id"], "alexander_id": m.get("alexander_id"),
+             "role": m.get("role"), "status": m.get("status"),
+             "joined_at": m.get("joined_at")}
+            for m in members
+        ],
+        "ownership": [
+            {"holder_alexander_id": o.get("holder_alexander_id"), "units": o.get("units"),
+             "role": o.get("role"), "status": o.get("status")}
+            for o in ownership
+        ],
+        "events": [
+            {"event_type": e.get("event_type"), "message": e.get("message"),
+             "created_at": e.get("created_at")}
+            for e in events
+        ],
+        "financial_records": [
+            {"record_type": r.get("record_type"), "direction": r.get("direction"),
+             "amount": r.get("amount"), "transaction_id": r.get("transaction_id"),
+             "created_at": r.get("created_at")}
+            for r in records
+        ],
+    }
+
+
+@router.patch("/business/{business_id}/status")
+async def business_status(business_id: str, payload: BusinessStatusRequest, request: Request,
+                          admin: User = Depends(get_admin_user)):
+    """Moderation only: suspend or reinstate. No financial or ownership powers."""
+    status = (payload.status or "").upper()
+    if status not in ("SUSPENDED", "ACTIVE"):
+        raise not_found("INVALID_STATUS", "Moderation can only suspend or reinstate.")
+    from ..services import business_service
+    return await business_service.set_status(
+        business_id, admin.id, status, reason=payload.reason, admin=True,
+        ip=client_ip(request),
+    )

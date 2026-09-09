@@ -243,3 +243,85 @@ reputation, groups/communities, event system, world zones and place-level presen
 
 ## Next tasks
 Stop at Phase 5. Phase 6 only on explicit instruction.
+
+---
+
+# PHASE 7 — DIGITAL BUSINESS, ENTREPRENEURSHIP & ORGANIZATIONS (this workspace)
+
+## What was built
+Citizens can now found and operate fictional digital businesses inside Alexander, completing the loop:
+citizen -> create business -> fund treasury -> post work -> hire -> pay -> create products -> sell ->
+revenue -> reputation -> level -> growth. Phases 1-6 were extended, never rebuilt or duplicated.
+
+## Architecture decisions (deliberate, non-negotiable)
+- **One economy.** A business treasury is a single row in the existing `wallets` collection where
+  `user_id` = business id and `account_type` = "BUSINESS". Every movement (capital, distribution,
+  expense, work escrow, work payment, payroll, product revenue, closure settlement) calls
+  `economy_service` (debit/credit/lock/unlock/reverse) and lands in the existing immutable
+  double-entry ledger. No BusinessWallet, no BusinessCurrency, no second ledger.
+  Treasuries are created by `business_treasury_service.ensure_treasury()` which NEVER calls
+  `allocate_initial` — a business can never receive the citizen 1,000,000 ALEX grant — and are
+  unreachable through `/api/wallet/*` (which resolves the wallet from the authenticated user).
+- **One Work Market.** `work_listings`/`work_orders` gained additive fields (`employer_type`,
+  `employer_business_id`, `employer_business_code`, `employer_display`, `payer_account_id`,
+  `salary_period`). `employer_user_id` still means "the citizen who acted", preserving every
+  existing query, index and audit trail. Escrow keys stay order-scoped (`work:{order_id}:lock`).
+- **One product engine.** `digital_products` gained `owner_type`, `business_id`, `business_name`,
+  `seller_display`, `payee_account_id`. Sales settle to the treasury; the authoring citizen keeps
+  creator XP/achievements. Products remain metadata + versions and are NEVER executed.
+- **One social graph.** Business following reuses `relationships` with `kind = "BUSINESS_FOLLOW"`
+  (no index change). Enquiries route to a designated contact citizen through the untouched Phase 5
+  `messaging_service`; the `conversations.pair` index was not modified. Reports reuse
+  `report_service` with the new `BUSINESS` target type.
+- **One world.** Headquarters reference existing countries/cities/districts/buildings only.
+- **10% resale rule, assets, ownership and marketplace were not touched at all.**
+
+## New collections (7) — additive
+`businesses`, `business_members`, `business_ownership`, `business_events`,
+`business_financial_records`, `business_payroll_runs`, `business_achievements`,
+plus `business_transfers` for consent-based ownership transfer. Derived statistics live on the
+business document (no separate metrics collection). `BusinessFinancialRecord` is accounting context
+around an existing economy transaction, never a balance.
+
+## Server-authoritative by design
+business_code, identity, treasury balances, capital, revenue, expenses, payroll, ownership units
+(integer basis points totalling 10,000), reputation (0-100 derived), XP, level (6 tiers),
+achievements, statistics and the "Alexander Estimated Business Value" are all derived or validated
+server-side. No endpoint accepts them from a client. Role -> permission matrix
+(`FOUNDER/CO_FOUNDER/OWNER/CEO/EXECUTIVE/MANAGER/EMPLOYEE/CONTRACTOR`) is enforced by
+`business_service.require_permission()`; membership, role rank and business status are checked on
+every mutation. Lifecycle DRAFT -> ACTIVE -> PAUSED/SUSPENDED -> CLOSED with a whitelist of
+transitions; suspension is moderation-only; closure preserves all history (never a hard delete),
+blocks while escrow is locked, and returns residual treasury to the founder through the economy.
+
+## Privacy
+Business profiles are public; citizens are not. Team, applicant and follower listings pass through
+Phase 5 `is_discoverable`, profile visibility and block rules plus a per-member `show_publicly`
+opt-out; everyone else is counted, never identified. Admins gained monitoring plus suspend/reinstate
+only — no ALEX creation/destruction, no balance edits, no ownership moves, no forced payroll, no
+reputation edits, no message content.
+
+## Feature flags
+`BUSINESS` -> True plus `BUSINESS_ENABLED`, `BUSINESS_CREATION_ENABLED`, `BUSINESS_TREASURY_ENABLED`,
+`BUSINESS_HIRING_ENABLED`, `BUSINESS_PAYROLL_ENABLED`, `BUSINESS_PRODUCTS_ENABLED`,
+`BUSINESS_SOCIAL_ENABLED`, `BUSINESS_ACHIEVEMENTS_ENABLED`, `BUSINESS_OWNERSHIP_TRANSFER_ENABLED`,
+`BUSINESS_DIRECTORY_ENABLED`. `BRANDS`, `AI_WORLD`, `EVENTS` remain False.
+
+## Migration
+`backfill_phase7_business_fields()` — additive + idempotent only: sets `account_type: "CITIZEN"` on
+existing wallets and `employer_type`/`owner_type`: "CITIZEN" on existing work and product documents
+where the field is missing. No reset, no drop, no deletion, no overwrite of Phase 1-6 data.
+
+## Not implemented on purpose
+Real brands (reserved names only), securities/shares/dividends/exchange/valuation trading, loans or
+banking, business ownership of assets/land/buildings, B2B acquisition market, advertising and
+sponsorship, AI-run businesses, automatic payroll schedulers, demo/seed businesses (would require
+fabricated citizens), product execution, and anything from Phase 8.
+
+## Verified (static only — user forbade testing, screenshots, installs, deployment)
+Python lint clean, ESLint clean apart from three pre-existing shadcn `components/ui` warnings, and
+the full FastAPI app imports with 207 routes registered (161 before Phase 7) with static paths
+declared before dynamic ones. No runtime testing, no service start, no database write.
+
+## Next tasks
+Stop at Phase 7. Phase 8 only on explicit instruction.
