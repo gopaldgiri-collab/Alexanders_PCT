@@ -35,6 +35,18 @@ import BusinessProfile from "@/pages/BusinessProfile";
 import BusinessDashboard from "@/pages/BusinessDashboard";
 import MyBusinesses from "@/pages/MyBusinesses";
 import NotFound from "@/pages/NotFound";
+import MarketingHome from "@/pages/marketing/Home";
+import MarketingHowItWorks from "@/pages/marketing/HowItWorks";
+import MarketingWorld from "@/pages/marketing/WorldPublic";
+import MarketingProperties from "@/pages/marketing/Properties";
+import MarketingBusiness from "@/pages/marketing/BusinessPublic";
+import MarketingEconomy from "@/pages/marketing/Economy";
+import MarketingLife from "@/pages/marketing/Life";
+import MarketingCitizens from "@/pages/marketing/CitizensPublic";
+import MarketingAbout from "@/pages/marketing/About";
+import MarketingFaq from "@/pages/marketing/Faq";
+import MarketingContact from "@/pages/marketing/Contact";
+import MarketingLegal from "@/pages/marketing/LegalPage";
 import AuthCallback from "@/pages/AuthCallback";
 import { SocialProvider } from "@/context/SocialContext";
 import { NAV_MODULES } from "@/constants/navigation";
@@ -69,6 +81,18 @@ function OnboardingRoute() {
   return <Onboarding />;
 }
 
+/**
+ * Some paths are shared between the public website and the game (/world,
+ * /business, /citizens). A visitor sees the marketing page; an authenticated
+ * citizen keeps the existing game module, untouched.
+ */
+function PublicOrApp({ marketing, children }) {
+  const { session, loading } = useAuth();
+  if (loading || session === null) return <LoadingScreen />;
+  if (session) return <RequireOnboarded>{children}</RequireOnboarded>;
+  return marketing;
+}
+
 const lockedModules = NAV_MODULES.filter((m) => !m.enabled);
 
 function AppRoutes() {
@@ -77,7 +101,20 @@ function AppRoutes() {
 
   return (
     <Routes>
-      <Route path="/" element={<GuestOnly><Landing /></GuestOnly>} />
+      {/* Public marketing website (alexanders.life). Authenticated citizens are
+          sent straight into the world by GuestOnly. */}
+      <Route path="/" element={<GuestOnly><MarketingHome /></GuestOnly>} />
+      <Route path="/welcome" element={<GuestOnly><Landing /></GuestOnly>} />
+      <Route path="/how-it-works" element={<MarketingHowItWorks />} />
+      <Route path="/properties" element={<MarketingProperties />} />
+      <Route path="/economy" element={<MarketingEconomy />} />
+      <Route path="/life" element={<MarketingLife />} />
+      <Route path="/about" element={<MarketingAbout />} />
+      <Route path="/faq" element={<MarketingFaq />} />
+      <Route path="/contact" element={<MarketingContact />} />
+      <Route path="/terms" element={<MarketingLegal page="terms" />} />
+      <Route path="/privacy" element={<MarketingLegal page="privacy" />} />
+      <Route path="/digital-economy-disclaimer" element={<MarketingLegal page="disclaimer" />} />
       <Route path="/login" element={<GuestOnly><Login /></GuestOnly>} />
       <Route path="/register" element={<GuestOnly><Register /></GuestOnly>} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -89,21 +126,21 @@ function AppRoutes() {
       <Route path="/market" element={<RequireAuth><RequireOnboarded><Marketplace /></RequireOnboarded></RequireAuth>} />
       <Route path="/market/asset/:assetId" element={<RequireAuth><RequireOnboarded><AssetDetail /></RequireOnboarded></RequireAuth>} />
       <Route path="/assets" element={<RequireAuth><RequireOnboarded><MyAssets /></RequireOnboarded></RequireAuth>} />
-      <Route path="/world" element={<RequireAuth><RequireOnboarded><World /></RequireOnboarded></RequireAuth>} />
+      <Route path="/world" element={<PublicOrApp marketing={<MarketingWorld />}><World /></PublicOrApp>} />
       <Route path="/world/country/:countryId" element={<RequireAuth><RequireOnboarded><CountryPage /></RequireOnboarded></RequireAuth>} />
       <Route path="/world/city/:cityId" element={<RequireAuth><RequireOnboarded><CityPage /></RequireOnboarded></RequireAuth>} />
       <Route path="/world/district/:nodeId" element={<RequireAuth><RequireOnboarded><WorldNode level="district" /></RequireOnboarded></RequireAuth>} />
       <Route path="/world/place/:nodeId" element={<RequireAuth><RequireOnboarded><WorldNode level="place" /></RequireOnboarded></RequireAuth>} />
       <Route path="/world/building/:nodeId" element={<RequireAuth><RequireOnboarded><WorldNode level="building" /></RequireOnboarded></RequireAuth>} />
       <Route path="/my-home" element={<RequireAuth><RequireOnboarded><MyHome /></RequireOnboarded></RequireAuth>} />
-      <Route path="/citizens" element={<RequireAuth><RequireOnboarded><Citizens /></RequireOnboarded></RequireAuth>} />
+      <Route path="/citizens" element={<PublicOrApp marketing={<MarketingCitizens />}><Citizens /></PublicOrApp>} />
       <Route path="/citizen/:alexanderId" element={<RequireAuth><RequireOnboarded><CitizenProfilePage /></RequireOnboarded></RequireAuth>} />
       <Route path="/messages" element={<RequireAuth><RequireOnboarded><Messages /></RequireOnboarded></RequireAuth>} />
       <Route path="/notifications" element={<RequireAuth><RequireOnboarded><NotificationsPage /></RequireOnboarded></RequireAuth>} />
       <Route path="/work" element={<RequireAuth><RequireOnboarded><Work /></RequireOnboarded></RequireAuth>} />
       <Route path="/skills" element={<RequireAuth><RequireOnboarded><Skills /></RequireOnboarded></RequireAuth>} />
       <Route path="/products" element={<RequireAuth><RequireOnboarded><Products /></RequireOnboarded></RequireAuth>} />
-      <Route path="/business" element={<RequireAuth><RequireOnboarded><Business /></RequireOnboarded></RequireAuth>} />
+      <Route path="/business" element={<PublicOrApp marketing={<MarketingBusiness />}><Business /></PublicOrApp>} />
       <Route path="/business/new" element={<RequireAuth><RequireOnboarded><BusinessCreate /></RequireOnboarded></RequireAuth>} />
       <Route path="/business/mine" element={<RequireAuth><RequireOnboarded><MyBusinesses /></RequireOnboarded></RequireAuth>} />
       <Route path="/business/:businessId" element={<RequireAuth><RequireOnboarded><BusinessProfile /></RequireOnboarded></RequireAuth>} />
