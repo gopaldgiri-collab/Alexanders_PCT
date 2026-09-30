@@ -475,3 +475,19 @@ Smoke (iteration_2): 18/18 backend + mobile/desktop UI flows pass. Test user: te
 ## Backlog
 Neighbourhood-level discovery (privacy review first), referral links, pre-rendering/SSR for SEO pages, admin UI for demo toggle,
 weekly theme experiences, notification digest for new people in your city (opt-in).
+
+# SEO + GROWTH PASS (2026-09)
+- Build-time pre-render: frontend/scripts/prerender.js (run by `yarn build` = `craco build && node scripts/prerender.js`; never fails the build).
+  Server-renders the real marketing components (babel hook + StaticRouter) for 36 public routes → build/<route>.html + build/<route>/index.html
+  with unique title/description/canonical/OG/Twitter/JSON-LD; build/index.html = homepage + path-aware canonical + fallback guard;
+  generates sitemap.xml + robots.txt from REACT_APP_SITE_URL (default https://alexanders.life). Pristine shell kept as build/_spa-shell.html.
+- lib/seo.js: SITE_URL canonical, pure buildHead(), SSR collector (globalThis.__ALEX_SEO__), auto BreadcrumbList.
+- SectionIntro `level` prop → every public page has one <h1>. RelatedLinks/RELATED map for internal linking.
+- Invites: invites + invite_events collections; GET /api/invites/me, POST /api/invites/claim, GET /api/invites/admin/summary;
+  public GET /api/public/invites/{code}, POST .../open, .../signup-started; ONBOARDED recorded in onboarding complete. No rewards.
+  Frontend: /join/:code (noindex, mobile-first), /invite page, Home invite card, nav entry, claim after register/Google.
+- Profile share: GET /api/public/profile/{aid}, /api/public/share/profile/{aid} (PUBLIC + discoverable only, noindex).
+- Fixes: photo is_primary (avatar has image_url, not media_path); Messages.jsx exhaustive-deps warning (blocked strict CI build).
+- Daily questions +6 light ones; interests split into 13 categories (116 unique, legacy kept).
+- Deployment caveat (Emergent support KB): Cloudflare SPA routing may serve root index.html for all routes; verify after deploy with
+  `curl -s https://alexanders.life/faq | grep -o '<title>[^<]*'`.

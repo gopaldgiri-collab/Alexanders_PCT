@@ -1,0 +1,16 @@
+{
+  "summary": "Re-verified single bug fix from iteration_3: gallery photo is_primary flag. Backend GET /api/people/me/photos returns photos[0].is_primary=true. Frontend /profile shows 'Primary' badge on gallery-photo-0 tile with NO gallery-primary-0 'Set as primary' button. State persists after navigating to /dashboard and back. Fix in profile_service._avatar_media_path (deriving storage path from avatars.image_url) is working correctly.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [],
+  "updated_files": [],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "test_credentials": "tester@alexanders.life / Tester!2345",
+  "seed_data_creation": "None (used existing single gallery photo from iteration_3)",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Bug fix from iteration_3 for gallery primary photo detection is verified working. avatars documents store image_url (/api/media/<path>) instead of media_path; _avatar_media_path now correctly derives storage path from image_url. Tester still has 1 gallery photo.",
+  "rca of the issue": "avatar_service.set_avatar persists only `image_url` (as /api/media/<storage_path>), never a top-level `media_path` field. Previously _avatar_media_path only checked avatar.media_path, so it returned None and photos[].is_primary comparison always evaluated False. Fix: fallback to parsing image_url by stripping /api/media/ prefix."
+}
