@@ -438,3 +438,6 @@ premium-free reveal rules, scheduled completion of past experiences.
 - backend/.env: MONGO_URL (local), DB_NAME=test_database, CORS_ORIGINS, JWT_SECRET (randomly generated), EMERGENT_LLM_KEY (platform key, for Object Storage). frontend/.env: REACT_APP_BACKEND_URL (workspace preview URL), WDS_SOCKET_PORT. Both gitignored.
 - Backend boots; "Object storage initialized" logged; storage_available=true. Upload flow itself not yet exercised end-to-end.
 - Homepage imagery swap to AI portraits: deferred by user.
+
+## Homepage sample portraits (2026-06)
+- 4 fictional AI portraits (R_28 m, A_26 f, M_31 m, K_24 f) in frontend/public/images/samples/, wired via SAMPLE_IMAGES in constants/people.js (SAMPLE_PEOPLE only). Hero photos unchanged.

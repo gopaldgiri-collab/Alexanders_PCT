@@ -75,18 +75,26 @@ export const greeting = () => {
   return "Good evening";
 };
 
+/* Fictional AI-generated portraits for the marketing sample profiles. */
+const SAMPLE_IMAGES = {
+  r28: "/images/samples/r28.jpg",
+  a26: "/images/samples/a26.jpg",
+  m31: "/images/samples/m31.jpg",
+  k24: "/images/samples/k24.jpg",
+};
+
 /** Illustrative marketing profiles (public website only — never real members). */
 export const SAMPLE_PEOPLE = [
-  { id: "Alexander_R_28", age: 28, city: "Mumbai, India", image: PEOPLE_IMAGES.rohan,
+  { id: "Alexander_R_28", age: 28, city: "Mumbai, India", image: SAMPLE_IMAGES.r28,
     tags: ["Entrepreneur", "Travel", "Music", "Fitness"], looking: "❤️ Serious relationship",
     common: ["Travel", "Startups", "Football"] },
-  { id: "Alexander_A_26", age: 26, city: "Pune, India", image: PEOPLE_IMAGES.aarohi,
+  { id: "Alexander_A_26", age: 26, city: "Pune, India", image: SAMPLE_IMAGES.a26,
     tags: ["Designer", "Coffee", "Books", "Hiking"], looking: "🤝 Friendship first",
     common: ["Books", "Coffee"] },
-  { id: "Alexander_M_31", age: 31, city: "London, UK", image: PEOPLE_IMAGES.mira,
+  { id: "Alexander_M_31", age: 31, city: "London, UK", image: SAMPLE_IMAGES.m31,
     tags: ["Photography", "Art", "Food", "Travel"], looking: "🌎 Meeting people",
     common: ["Photography", "Travel"] },
-  { id: "Alexander_K_24", age: 24, city: "Dubai, UAE", image: PEOPLE_IMAGES.kabir,
+  { id: "Alexander_K_24", age: 24, city: "Dubai, UAE", image: SAMPLE_IMAGES.k24,
     tags: ["Tech", "Gaming", "Football", "Cars"], looking: "🎯 Activity partners",
     common: ["Football", "Gaming"] },
 ];
