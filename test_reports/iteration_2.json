@@ -1,0 +1,18 @@
+{
+  "summary": "Small smoke test (SMOKE 1-6) for social-discovery upgrade. 18 pytest tests + mobile+desktop Playwright checks all PASS. Backend: register+onboarding (adult) works, under-18 rejected (422), PATCH /people/me accepts prompts/quick_answers/want_to_visit and drops unknown quick_answer key TOTALLY_UNKNOWN_KEY, GET /discover/people works for all 5 filter variants (SAME_COUNTRY, city=Mumbai, country=UAE, destination=japan, WITHIN_100), /discover returns sections (friendship/activity_partners/same_books present), /discover/daily returns people<=5+question+theme, /discover/daily/answer echoes my_answer, demo user POST /matches returns 403 with INTERACTION_NOT_ALLOWED and GET /people/{demo} shows is_demo=true + relationship.can_message=false. Public: /public/city/pune, /interest/cricket, /daily-question, /cities all 200 with no alexander_id/email leakage; /public/city/<unknown>=404; /public/share/city/pune returns HTML containing og:title. Frontend mobile 390x844: tester@alexanders.life login OK, /dashboard shows todays-people + daily-question-mobile, /discover filter toggle opens discover-filter-sheet, filter-loc-same_country + filter-apply produce discover-results, real person profile shows person-prompts + person-in-common, demo profile (Alexander_Q_860) shows person-demo-note and NO interest/connect button. Guest desktop: / shows hero 'MEET YOUR PEOPLE.' and home-find-your-people testid; /people/pune shows city-hub-title 'People & Experiences in Pune'; /meet-people shows seo-meet-people-title; /faq contains 'Is Alexanders.life 18+?'.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_social_smoke.py", "/app/test_reports/pytest/smoke_results.xml"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Auth returns HTTP-only cookies (no bearer token in body). Existing behaviour but future test agents should use a requests.Session() to persist cookies rather than looking for a token field.",
+    "Console shows repeated 401s on guest pages (background /api/me polling for anon visitors) — harmless but adds noise; consider suppressing /me poll when unauthenticated to avoid log churn."
+  ],
+  "updated_files": ["/app/backend/tests/test_social_smoke.py"],
+  "success_rate": {"backend": "100% (18/18)", "frontend": "100% (all SMOKE 5 + SMOKE 6 checks green)"},
+  "test_credentials": "tester@alexanders.life / Tester!2345 (from /app/memory/test_credentials.md). Demo Alexander_Q_860 confirmed non-interactive.",
+  "seed_data_creation": "Backend tests create 2 throwaway smoke users per run (adult onboarded + minor rejected). No fixture pollution beyond that.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "All 6 SMOKE flows for the social-discovery upgrade pass end-to-end against the public preview URL. Backend uses cookie-based auth (Set-Cookie), NOT bearer tokens — use requests.Session() to keep cookies. WITHIN_100 filter correctly returns 200 (Pune->Mumbai excluded by design, city-centre distances ~120km, expected). Public endpoints correctly hide alexander_ids/emails for low-count cities (bucketed 'growing community'). Demo interactions are hard-blocked (403 INTERACTION_NOT_ALLOWED)."
+}

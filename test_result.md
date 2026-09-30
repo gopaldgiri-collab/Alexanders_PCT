@@ -225,3 +225,47 @@ When testing is authorized, priority paths are: business creation + capital (eco
 compensation), business work listing -> apply -> accept (treasury escrow lock) -> submit -> approve
 (unlock/debit/credit), payroll idempotency, business product sale settling to the treasury,
 ownership transfer consent flow, closure guards, and privacy filtering of the public team list.
+
+## Social Discovery Upgrade (2026-09) — needs smoke testing
+backend:
+  - task: "Profile depth: deep interests, quick answers, prompts, places, region, nationality"
+    implemented: true
+    working: "NA"
+    file: "backend/app/services/profile_service.py, config.py, models.py"
+    needs_retesting: true
+  - task: "Location discovery: country/region/city/destination filters, approx km distance (NEARBY, WITHIN_25/50/100), distance_band"
+    implemented: true
+    working: "NA"
+    file: "backend/app/services/discovery_service.py, location_service.py, routers/people.py"
+    needs_retesting: true
+  - task: "Daily discovery: /api/discover/daily, /daily/question, POST /daily/answer; /discover/home includes daily; /discover/locations"
+    implemented: true
+    working: "NA"
+    file: "backend/app/services/daily_service.py"
+    needs_retesting: true
+  - task: "People-like-you sections, in_common, explained starters; demo is_demo hard guards (interest/message/connect/invite)"
+    implemented: true
+    working: "NA"
+    file: "backend/app/services/matching_service.py, social_service.py, dating_service.py, experience_service.py"
+    needs_retesting: true
+  - task: "Public SEO API: /api/public/{cities,city/{slug},interest/{slug},experience/{id},daily-question,share/*}"
+    implemented: true
+    working: "NA"
+    file: "backend/app/routers/public.py"
+    needs_retesting: true
+frontend:
+  - task: "Discover filter bottom sheet/side panel, location presets per mode, partner intents, swipe rails"
+    implemented: true
+    working: "NA"
+    file: "frontend/src/pages/Discover.jsx"
+    needs_retesting: true
+  - task: "Home daily set + right rail; MyProfile prompts/quick answers/places/TagPicker; PersonProfile depth; Messages explained starters"
+    implemented: true
+    working: "NA"
+    file: "frontend/src/pages/Dashboard.jsx, MyProfile.jsx, PersonProfile.jsx, components/people/ProfileDepth.jsx"
+    needs_retesting: true
+  - task: "Public SEO pages: /meet-people /make-friends /travel-friends /activity-partners /social-discovery /people/:city /dating/:city /interests/:slug /e/:id, homepage sections, FAQ"
+    implemented: true
+    working: "NA"
+    file: "frontend/src/pages/marketing/SeoPages.jsx, Home.jsx, constants/marketing.js"
+    needs_retesting: true

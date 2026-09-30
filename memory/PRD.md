@@ -441,3 +441,37 @@ premium-free reveal rules, scheduled completion of past experiences.
 
 ## Homepage sample portraits (2026-06)
 - 4 fictional AI portraits (R_28 m, A_26 f, M_31 m, K_24 f) in frontend/public/images/samples/, wired via SAMPLE_IMAGES in constants/people.js (SAMPLE_PEOPLE only). Hero photos unchanged.
+
+# SOCIAL DISCOVERY UPGRADE (2026-09) — deeper, more discoverable, mobile-first
+Workspace = real repo (origin gopaldgiri-collab/Alexanders_PCT, HEAD 8bf85db == origin/main at start).
+Env recreated (gitignored .env files were missing): backend MONGO_URL/DB_NAME/CORS/JWT_SECRET(new random)/EMERGENT_LLM_KEY/FRONTEND_URL; frontend REACT_APP_BACKEND_URL/WDS_SOCKET_PORT.
+
+## Backend (additive only)
+- config: category INTEREST_CATALOG (Books/Movies/Music/Sports/Travel/Food/Lifestyle, all legacy items kept), INTEREST_CATEGORY_OF,
+  PEOPLE_INTERESTS_MAX=25, LOOKING_FOR + TRAVEL/SPORTS/STUDY/CREATIVE/GAMING/EVENTS, EXPERIENCE_CATEGORIES + SPORTS/FITNESS/OUTDOOR/LEARNING/SOCIAL,
+  EXPERIENCE_DISCOVERY_GROUPS (12), QUICK_QUESTIONS(+choices), PROFILE_PROMPTS, DAILY_QUESTIONS, WEEKLY_THEMES,
+  LOCATION_DIRECTORY (country→region→city centres), DISTANCE_KM_OPTIONS, PUBLIC_CITY_HUBS (pune/mumbai/dubai/london).
+- models: CitizenProfile + quick_answers, prompts, home_region, nationality, places_lived/visited, want_to_visit; DailyAnswer (+ daily_answers indexes).
+- services: location_service (city-centre resolve, haversine, coarse distance_band), daily_service (question/answer/distribution counts, daily set),
+  matching (in_common, explained_starters, richer templates — rules-based, not AI), discovery (country/region/city/destination filters,
+  NEARBY/WITHIN_25/50/100, 9 new "people like you" sections, card distance_band + prompt), experience browse group + for_you.
+- Demo hard guards: social_service.is_demo_user → no connection/message/invite/interest (plus existing NOBODY settings); demo profiles enriched additively.
+- routes: /api/discover/{daily,daily/question,daily/answer,locations}; /discover/people new params; /discover/home.daily; /people/{id} starters_explained,
+  daily_answer, distance_band; chat-context in_common/starters_explained; /experiences?group=; public router /api/public/{cities,city/{slug},
+  interest/{slug},experience/{id},daily-question,share/{experience|city|interest}/{id}} (aggregates only, counts bucketed <10, OG HTML share pages).
+
+## Frontend
+- ProfileDepth.jsx: TagPicker (search + category tabs), TagInput, QuickAnswersEditor, PromptsEditor, PromptCards, QuickAnswerList, InCommon, DailyQuestionCard, Rail.
+- Discover: bottom-sheet (mobile)/side panel (desktop) filters, mode-specific location presets, quick location chips, 10 partner intents, swipe rails.
+- Home: daily people rail, today's question, experience, weekly theme, conversation starter, place; desktop right rail; compact mobile mode tiles.
+- MyProfile: prompts, get-to-know-me, places, region/nationality with directory datalists. PersonProfile: in-common, prompts, answers, places, distance.
+- Messages: explained starters. Experiences: 12 group chips (?group=), For you, share button. Onboarding: TagPicker.
+- Public: /meet-people /make-friends /travel-friends /activity-partners /social-discovery /people/:city /dating/:city /interests/:slug /e/:id,
+  homepage sections, FAQ (15 Q + JSON-LD), footer internal links, robots.txt, sitemap.xml, manifest.json, app meta tags, useSeo robots.
+
+## Tested
+Smoke (iteration_2): 18/18 backend + mobile/desktop UI flows pass. Test user: tester@alexanders.life / Tester!2345.
+
+## Backlog
+Neighbourhood-level discovery (privacy review first), referral links, pre-rendering/SSR for SEO pages, admin UI for demo toggle,
+weekly theme experiences, notification digest for new people in your city (opt-in).
