@@ -500,3 +500,7 @@ weekly theme experiences, notification digest for new people in your city (opt-i
 - Join page: "You've been invited to Alexanders.life" + "<inviter> invited you to join Alexanders.life." (public inviter only).
 - Deploy BLOCKED: first deploy needs 50 ECUs/month, balance 20. alexanders.life currently = Hostinger parked page (domain not linked).
 - Preview tester (tester@alexanders.life) promoted to ADMIN in preview DB for testing.
+
+## 2026-06 Header cleanup
+- Public header is now a single row: Discover, Dating, Friendship and Experiences are always visible. World, Life and How It Works sit under an animated "Explore" dropdown (NavDropdown.jsx).
+- Auth: one "Join Alexanders" dropdown with Sign up and Sign in. Logged-in users see a single "Open Alexanders" button. The mobile drawer has one Sign up and one Sign in button.

@@ -42,9 +42,9 @@ export const PUBLIC_NAV = [
   { label: "Dating", path: "/dating" },
   { label: "Friendship", path: "/friendship" },
   { label: "Experiences", path: "/experiences" },
-  { label: "World", path: "/world" },
-  { label: "Life", path: "/life" },
-  { label: "How It Works", path: "/how-it-works" },
+  { label: "World", path: "/world", explore: true, blurb: "Your digital city beyond the profile" },
+  { label: "Life", path: "/life", explore: true, blurb: "Moments, stories and daily rituals" },
+  { label: "How It Works", path: "/how-it-works", explore: true, blurb: "From first hello to real plans" },
 ];
 
 export const SEO_CITIES = [
