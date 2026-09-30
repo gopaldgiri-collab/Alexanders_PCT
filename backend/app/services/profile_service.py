@@ -439,9 +439,25 @@ def _photo_url(media_path: str) -> str:
     return f"/api/media/{media_path}"
 
 
+_MEDIA_PREFIX = "/api/media/"
+
+
 async def _avatar_media_path(user_id: str) -> str | None:
-    avatar = await db.avatars.find_one({"user_id": user_id}, {"media_path": 1, "source": 1})
-    return (avatar or {}).get("media_path") if (avatar or {}).get("source") == "UPLOAD" else None
+    """Storage path of the uploaded avatar (= primary photo).
+
+    avatar_service.set_avatar stores `image_url` (/api/media/<storage_path>), not a
+    `media_path` field — derive the storage path from it so the comparison with
+    photos[].media_path works (fixes is_primary always false and new photos
+    silently replacing the primary).
+    """
+    avatar = await db.avatars.find_one({"user_id": user_id},
+                                       {"media_path": 1, "source": 1, "image_url": 1})
+    if not avatar or avatar.get("source") != "UPLOAD":
+        return None
+    if avatar.get("media_path"):
+        return avatar["media_path"].lstrip("/")
+    url = avatar.get("image_url") or ""
+    return url[len(_MEDIA_PREFIX):] if url.startswith(_MEDIA_PREFIX) else None
 
 
 def _photo_views(photos: list[dict], primary_path: str | None) -> list[dict]:
