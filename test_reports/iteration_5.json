@@ -1,0 +1,22 @@
+{
+  "summary": "Launch-readiness pass for invite/share/insights (A-G). All 11 backend pytest cases pass (test_invite_launch.py). UI verified on desktop + mobile 390x844: home hero CTAs, /join/DJ4B4WGA (guest, no leaks, correct inviter, CTA -> /register?invite=DJ4B4WGA), city share buttons on /people/pune, public experience detail /e/<id> (host = Alexander_A_111, share buttons, no participant leak, no overflow), /admin/invites (6 funnel tiles including shared + first_discovery, chart, 7/30/90 ranges, no identity leakage). Backend privacy toggle (PUT /api/settings profile_visibility PRIVATE) correctly hides inviter and is restored to PUBLIC afterward. Non-admin returns 403 on /api/invites/admin/insights.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_invite_launch.py",
+    "/app/test_reports/pytest/invite_launch.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "invite_service.on_first_discovery uses users.update_one with $set on invite_first_discovery — idempotent + guarded by pre-check. Good.",
+    "public.share_experience/share_city return correct og:title with escaped ampersand; ensure crawler-only path is fine (dev preview doesn't pre-render app HTML — acknowledged in request).",
+    "InviteWelcome.jsx only shows for invited users with public non-blocked inviter and no auto-connection is created (verified via /api/connections check in test)."
+  ],
+  "updated_files": ["/app/backend/tests/test_invite_launch.py"],
+  "success_rate": {"backend": "100% (11/11)", "frontend": "100% (all critical flows)"},
+  "test_credentials": "tester@alexanders.life / Tester!2345 (admin), invite DJ4B4WGA -> Alexander_A_111",
+  "seed_data_creation": "1 invited user created (invitee_<ts>@example.com / Invite!2345, onboarded via Pune/Cricket/aurelia preset); 1 PUBLIC experience 'TEST Launch Coffee ...' + 1 'TEST UI Share ...' both COFFEE category with future starts_at.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Backend regression suite at /app/backend/tests/test_invite_launch.py covers A-F (invite share, welcome, first_discovery, privacy toggle, experience share, city share, admin insights privacy, non-admin 403). test_social_smoke.py continues to work. Note: category value for POST /api/experiences must be uppercase key from EXPERIENCE_CATEGORIES (e.g. 'COFFEE', not 'coffee') — lowercase yields 400 'Choose an experience type.'"
+}

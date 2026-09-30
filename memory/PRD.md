@@ -491,3 +491,12 @@ weekly theme experiences, notification digest for new people in your city (opt-i
 - Daily questions +6 light ones; interests split into 13 categories (116 unique, legacy kept).
 - Deployment caveat (Emergent support KB): Cloudflare SPA routing may serve root index.html for all routes; verify after deploy with
   `curl -s https://alexanders.life/faq | grep -o '<title>[^<]*'`.
+
+# LAUNCH READINESS PASS (2026-09)
+- Invite funnel: SHARED (POST /api/invites/shared) → OPENED → SIGNUP_STARTED → SIGNUP_COMPLETED → ONBOARDED → FIRST_DISCOVERY (hooked in GET /api/discover and /api/discover/people).
+- GET /api/invites/welcome + POST /welcome/dismiss → Home InviteWelcome card ("Your first connection could be waiting for you." / View <inviter>), no auto-connect.
+- GET /api/invites/admin/insights?days=7|30|90 (admin) → /admin/invites page (CSS bar chart, aggregate only); AppShell admin menu link.
+- Public experience view adds host public identity (public profiles only). ShareButtons (native/WhatsApp/copy) on experience detail, /e/:id, city hubs.
+- Join page: "You've been invited to Alexanders.life" + "<inviter> invited you to join Alexanders.life." (public inviter only).
+- Deploy BLOCKED: first deploy needs 50 ECUs/month, balance 20. alexanders.life currently = Hostinger parked page (domain not linked).
+- Preview tester (tester@alexanders.life) promoted to ADMIN in preview DB for testing.
