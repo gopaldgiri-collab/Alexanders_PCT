@@ -25,7 +25,7 @@ export default function BusinessPublic() {
           <div className="lg:col-span-6">
             <SectionIntro eyebrow="Business"
               title={<>Don&apos;t just buy.<br />Build.</>}
-              lead="Why own a business in the real world when you can start one in Alexander's world today?" />
+              lead="Build something and meet people through it — found a company, hire other Alexanders and grow a community around what you make." />
             <Reveal delay={140} className="mt-10 flex flex-wrap gap-3">
               <PrimaryCta testId="business-cta-start">Start your company</PrimaryCta>
             </Reveal>
@@ -53,7 +53,7 @@ export default function BusinessPublic() {
           ))}
         </div>
         <div className="mt-12">
-          <FlowRail steps={["Founder", "Team", "Product", "Customers", "Revenue", "Reputation", "Growth", "Empire"]}
+          <FlowRail steps={["Founder", "Team", "Product", "Customers", "Revenue", "Reputation", "Community", "Growth"]}
             testId="business-flow" />
         </div>
       </Section>

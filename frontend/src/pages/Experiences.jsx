@@ -7,6 +7,7 @@ import { ErrorState, InlineLoader, LoadingScreen } from "@/components/alexander/
 import { ReportDialog } from "@/components/alexander/ReportDialog";
 import { PersonPhoto, SectionTitle } from "@/components/people/PeopleUI";
 import { CreateExperienceDialog, ExperienceCard } from "@/components/people/ExperienceUI";
+import { GroupChat } from "@/components/people/GroupChat";
 import { EXPERIENCE_EMOJI, PEOPLE_IMAGES } from "@/constants/people";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -188,6 +189,9 @@ export function ExperienceDetail() {
         </div>
       </section>
 
+      {e.joined ? (
+        <GroupChat experienceId={e.experience_id} onLeft={live && !e.is_host ? () => act("leave", "You left this experience.") : undefined} />
+      ) : (
       <section className="rounded-3xl border border-[#1a1509]/[0.07] bg-[#ffffff] p-6">
         <h2 className="mb-4 text-[13px] font-bold uppercase tracking-[0.16em] text-gold-deep">Who’s going</h2>
         <ul className="grid grid-cols-3 gap-4 sm:grid-cols-6">
@@ -202,7 +206,9 @@ export function ExperienceDetail() {
           ))}
         </ul>
         {e.hidden_participants > 0 && <p className="mt-3 text-[12px] text-slate-500">+ {e.hidden_participants} with private profiles</p>}
+        <p className="mt-4 text-[12px] text-slate-500">Join to see the group chat and plan the details together.</p>
       </section>
+      )}
     </div>
   );
 }

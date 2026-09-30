@@ -9,6 +9,12 @@ EMERGENT_KEY = os.environ.get("EMERGENT_LLM_KEY")
 storage_key = None
 
 
+def is_configured() -> bool:
+    """Object storage needs the platform storage key. Without it, uploads are
+    unavailable but every photo abstraction still works once it is connected."""
+    return bool(EMERGENT_KEY)
+
+
 def init_storage(force: bool = False):
     global storage_key
     if storage_key and not force:

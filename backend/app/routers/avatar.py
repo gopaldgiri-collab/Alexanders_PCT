@@ -41,6 +41,10 @@ async def update_avatar(payload: AvatarUpdateRequest, request: Request,
 @router.post("/avatar/upload")
 async def upload_avatar(request: Request, file: UploadFile = File(...),
                         user: User = Depends(get_active_user)):
+    if not storage_service.is_configured():
+        from ..errors import ApiError
+        raise ApiError(503, "STORAGE_UNAVAILABLE",
+                       "Photo uploads aren't available yet. You can keep using an avatar for now.")
     data = await file.read()
     if not data:
         raise invalid_request("The uploaded file is empty.")

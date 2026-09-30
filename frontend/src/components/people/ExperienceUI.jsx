@@ -38,12 +38,19 @@ export const ExperienceCard = ({ experience: e, testId }) => (
 );
 
 /** Create an experience — optionally inviting someone straight away. */
-export const CreateExperienceDialog = ({ open, onOpenChange, inviteAlexanderId, onCreated, defaultCategory = "COFFEE" }) => {
+export const CreateExperienceDialog = ({ open, onOpenChange, inviteAlexanderId, onCreated, defaultCategory = "COFFEE", prefill }) => {
   const [categories, setCategories] = useState([]);
   const [cities, setCities] = useState([]);
   const [form, setForm] = useState({ title: "", category: defaultCategory, description: "", city_id: "", starts_at: "",
     capacity: 2, visibility: inviteAlexanderId ? "INVITE_ONLY" : "PUBLIC", looking_for_company: !inviteAlexanderId, invite_message: "" });
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (open && prefill) {
+      setForm((f) => ({ ...f, category: prefill.category || f.category, title: prefill.title || f.title,
+        city_id: prefill.city_id || f.city_id, place_id: prefill.place_id || "", description: prefill.description || f.description }));
+    }
+  }, [open, prefill]);
 
   useEffect(() => {
     if (!open) return;
@@ -59,7 +66,7 @@ export const CreateExperienceDialog = ({ open, onOpenChange, inviteAlexanderId, 
     setBusy(true);
     try {
       const payload = { ...form, capacity: Number(form.capacity) || 2,
-        city_id: form.city_id || null,
+        city_id: form.city_id || null, place_id: form.place_id || null,
         starts_at: form.starts_at ? new Date(form.starts_at).toISOString() : null,
         invite_alexander_id: inviteAlexanderId || null };
       const { data } = await api.post("/experiences", payload);
@@ -96,8 +103,11 @@ export const CreateExperienceDialog = ({ open, onOpenChange, inviteAlexanderId, 
             required minLength={3} maxLength={90} data-testid="experience-title-input" />
           <textarea className={cn(field, "min-h-[80px]")} placeholder="What will you do together?" value={form.description}
             onChange={set("description")} maxLength={800} data-testid="experience-description-input" />
+          {form.place_id && prefill?.place_name ? (
+            <p className="rounded-xl bg-[#faf7f1] px-3.5 py-2 text-[13px] text-slate-300">📍 Suggested place: <span className="font-semibold">{prefill?.place_name}</span></p>
+          ) : null}
           <div className="grid gap-3 sm:grid-cols-2">
-            <select className={field} value={form.city_id} onChange={set("city_id")} data-testid="experience-city-select">
+            <select className={field} value={form.city_id} onChange={(ev) => setForm((f) => ({ ...f, city_id: ev.target.value, place_id: "" }))} data-testid="experience-city-select">
               <option value="">Anywhere in Alexander</option>
               {cities.map((c) => <option key={c.city_id} value={c.city_id}>{c.name}{c.country ? `, ${c.country}` : ""}</option>)}
             </select>
@@ -130,6 +140,7 @@ export const CreateExperienceDialog = ({ open, onOpenChange, inviteAlexanderId, 
 export const InviteToExperienceDialog = ({ open, onOpenChange, alexanderId }) => {
   const [mine, setMine] = useState([]);
   const [creating, setCreating] = useState(false);
+  const [prefill, setPrefill] = useState(null);
   useEffect(() => {
     if (open) api.get("/experiences/mine").then(({ data }) => setMine(data.upcoming)).catch(() => {});
   }, [open]);
@@ -145,7 +156,7 @@ export const InviteToExperienceDialog = ({ open, onOpenChange, alexanderId }) =>
   };
 
   if (creating) {
-    return <CreateExperienceDialog open={open} onOpenChange={(v) => { setCreating(false); onOpenChange(v); }} inviteAlexanderId={alexanderId} />;
+    return <CreateExperienceDialog open={open} onOpenChange={(v) => { setCreating(false); setPrefill(null); onOpenChange(v); }} inviteAlexanderId={alexanderId} prefill={prefill} />;
   }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -158,6 +169,7 @@ export const InviteToExperienceDialog = ({ open, onOpenChange, alexanderId }) =>
           className="w-full rounded-2xl border border-dashed border-gold/50 px-4 py-4 text-left text-sm font-semibold text-gold-deep hover:bg-gold/[0.06]">
           + Plan something new together
         </button>
+        <DateIdeas alexanderId={alexanderId} compact onPick={(idea) => { setPrefill(ideaPrefill(idea)); setCreating(true); }} />
         {mine.length > 0 && <p className="eyebrow mt-2">Your upcoming experiences</p>}
         <ul className="max-h-72 space-y-2 overflow-y-auto">
           {mine.map((e) => (
@@ -175,5 +187,49 @@ export const InviteToExperienceDialog = ({ open, onOpenChange, alexanderId }) =>
         </ul>
       </DialogContent>
     </Dialog>
+  );
+};
+
+
+export const ideaPrefill = (idea) => ({
+  category: idea.category, title: idea.prefill_title, city_id: idea.city_id || "", place_id: idea.place_id || "",
+  place_name: idea.place_name, description: idea.copy,
+});
+
+/** First Date / Experience Ideas — suggestions from what two people visibly share. */
+export const DateIdeas = ({ alexanderId, onPick, compact = false }) => {
+  const [data, setData] = useState(null);
+  useEffect(() => {
+    if (!alexanderId) return;
+    api.get(`/people/${alexanderId}/date-ideas`).then(({ data: d }) => setData(d)).catch(() => setData(null));
+  }, [alexanderId]);
+  if (!data) return null;
+  const ideas = compact ? data.ideas.slice(0, 4) : data.ideas;
+  return (
+    <section data-testid="date-ideas" className={cn(!compact && "rounded-3xl border border-[#1a1509]/[0.07] bg-[#ffffff] p-5 sm:p-6")}>
+      {!compact && (
+        <div className="mb-4">
+          <h2 className="text-[13px] font-bold uppercase tracking-[0.16em] text-gold-deep">First date & experience ideas</h2>
+          <p className="mt-1 text-sm text-slate-500">{data.common_interests.length ? `Because you both like ${data.common_interests.slice(0, 3).join(", ")}.` : "A few easy ways to spend time together."}{data.city?.shared ? ` You're both in ${data.city.name}.` : ""}</p>
+        </div>
+      )}
+      {compact && <p className="eyebrow mb-2 mt-1">Ideas for you two</p>}
+      <div className={cn("grid gap-3", compact ? "grid-cols-2" : "sm:grid-cols-2 xl:grid-cols-4")}>
+        {ideas.map((idea) => (
+          <button key={idea.key} type="button" onClick={() => onPick?.(idea)} disabled={!onPick}
+            data-testid={`date-idea-${idea.key.toLowerCase()}`}
+            className={cn("flex flex-col items-start gap-1 rounded-2xl border p-3.5 text-left transition hover:-translate-y-0.5",
+              idea.suggested ? "border-gold/40 bg-gradient-to-br from-[#f7f0e0] to-[#ffffff]" : "border-[#1a1509]/10 bg-[#ffffff]")}>
+            <span className="text-xl">{EXPERIENCE_EMOJI[idea.category] || "✨"}</span>
+            <span className="text-sm font-semibold text-slate-100">{idea.title}</span>
+            {!compact && <span className="text-[12px] text-slate-500">{idea.copy}</span>}
+            {idea.reasons[0] && <span className="text-[11px] font-medium text-gold-deep">{idea.reasons[0]}</span>}
+            {!compact && idea.place_name && <span className="text-[11px] text-slate-500">📍 {idea.place_name}{idea.city_name ? `, ${idea.city_name}` : ""}</span>}
+          </button>
+        ))}
+      </div>
+      {!compact && <p className="mt-3 text-[11px] text-slate-500">{data.note}</p>}
+      {!compact && !data.can_invite && <p className="mt-1 text-[11px] text-slate-500">Connect first to send an invitation — their privacy settings decide who can invite them.</p>}
+    </section>
   );
 };

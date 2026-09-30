@@ -120,10 +120,19 @@ async def react(user_id: str, message_id: str, emoji: str | None) -> dict:
     doc = await db.messages.find_one({"_id": message_id})
     if not doc or doc.get("status") == MessageStatus.DELETED.value:
         raise message_not_found()
-    conversation = await _require_participant(doc["conversation_id"], user_id)
-    other = _other_participant(conversation, user_id)
-    if other and await social_service.is_blocked(user_id, other):
-        raise interaction_not_allowed()
+    raw = await db.conversations.find_one({"_id": doc["conversation_id"]}, {"kind": 1,
+                                                                          "experience_id": 1})
+    if (raw or {}).get("kind") == "EXPERIENCE":
+        # Experience group chat: membership comes from the experience itself.
+        from . import experience_service
+        await experience_service.require_member(user_id, raw["experience_id"])
+        if await social_service.is_blocked(user_id, doc["sender_user_id"]):
+            raise interaction_not_allowed()
+    else:
+        conversation = await _require_participant(doc["conversation_id"], user_id)
+        other = _other_participant(conversation, user_id)
+        if other and await social_service.is_blocked(user_id, other):
+            raise interaction_not_allowed()
     social_service.limit("reaction", user_id)
     if emoji:
         if emoji not in ALLOWED_REACTIONS:

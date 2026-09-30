@@ -138,10 +138,10 @@ export function PublicShell({ children, seo }) {
           <div className="grid gap-10 lg:grid-cols-[1.4fr_repeat(3,1fr)]">
             <div>
               <Wordmark />
-              <p className="display mt-5 max-w-xs text-lg text-slate-100">Your digital life awaits.</p>
+              <p className="display mt-5 max-w-xs text-lg text-slate-100">Meet your people. Find your world.</p>
               <p className="mt-4 max-w-xs text-[11px] leading-relaxed text-slate-500">
-                A digital-life world where you build a fortune, a home, a career, a company and a
-                reputation — entirely inside Alexanders.life.
+                A social discovery platform to meet people, make friends, date and share experiences —
+                with a digital world where your social life continues beyond the profile.
               </p>
             </div>
             {FOOTER_SECTIONS.map((section) => (
@@ -165,7 +165,7 @@ export function PublicShell({ children, seo }) {
 
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="mono text-[10px] uppercase tracking-[0.2em] text-slate-500">
-              alexanders.life · a digital world
+              alexanders.life · meet. connect. date. live.
             </p>
             <p className="max-w-2xl text-[11px] leading-relaxed text-slate-500">
               ALEX is a digital in-world currency used inside Alexanders.life. It does not represent

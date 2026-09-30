@@ -11,12 +11,13 @@ from ..deps import client_ip, get_active_user, get_admin_user, get_onboarded_use
 from ..errors import citizen_not_found, feature_disabled
 from ..models import (
     ConversationMuteRequest, CreateExperienceRequest, DatingProfileUpdateRequest,
-    ExperienceInviteRequest, ExperienceModerationRequest, InterestRequest,
-    MessageReactionRequest, PeopleProfileUpdateRequest, User,
+    ExperienceInviteRequest, ExperienceModerationRequest, GroupMessageRequest, InterestRequest,
+    MessageReactionRequest, ModerationActionRequest, PeopleProfileUpdateRequest, PhotoAddRequest,
+    PhotoOrderRequest, ReportNoteRequest, ReportStatusUpdateRequest, User, pair_key,
 )
 from ..services import (
     citizen_service, dating_service, discovery_service, experience_service, matching_service,
-    messaging_service, profile_service, social_service,
+    messaging_service, profile_service, safety_service, social_service,
 )
 
 people_router = APIRouter(prefix="/people", tags=["people"])
@@ -83,6 +84,42 @@ async def my_verification(user: User = Depends(people_user)):
     return await profile_service.verification(user.id)
 
 
+@people_router.get("/me/photos")
+async def my_photos(user: User = Depends(get_active_user)):
+    return await profile_service.gallery(user.id)
+
+
+@people_router.post("/me/photos")
+async def add_my_photo(payload: PhotoAddRequest, user: User = Depends(get_active_user)):
+    require_flag("PROFILE_GALLERY_ENABLED")
+    return await profile_service.add_photo(user.id, payload.media_path)
+
+
+@people_router.put("/me/photos/order")
+async def reorder_my_photos(payload: PhotoOrderRequest, user: User = Depends(get_active_user)):
+    return await profile_service.reorder_photos(user.id, payload.photo_ids)
+
+
+@people_router.post("/me/photos/{photo_id}/primary")
+async def primary_photo(photo_id: str, request: Request, user: User = Depends(get_active_user)):
+    return await profile_service.set_primary_photo(user.id, photo_id, ip=client_ip(request))
+
+
+@people_router.delete("/me/photos/{photo_id}")
+async def delete_my_photo(photo_id: str, user: User = Depends(get_active_user)):
+    return await profile_service.remove_photo(user.id, photo_id)
+
+
+@people_router.get("/{alexander_id}/date-ideas")
+async def first_date_ideas(alexander_id: str, user: User = Depends(people_user)):
+    require_flag("FIRST_DATE_IDEAS_ENABLED")
+    identity = await social_service.resolve_citizen(alexander_id)
+    if identity["user_id"] == user.id or await social_service.is_blocked(user.id,
+                                                                         identity["user_id"]):
+        raise citizen_not_found()
+    return await experience_service.date_ideas(user.id, identity["user_id"])
+
+
 @people_router.get("/{alexander_id}")
 async def person_profile(alexander_id: str, user: User = Depends(people_user)):
     """The full social identity profile: the Phase 5 public profile + people layer."""
@@ -114,6 +151,22 @@ async def person_profile(alexander_id: str, user: User = Depends(people_user)):
         "experiences": await experience_service.hosted_by(target_user_id, user.id)
         if visible and config.FEATURE_FLAGS.get("SOCIAL_EXPERIENCES_ENABLED") else [],
         "verified": await profile_service.public_verified(target_user_id) if visible else [],
+        "photos": await profile_service.visible_photos(target_user_id, user.id) if visible else [],
+        "journey": {
+            "connected": (base.get("relationship") or {}).get("connection_status") == "ACCEPTED",
+            "requested": (base.get("relationship") or {}).get("connection_status")
+            in ("PENDING_OUTGOING", "PENDING_INCOMING"),
+            "chatted": bool(await db.conversations.find_one(
+                {"pair": pair_key(user.id, target_user_id),
+                 "message_count": {"$gt": 0}}, {"_id": 1})) if not is_self else False,
+            "common_interest": bool((comparison or {}).get("common_interests")),
+            "invited": bool(await db.experience_invitations.find_one(
+                {"$or": [{"inviter_user_id": user.id, "invitee_user_id": target_user_id},
+                         {"inviter_user_id": target_user_id, "invitee_user_id": user.id}]},
+                {"_id": 1})) if not is_self else False,
+            "shared_experience": await experience_service.shared_count(user.id, target_user_id)
+            if not is_self else 0,
+        },
         "completeness": await profile_service.completeness(user.id) if is_self else None,
     }
 
@@ -247,6 +300,12 @@ async def discover_dashboard(user: User = Depends(discovery_user)):
     }
 
 
+@discover_router.get("/city/{city_id}")
+async def discover_city(city_id: str, user: User = Depends(discovery_user)):
+    """A city as a social place: people, experiences, places, businesses, activities."""
+    return await discovery_service.city_social(user.id, city_id)
+
+
 @discover_router.post("/pass")
 async def discover_pass(payload: InterestRequest, user: User = Depends(discovery_user)):
     return await dating_service.pass_person(user.id, payload.alexander_id)
@@ -367,6 +426,33 @@ async def cancel_experience(experience_id: str, request: Request,
     return await experience_service.cancel(user.id, experience_id, ip=client_ip(request))
 
 
+@experiences_router.get("/{experience_id}/chat")
+async def experience_chat(experience_id: str, user: User = Depends(experience_user)):
+    require_flag("EXPERIENCE_CHAT_ENABLED")
+    return await experience_service.group_chat(user.id, experience_id)
+
+
+@experiences_router.post("/{experience_id}/chat")
+async def experience_chat_send(experience_id: str, payload: GroupMessageRequest,
+                               user: User = Depends(experience_user)):
+    require_flag("EXPERIENCE_CHAT_ENABLED")
+    require_flag("MESSAGING_ENABLED")
+    return await experience_service.send_group_message(user.id, experience_id, payload.content,
+                                                       payload.client_reference)
+
+
+@experiences_router.delete("/{experience_id}/chat/{message_id}")
+async def experience_chat_delete(experience_id: str, message_id: str,
+                                 user: User = Depends(experience_user)):
+    return await experience_service.delete_group_message(user.id, experience_id, message_id)
+
+
+@experiences_router.post("/{experience_id}/chat/mute")
+async def experience_chat_mute(experience_id: str, payload: ConversationMuteRequest,
+                               user: User = Depends(experience_user)):
+    return await experience_service.set_group_muted(user.id, experience_id, payload.muted)
+
+
 @experiences_router.post("/{experience_id}/invite")
 async def invite_to_experience(experience_id: str, payload: ExperienceInviteRequest,
                                request: Request, user: User = Depends(experience_user)):
@@ -435,6 +521,49 @@ async def safety_overview(_: User = Depends(get_admin_user)):
         "suspicious_activity": heavy,
         "privacy_note": "Private message contents are never available to administrators.",
     }
+
+
+@safety_admin_router.get("/dashboard")
+async def safety_dashboard(_: User = Depends(get_admin_user)):
+    require_flag("SAFETY_DASHBOARD_ENABLED")
+    return await safety_service.overview()
+
+
+@safety_admin_router.get("/reports")
+async def safety_reports(status: str | None = Query(None, max_length=20),
+                         reason: str | None = Query(None, max_length=40),
+                         target_type: str | None = Query(None, max_length=20),
+                         page: int = Query(1, ge=1), page_size: int = Query(25, ge=1, le=100),
+                         _: User = Depends(get_admin_user)):
+    return await safety_service.list_reports(status=status, reason=reason,
+                                             target_type=target_type, page=page,
+                                             page_size=page_size)
+
+
+@safety_admin_router.get("/reports/{report_id}")
+async def safety_report_detail(report_id: str, _: User = Depends(get_admin_user)):
+    return await safety_service.report_detail(report_id)
+
+
+@safety_admin_router.patch("/reports/{report_id}/status")
+async def safety_report_status(report_id: str, payload: ReportStatusUpdateRequest,
+                               request: Request, admin: User = Depends(get_admin_user)):
+    return await safety_service.change_status(report_id, payload.status.value,
+                                              payload.resolution_note, admin.id,
+                                              ip=client_ip(request))
+
+
+@safety_admin_router.post("/reports/{report_id}/notes")
+async def safety_report_note(report_id: str, payload: ReportNoteRequest,
+                             admin: User = Depends(get_admin_user)):
+    return await safety_service.add_note(report_id, payload.note, admin.id)
+
+
+@safety_admin_router.post("/reports/{report_id}/actions")
+async def safety_report_action(report_id: str, payload: ModerationActionRequest,
+                               request: Request, admin: User = Depends(get_admin_user)):
+    return await safety_service.take_action(report_id, payload.action, payload.note,
+                                            payload.resolve, admin.id, ip=client_ip(request))
 
 
 @safety_admin_router.get("/experiences")

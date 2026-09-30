@@ -26,6 +26,8 @@ const TYPE_LABELS = {
   EXPERIENCE_INVITE: "Experience invitation",
   EXPERIENCE_JOINED: "Someone joined your experience",
   EXPERIENCE_ACCEPTED: "Invitation accepted",
+  EXPERIENCE_MESSAGE: "Experience group chat",
+  EXPERIENCE_UPDATE: "Experience update",
 };
 
 export default function NotificationsPage() {

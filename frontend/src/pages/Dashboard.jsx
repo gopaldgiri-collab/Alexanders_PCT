@@ -65,7 +65,7 @@ export default function Dashboard() {
           <CompletenessCard completeness={data.completeness} />
 
           <section data-testid="people-for-you">
-            <SectionTitle title="People for you" subtitle="Based on shared interests, intentions and where you are — never on money."
+            <SectionTitle title="People recommended for you" subtitle="Based on shared interests, what you’re looking for and where you are."
               action={<Link to="/discover" className="inline-flex items-center gap-1 text-sm font-semibold text-gold-deep">Discover more <ArrowRight className="h-4 w-4" /></Link>} />
             <PeopleGrid people={data.people_for_you} testId="people-for-you-grid"
               empty={
@@ -157,7 +157,7 @@ export default function Dashboard() {
           </section>
 
           <section data-testid="your-digital-life" className="rounded-3xl border border-[#1a1509]/[0.07] bg-[#ffffff] p-6">
-            <SectionTitle title="Your digital life" subtitle="Your digital life is bigger when you share it." />
+            <SectionTitle title="My digital life" subtitle="A digital world where your social life continues beyond the profile." />
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               <Link to="/my-home" className="rounded-2xl bg-[#faf7f1] p-4 hover:bg-[#f4efe5]"><MapPin className="h-5 w-5 text-gold-deep" /><p className="mt-2 text-sm font-semibold text-slate-100">{data.digital_life.current_city || "Choose a city"}</p><p className="text-[12px] text-slate-500">Where you are</p></Link>
               <Link to="/my-home" className="rounded-2xl bg-[#faf7f1] p-4 hover:bg-[#f4efe5]"><HomeIcon className="h-5 w-5 text-gold-deep" /><p className="mt-2 text-sm font-semibold text-slate-100">{data.digital_life.has_home ? "Home set" : "No home yet"}</p><p className="text-[12px] text-slate-500">My Life</p></Link>

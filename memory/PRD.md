@@ -393,3 +393,36 @@ No runtime/API/UI testing performed.
 Admin console UI for safety overview, real verification provider, AI recommendation engine plugged into
 `matching_service.SIGNALS`, experience chat threads, photo galleries (multiple photos), "who liked me"
 premium-free reveal rules, scheduled completion of past experiences.
+
+## Refinement pass (2026-09) — safety, gallery, group chat, date ideas
+- Safety Dashboard: `services/safety_service.py` (overview, filtered reports, report detail with
+  reported-user summary + target context, status change, internal notes `reports.internal_notes`,
+  moderation actions WARN / SUSPEND_USER / RESTORE_USER / HIDE_DATING_PROFILE / REMOVE_EXPERIENCE /
+  NO_ACTION, append-only `moderation_actions` log). Message reports show metadata only — never content.
+  Routes `/api/admin/safety/{dashboard,reports,reports/{id},reports/{id}/status,notes,actions}`.
+  UI `/admin/safety` (`pages/AdminSafety.jsx`, admin-only, linked in account menu for ADMIN role).
+- Photo gallery: `CitizenProfile.photos` (additive) + `profile_service` gallery functions; primary photo
+  = existing avatar (avatar URLs unchanged). Uploads reuse `/api/avatar/upload`; `storage_service.is_configured()`
+  gates uploads (503 STORAGE_UNAVAILABLE instead of a crash). Object storage needs EMERGENT_LLM_KEY,
+  which is NOT configured → uploads are disabled until storage is connected; UI shows a notice.
+  Routes `/api/people/me/photos` (GET/POST), `/order` (PUT), `/{id}/primary` (POST), `/{id}` (DELETE).
+  UI `components/people/PhotoGallery.jsx` (MyProfile), gallery viewer on PersonProfile.
+- Experience group chat: reuses `conversations` (kind=EXPERIENCE, pair=EXPERIENCE:<id>, empty
+  participant_user_ids so DM lists are untouched) + `messages` + read states/mute + notifications
+  (EXPERIENCE_MESSAGE, EXPERIENCE_UPDATE on cancel). Membership = JOINED participants; blocks hide
+  messages both ways. Routes `/api/experiences/{id}/chat` (GET/POST), `/chat/{message_id}` (DELETE),
+  `/chat/mute` (POST). Reactions work on group messages. UI `components/people/GroupChat.jsx`.
+- First Date Ideas: `config.DATE_IDEAS` + `experience_service.date_ideas` (shared visible interests,
+  shared activities, shared/own city, suggested world place; explicitly not a compatibility claim).
+  Route `/api/people/{id}/date-ideas`. UI `DateIdeas` (PersonProfile + invite dialog) → prefilled
+  CreateExperienceDialog.
+- Journey rail on PersonProfile (Discover → Profile → Connect → Chat → Common interest → Ideas →
+  Invite → Experience → Relationship) from `journey` in `/api/people/{id}`.
+- City social: `/api/discover/city/{id}` + `components/people/CitySocial.jsx` at top of CityPage
+  (people, popular activities, experiences, places, businesses).
+- Discover: mode descriptions, CONNECT one-tap intents (Friendship / Networking / Activities / Meeting
+  people via `?mode=CONNECT&for=`). Dating opt-in tightened: enabling needs DOB 18+, intent AND
+  interested_in; dating discovery requires both sides configured.
+- Public copy: remaining empire/billionaire lines repositioned (footer, Life, Economy, Business,
+  Properties); `/welcome` legacy landing now redirects to `/`.
+- Static checks only (lint + app import, 263 routes, webpack compiled). No tests run by request.

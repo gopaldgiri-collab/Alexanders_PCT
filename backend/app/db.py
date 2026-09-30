@@ -286,6 +286,11 @@ async def ensure_indexes():
         [("experience_id", 1), ("invitee_user_id", 1)], unique=True)
     await db.experience_invitations.create_index([("invitee_user_id", 1), ("status", 1)])
     await db.verifications.create_index([("user_id", 1), ("kind", 1)], unique=True)
+    await db.moderation_actions.create_index([("created_at", -1)])
+    await db.moderation_actions.create_index([("report_id", 1), ("created_at", -1)])
+    await db.reports.create_index([("reason", 1), ("status", 1)])
+    await db.reports.create_index([("target_type", 1), ("status", 1)])
+    await db.conversations.create_index("experience_id", sparse=True)
 
     await db.sessions.create_index("jti", unique=True)
     await db.sessions.create_index("user_id")

@@ -11,7 +11,9 @@ import { ReportDialog } from "@/components/alexander/ReportDialog";
 import {
   Chip, CompletenessCard, ConnectButton, InterestButton, PersonPhoto, usePersonActions,
 } from "@/components/people/PeopleUI";
-import { ExperienceCard, InviteToExperienceDialog } from "@/components/people/ExperienceUI";
+import { CreateExperienceDialog, DateIdeas, ExperienceCard, InviteToExperienceDialog, ideaPrefill } from "@/components/people/ExperienceUI";
+import { JourneyRail } from "@/components/people/JourneyRail";
+import { resolveMedia } from "@/lib/api";
 import { lookingForEmoji } from "@/constants/people";
 
 const Block = ({ title, children, testId }) => (
@@ -27,6 +29,8 @@ export default function PersonProfile() {
   const [p, setP] = useState(null);
   const [error, setError] = useState("");
   const [inviting, setInviting] = useState(false);
+  const [photoIndex, setPhotoIndex] = useState(0);
+  const [prefill, setPrefill] = useState(null);
 
   const load = useCallback(async () => {
     setError("");
@@ -43,6 +47,7 @@ export default function PersonProfile() {
   if (!p) return <LoadingScreen message="Opening profile…" />;
 
   const people = p.people || {};
+  const gallery = [p.avatar_url, ...(p.photos || [])].filter((u, i, arr) => u && arr.findIndex((x) => resolveMedia(x) === resolveMedia(u)) === i);
   const isSelf = p.is_self;
   const hidden = p.private || p.limited;
   const c = p.compatibility;
@@ -58,9 +63,26 @@ export default function PersonProfile() {
     <div data-testid="person-profile-page" className="mx-auto max-w-6xl space-y-6">
       {isSelf && <CompletenessCard completeness={p.completeness} />}
       <section className="grid gap-6 lg:grid-cols-[minmax(0,420px)_1fr]">
-        <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] shadow-[0_40px_80px_-50px_rgba(26,21,9,0.6)]">
-          <PersonPhoto src={p.avatar_url} alt={p.alexander_id} rounded="rounded-[2rem]" />
-          {p.presence === "ONLINE" && <span className="absolute right-4 top-4 rounded-full bg-emerald-500 px-2.5 py-1 text-[11px] font-semibold text-[#ffffff]">Online</span>}
+        <div data-testid="person-gallery">
+          <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] shadow-[0_40px_80px_-50px_rgba(26,21,9,0.6)]">
+            <PersonPhoto src={gallery[photoIndex] || p.avatar_url} alt={p.alexander_id} rounded="rounded-[2rem]" />
+            {p.presence === "ONLINE" && <span className="absolute right-4 top-4 rounded-full bg-emerald-500 px-2.5 py-1 text-[11px] font-semibold text-[#ffffff]">Online</span>}
+            {gallery.length > 1 && (
+              <div className="absolute inset-x-0 top-3 flex justify-center gap-1.5 px-6">
+                {gallery.map((_, i) => <span key={i} className={`h-1 flex-1 rounded-full ${i === photoIndex ? "bg-[#ffffff]" : "bg-[#ffffff]/40"}`} />)}
+              </div>
+            )}
+          </div>
+          {gallery.length > 1 && (
+            <div className="mt-3 flex gap-2 overflow-x-auto">
+              {gallery.map((url, i) => (
+                <button key={url} type="button" onClick={() => setPhotoIndex(i)} aria-label={`Photo ${i + 1}`} data-testid={`person-gallery-thumb-${i}`}
+                  className={`h-16 w-14 shrink-0 overflow-hidden rounded-xl border-2 ${i === photoIndex ? "border-gold" : "border-transparent opacity-80"}`}>
+                  <img src={resolveMedia(url)} alt="" className="h-full w-full object-cover" loading="lazy" />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="flex flex-col gap-5">
@@ -184,6 +206,12 @@ export default function PersonProfile() {
         </div>
       )}
 
+      {!isSelf && !hidden && <JourneyRail journey={p.journey} relationship={p.relationship} alexanderId={p.alexander_id} />}
+
+      {!isSelf && !hidden && (
+        <DateIdeas alexanderId={p.alexander_id} onPick={(idea) => setPrefill(ideaPrefill(idea))} />
+      )}
+
       {p.experiences?.length > 0 && (
         <section data-testid="person-experiences">
           <h2 className="mb-4 text-xl font-semibold text-slate-100">My experiences</h2>
@@ -199,6 +227,7 @@ export default function PersonProfile() {
       )}
 
       {!isSelf && <InviteToExperienceDialog open={inviting} onOpenChange={setInviting} alexanderId={p.alexander_id} />}
+      {!isSelf && <CreateExperienceDialog open={!!prefill} onOpenChange={(v) => !v && setPrefill(null)} inviteAlexanderId={p.alexander_id} prefill={prefill} onCreated={load} />}
     </div>
   );
 }

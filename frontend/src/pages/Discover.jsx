@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Heart, SlidersHorizontal, X } from "lucide-react";
 import { api, apiMessage } from "@/lib/api";
@@ -15,6 +15,19 @@ const SECTIONS = [
   { key: "people_you_may_know", title: "People you may know", subtitle: "Through mutual connections." },
 ];
 
+const MODE_COPY = {
+  ALL: "Everyone you might click with — for dating, friendship, networking or activities.",
+  DATE: "People who opted in to dating, are 18+ and fit each other's preferences.",
+  CONNECT: "Friends, networking and activity partners — no dating required.",
+  DISCOVER: "Broader discovery: new people, your city and people with your interests.",
+};
+const CONNECT_INTENTS = [
+  { value: "FRIENDSHIP", label: "🤝 Friendship" },
+  { value: "NETWORKING", label: "💼 Networking" },
+  { value: "ACTIVITIES", label: "🎯 Activity partners" },
+  { value: "MEETING_PEOPLE", label: "🌎 Meeting people" },
+];
+
 const input = "w-full rounded-xl border border-[#1a1509]/10 bg-[#ffffff] px-3 py-2 text-sm text-slate-100 outline-none focus:border-gold/60";
 const EMPTY_FILTERS = { looking_for: [], age_min: "", age_max: "", location: "", distance: "ANYWHERE", interests: [],
   lifestyle: [], intent: "", languages: [], travel: "", career: "", education: "", q: "" };
@@ -22,6 +35,8 @@ const EMPTY_FILTERS = { looking_for: [], age_min: "", age_max: "", location: "",
 export default function Discover() {
   const [params, setParams] = useSearchParams();
   const mode = (params.get("mode") || "ALL").toUpperCase();
+  const forParam = params.get("for") || "";
+  const fromFor = useRef(false);
   const [options, setOptions] = useState(null);
   const [sections, setSections] = useState(null);
   const [results, setResults] = useState(null);
@@ -54,11 +69,18 @@ export default function Discover() {
   }, [mode]);
 
   useEffect(() => {
+    // Friendship / networking / activities are first-class — one tap, no dating needed.
+    if (forParam) { fromFor.current = true; setResults(null); setApplied({ ...EMPTY_FILTERS, looking_for: [forParam] }); }
+    else if (fromFor.current) { fromFor.current = false; setApplied(null); setResults(null); }
+  }, [forParam]);
+
+  useEffect(() => {
     if (applied) search(applied); else loadSections();
   }, [mode, applied, search, loadSections]);
 
   const activeCount = useMemo(() => applied ? Object.entries(applied).filter(([, v]) => (Array.isArray(v) ? v.length : v && v !== "ANYWHERE")).length : 0, [applied]);
   const setMode = (m) => setParams(m === "ALL" ? {} : { mode: m });
+  const setFor = (v) => setParams(v ? { mode: "CONNECT", for: v } : { mode: "CONNECT" });
   const set = (k) => (v) => setFilters((f) => ({ ...f, [k]: v?.target ? v.target.value : v }));
   const allInterests = options?.interest_groups?.flatMap((g) => g.items) || [];
   const datingGate = mode === "DATE" && (sections || results) && !(sections || results).viewer_dating_enabled;
@@ -78,6 +100,19 @@ export default function Discover() {
           </button>
         </div>
         <ModeTiles active={mode} onSelect={(m) => setMode(mode === m ? "ALL" : m)} compact />
+        <p data-testid="discover-mode-copy" className="text-sm text-slate-500">{MODE_COPY[mode] || MODE_COPY.ALL}</p>
+        {mode === "CONNECT" && (
+          <div className="flex flex-wrap gap-2" data-testid="connect-intents">
+            {CONNECT_INTENTS.map((o) => (
+              <button key={o.value} type="button" onClick={() => setFor(forParam === o.value ? "" : o.value)}
+                data-testid={`connect-intent-${o.value.toLowerCase()}`}
+                className={cn("rounded-full border px-4 py-2 text-[13px] font-medium transition",
+                  forParam === o.value ? "border-gold bg-gold/[0.14] text-gold-deep" : "border-[#1a1509]/10 bg-[#ffffff] text-slate-300 hover:border-gold/40")}>
+                {o.label}
+              </button>
+            ))}
+          </div>
+        )}
       </header>
 
       {showFilters && options && (
@@ -134,8 +169,8 @@ export default function Discover() {
 
       {applied ? (
         <section data-testid="discover-results">
-          <SectionTitle title={`${results?.total ?? "…"} people match`} subtitle="Sorted by transparent compatibility signals."
-            action={<button type="button" onClick={() => { setApplied(null); setResults(null); }} className="inline-flex items-center gap-1 text-sm text-slate-400"><X className="h-4 w-4" /> Clear filters</button>} />
+          <SectionTitle title={forParam ? `${results?.total ?? "…"} people open to ${CONNECT_INTENTS.find((o) => o.value === forParam)?.label.slice(2).toLowerCase()}` : `${results?.total ?? "…"} people match`} subtitle="Sorted by shared interests, intentions and location — reasons shown on every card."
+            action={<button type="button" onClick={() => { setApplied(null); setResults(null); if (forParam) setFor(""); }} className="inline-flex items-center gap-1 text-sm text-slate-400"><X className="h-4 w-4" /> Clear filters</button>} />
           {!results ? <InlineLoader /> : (
             <>
               <PeopleGrid people={results.items} mode={mode} testId="discover-results-grid"

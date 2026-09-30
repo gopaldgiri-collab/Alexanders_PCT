@@ -12,6 +12,7 @@ import { ASSET_CATEGORY_FILTERS } from "@/constants/navigation";
 import { api, apiMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { CitySocial } from "@/components/people/CitySocial";
 
 export default function CityPage() {
   const { cityId } = useParams();
@@ -77,10 +78,11 @@ export default function CityPage() {
   return (
     <div data-testid="city-page" className="space-y-10">
       <Breadcrumbs trail={[
-        { label: "Alexander", to: "/world" },
+        { label: "World", to: "/world" },
         { label: city.country?.name, to: `/world/country/${city.country?.code}` },
         { label: city.name },
       ]} />
+      <CitySocial cityId={cityId} />
 
       <section className="flex flex-wrap items-end justify-between gap-6">
         <div>

@@ -115,6 +115,8 @@ async def update_profile(user_id: str, payload, ip: str | None = None) -> dict:
                 raise invalid_request("Dating on Alexanders.life is for adults only.")
             if not (updates.get("intent") or current.get("intent")):
                 raise invalid_request("Tell people what you're here for first.")
+            if not (updates.get("interested_in") or current.get("interested_in")):
+                raise invalid_request("Choose who you'd like to meet before turning on dating.")
         updates["enabled"] = bool(payload.enabled)
 
     if updates:
@@ -135,7 +137,11 @@ async def visible_dating(target_user_id: str, viewer_user_id: str | None) -> dic
     if not viewer_user_id or not config.FEATURE_FLAGS.get("DATING_ENABLED"):
         return None
     target = await db.dating_profiles.find_one({"user_id": target_user_id})
-    if not target or not target.get("enabled"):
+    if not target or not target.get("enabled") or not target.get("intent"):
+        return None
+    base = await profile_service.raw_profile(target_user_id)
+    age = profile_service.age_from(base.get("birth_date"))
+    if age is None or age < config.MINIMUM_AGE:
         return None
     if viewer_user_id == target_user_id:
         return owner_view(target)

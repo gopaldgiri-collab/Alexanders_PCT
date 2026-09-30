@@ -606,6 +606,10 @@ FEATURE_FLAGS = {
     # Dedicated social-experience flag. Deliberately NOT the reserved EVENTS flag.
     "SOCIAL_EXPERIENCES_ENABLED": True,
     "VERIFICATION_ENABLED": False,  # data model only — no provider integrated yet
+    "PROFILE_GALLERY_ENABLED": True,
+    "EXPERIENCE_CHAT_ENABLED": True,
+    "FIRST_DATE_IDEAS_ENABLED": True,
+    "SAFETY_DASHBOARD_ENABLED": True,
     # Reserved for later phases — architecture only, no implementation.
     "BRANDS": False,
     "AI_WORLD": False,
@@ -738,3 +742,52 @@ PRESET_AVATARS = [
 ]
 
 PRESET_AVATAR_IDS = {p["id"] for p in PRESET_AVATARS}
+
+
+# ---------------------------------------------------------------------------
+# Refinement pass — gallery, first date ideas, safety
+# ---------------------------------------------------------------------------
+PROFILE_PHOTOS_MAX = 6
+
+# First date / experience ideas. `interests` are the shared signals that make an
+# idea relevant; ideas are suggestions only and never imply compatibility.
+DATE_IDEAS = [
+    {"key": "COFFEE", "title": "Coffee & Conversation", "category": "COFFEE",
+     "copy": "A simple, low-pressure coffee meetup.",
+     "interests": ["Coffee", "Books", "Startups", "Business", "Languages", "Design"],
+     "place_types": ["HOSPITALITY", "PUBLIC_PLACE"]},
+    {"key": "DINNER", "title": "Dinner", "category": "DINNER",
+     "copy": "Choose a restaurant or dining experience together.",
+     "interests": ["Food", "Cooking", "Wellness", "Nightlife"],
+     "place_types": ["HOSPITALITY", "ENTERTAINMENT"]},
+    {"key": "WALK", "title": "Walk & Explore", "category": "CITY_EXPLORE",
+     "copy": "Explore a city, a landmark or a neighbourhood.",
+     "interests": ["Travel", "Photography", "History", "Architecture", "Hiking", "Design"],
+     "place_types": ["LANDMARK", "PARK", "PUBLIC_PLACE"]},
+    {"key": "MOVIE", "title": "Movie Night", "category": "MOVIE",
+     "copy": "Watch a movie together — then talk about it.",
+     "interests": ["Movies", "Anime", "Theatre", "Books"], "place_types": ["ENTERTAINMENT"]},
+    {"key": "MUSIC", "title": "Music", "category": "MUSIC",
+     "copy": "Attend a music experience or trade playlists.",
+     "interests": ["Music", "Dance", "Nightlife"], "place_types": ["ENTERTAINMENT", "EXPERIENCE_LOCATION"]},
+    {"key": "TRAVEL", "title": "Travel", "category": "TRAVEL",
+     "copy": "Plan a short trip together in the Alexander world.",
+     "interests": ["Travel", "Surfing", "Hiking", "Languages", "Photography"],
+     "place_types": ["TRANSPORT", "LANDMARK"]},
+    {"key": "CREATIVE", "title": "Creative", "category": "CREATIVE",
+     "copy": "Art, cooking, photography — make something together.",
+     "interests": ["Art", "Cooking", "Photography", "Design", "Fashion"],
+     "place_types": ["EXPERIENCE_LOCATION", "SHOPPING"]},
+    {"key": "ACTIVITY", "title": "Activity", "category": "EVENT",
+     "copy": "Fitness, sport or another shared activity.",
+     "interests": ["Fitness", "Football", "Cricket", "Tennis", "Running", "Cycling",
+                   "Swimming", "Yoga", "Gaming", "Board games"],
+     "place_types": ["PARK", "EXPERIENCE_LOCATION"]},
+]
+
+SAFETY_REPORT_CATEGORIES = {
+    "HARASSMENT": "Harassment", "SPAM": "Spam", "SCAM": "Scam",
+    "IMPERSONATION": "Fake / impersonation", "INAPPROPRIATE_CONTENT": "Inappropriate content",
+    "UNWANTED_CONTACT": "Unwanted contact", "SUSPICIOUS_BEHAVIOR": "Suspicious behavior",
+    "UNDERAGE": "Possibly under 18", "OTHER": "Other",
+}

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
-  Compass, Heart, Home, LogOut, Menu, MessageCircle, Settings as SettingsIcon, Sparkles,
+  Compass, Heart, Home, LogOut, Menu, MessageCircle, Settings as SettingsIcon, ShieldCheck, Sparkles,
   UserRound, Users, X,
 } from "lucide-react";
 import { Logo } from "@/components/alexander/Logo";
@@ -106,6 +106,13 @@ export const AppShell = ({ children }) => {
                   </DropdownMenuItem>
                 ))}
                 <DropdownMenuSeparator className="bg-white/10" />
+                {session?.account?.role === "ADMIN" && (
+                  <DropdownMenuItem asChild data-testid="menu-admin-safety-link">
+                    <Link to="/admin/safety" className="flex items-center gap-2 text-slate-300">
+                      <ShieldCheck className="h-4 w-4" /> Safety dashboard
+                    </Link>
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem asChild data-testid="menu-settings-link">
                   <Link to="/settings" className="flex items-center gap-2 text-slate-300">
                     <SettingsIcon className="h-4 w-4" /> Settings

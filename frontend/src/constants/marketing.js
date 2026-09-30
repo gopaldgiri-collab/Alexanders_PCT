@@ -98,14 +98,14 @@ export const FIRST_MILLION_FLOW = [
 ];
 
 export const LIFE_SEQUENCE = [
-  { title: "Live", copy: "Choose where you live." },
+  { title: "Meet", copy: "Discover interesting people." },
+  { title: "Connect", copy: "Make friends and find someone special." },
+  { title: "Experience", copy: "Do things together." },
   { title: "Travel", copy: "Explore cities around the world." },
-  { title: "Work", copy: "Earn through work and skills." },
-  { title: "Create", copy: "Build products and ideas." },
-  { title: "Connect", copy: "Meet other Alexanders." },
-  { title: "Build", copy: "Start a company." },
-  { title: "Own", copy: "Acquire assets." },
-  { title: "Grow", copy: "Build your empire." },
+  { title: "Live", copy: "Choose where you live." },
+  { title: "Work", copy: "Collaborate and meet people through work." },
+  { title: "Create", copy: "Share things with your community." },
+  { title: "Build", copy: "Start something — together." },
 ];
 
 export const EMPIRE_TIMELINE = [
@@ -116,13 +116,13 @@ export const EMPIRE_TIMELINE = [
   { label: "First Product", copy: "Create something other citizens want." },
   { label: "First Major Asset", copy: "A tower, an island, a landmark." },
   { label: "Global Company", copy: "Hire Alexanders across cities." },
-  { label: "Digital Empire", copy: "A portfolio, a reputation, a name." },
+  { label: "A shared life", copy: "People, places and memories — built together." },
 ];
 
 export const LIFE_CARDS = [
   { title: "Your Home", copy: "Choose where you live." },
   { title: "Your City", copy: "Travel around the world." },
-  { title: "Your People", copy: "Meet other Alexanders." },
+  { title: "Your People", copy: "Friends, dates and connections." },
   { title: "Your Career", copy: "Work and develop skills." },
   { title: "Your Business", copy: "Build an organization." },
   { title: "Your Collection", copy: "Own things that tell your story." },

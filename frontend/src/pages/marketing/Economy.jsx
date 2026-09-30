@@ -101,7 +101,7 @@ export default function Economy() {
         </Reveal>
       </Section>
 
-      <ClosingCta headline="A million is a beginning." subline="An empire is a decision."
+      <ClosingCta headline="YOUR PEOPLE ARE OUT THERE." subline="Your digital life is bigger when you share it."
         supporting="Earn, buy, sell, trade and build — inside Alexanders.life." />
       <Section className="!py-0 pb-16"><DisclaimerNote>{ALEX_DISCLAIMER}</DisclaimerNote></Section>
     </PublicShell>

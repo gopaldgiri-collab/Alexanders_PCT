@@ -3,7 +3,6 @@ import { Toaster } from "sonner";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { AppShell } from "@/components/alexander/AppShell";
 import { LoadingScreen } from "@/components/alexander/States";
-import Landing from "@/pages/Landing";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import ForgotPassword from "@/pages/ForgotPassword";
@@ -54,6 +53,7 @@ import PersonProfile from "@/pages/PersonProfile";
 import MyProfile from "@/pages/MyProfile";
 import { Experiences, ExperienceDetail } from "@/pages/Experiences";
 import MarketingFeaturePage from "@/pages/marketing/FeaturePage";
+import AdminSafety from "@/pages/AdminSafety";
 import { SocialProvider } from "@/context/SocialContext";
 import { NAV_MODULES } from "@/constants/navigation";
 import "@/App.css";
@@ -111,7 +111,8 @@ function AppRoutes() {
       {/* Public marketing website (alexanders.life). Authenticated citizens are
           sent straight into the world by GuestOnly. */}
       <Route path="/" element={<GuestOnly><MarketingHome /></GuestOnly>} />
-      <Route path="/welcome" element={<GuestOnly><Landing /></GuestOnly>} />
+      {/* The legacy game landing is superseded by the social-first public home. */}
+      <Route path="/welcome" element={<Navigate to="/" replace />} />
       <Route path="/how-it-works" element={<MarketingHowItWorks />} />
       <Route path="/properties" element={<MarketingProperties />} />
       <Route path="/economy" element={<MarketingEconomy />} />
@@ -135,6 +136,7 @@ function AppRoutes() {
       <Route path="/friendship" element={<PublicOrApp marketing={<MarketingFeaturePage page="friendship" />}><Navigate to="/discover?mode=CONNECT" replace /></PublicOrApp>} />
       <Route path="/experiences" element={<PublicOrApp marketing={<MarketingFeaturePage page="experiences" />}><Experiences /></PublicOrApp>} />
       <Route path="/experiences/:experienceId" element={<RequireAuth><RequireOnboarded><ExperienceDetail /></RequireOnboarded></RequireAuth>} />
+      <Route path="/admin/safety" element={<RequireAuth><RequireOnboarded><AdminSafety /></RequireOnboarded></RequireAuth>} />
       <Route path="/connections" element={<RequireAuth><RequireOnboarded><Connections /></RequireOnboarded></RequireAuth>} />
       <Route path="/person/:alexanderId" element={<RequireAuth><RequireOnboarded><PersonProfile /></RequireOnboarded></RequireAuth>} />
       <Route path="/wallet" element={<RequireAuth><RequireOnboarded><Wallet /></RequireOnboarded></RequireAuth>} />

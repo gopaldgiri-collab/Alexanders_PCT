@@ -24,6 +24,8 @@ export const notificationRoute = (item) => {
     case "EXPERIENCE_INVITE":
     case "EXPERIENCE_JOINED":
     case "EXPERIENCE_ACCEPTED":
+    case "EXPERIENCE_MESSAGE":
+    case "EXPERIENCE_UPDATE":
       return item.target_id ? `/experiences/${item.target_id}` : "/experiences";
     case "CONNECTION_ACCEPTED":
     case "NEW_FOLLOWER":

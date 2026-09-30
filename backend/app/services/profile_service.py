@@ -347,3 +347,109 @@ async def views_this_week(user_id: str) -> int:
     since = (datetime.now(timezone.utc).date() - timedelta(days=7)).isoformat()
     return await db.profile_interactions.count_documents(
         {"kind": "VIEW", "target_user_id": user_id, "day": {"$gte": since}})
+
+
+# ---------------------------------------------------------------------------
+# Profile photo gallery
+#
+# Reuses the existing media pipeline (`/api/avatar/upload` -> `db.media`) and
+# the existing avatar as the PRIMARY photo, so every avatar URL keeps working.
+# Storage itself sits behind `storage_service`; when it is not configured the
+# gallery still reads/reorders/removes, and uploads report STORAGE_UNAVAILABLE.
+# ---------------------------------------------------------------------------
+
+def _photo_url(media_path: str) -> str:
+    return f"/api/media/{media_path}"
+
+
+async def _avatar_media_path(user_id: str) -> str | None:
+    avatar = await db.avatars.find_one({"user_id": user_id}, {"media_path": 1, "source": 1})
+    return (avatar or {}).get("media_path") if (avatar or {}).get("source") == "UPLOAD" else None
+
+
+def _photo_views(photos: list[dict], primary_path: str | None) -> list[dict]:
+    return [{"photo_id": p["photo_id"], "url": _photo_url(p["media_path"]),
+             "is_primary": p["media_path"] == primary_path, "created_at": p.get("created_at")}
+            for p in photos]
+
+
+async def gallery(user_id: str) -> dict:
+    from . import storage_service
+    profile = await raw_profile(user_id)
+    photos = profile.get("photos") or []
+    primary = await _avatar_media_path(user_id)
+    avatar = await db.avatars.find_one({"user_id": user_id}, {"image_url": 1})
+    return {"photos": _photo_views(photos, primary),
+            "primary_url": (avatar or {}).get("image_url"),
+            "max_photos": config.PROFILE_PHOTOS_MAX,
+            "storage_available": storage_service.is_configured()}
+
+
+async def add_photo(user_id: str, media_path: str) -> dict:
+    from ..models import new_id
+    owned = await db.media.find_one({"storage_path": media_path, "user_id": user_id,
+                                     "is_deleted": {"$ne": True}})
+    if not owned:
+        raise invalid_request("Unknown photo. Upload it first.")
+    await citizen_service.ensure_profile(user_id)
+    profile = await raw_profile(user_id)
+    photos = profile.get("photos") or []
+    if any(p["media_path"] == media_path for p in photos):
+        return await gallery(user_id)
+    if len(photos) >= config.PROFILE_PHOTOS_MAX:
+        raise invalid_request(f"You can add up to {config.PROFILE_PHOTOS_MAX} photos.")
+    photos.append({"photo_id": new_id(), "media_path": media_path, "created_at": utcnow_iso()})
+    await db.citizen_profiles.update_one({"user_id": user_id},
+                                         {"$set": {"photos": photos, "updated_at": utcnow_iso()}})
+    # The first photo becomes the primary photo when the person has no uploaded avatar.
+    if not await _avatar_media_path(user_id):
+        from . import avatar_service
+        await avatar_service.set_avatar(user_id, preset_id=None, media_path=media_path)
+    return await gallery(user_id)
+
+
+async def remove_photo(user_id: str, photo_id: str) -> dict:
+    profile = await raw_profile(user_id)
+    photos = profile.get("photos") or []
+    target = next((p for p in photos if p["photo_id"] == photo_id), None)
+    if not target:
+        raise invalid_request("That photo is not in your gallery.")
+    remaining = [p for p in photos if p["photo_id"] != photo_id]
+    await db.citizen_profiles.update_one({"user_id": user_id},
+                                         {"$set": {"photos": remaining, "updated_at": utcnow_iso()}})
+    if await _avatar_media_path(user_id) == target["media_path"] and remaining:
+        from . import avatar_service
+        await avatar_service.set_avatar(user_id, preset_id=None,
+                                        media_path=remaining[0]["media_path"])
+    return await gallery(user_id)
+
+
+async def reorder_photos(user_id: str, photo_ids: list[str]) -> dict:
+    profile = await raw_profile(user_id)
+    photos = profile.get("photos") or []
+    by_id = {p["photo_id"]: p for p in photos}
+    ordered = [by_id[i] for i in photo_ids if i in by_id]
+    ordered += [p for p in photos if p["photo_id"] not in photo_ids]
+    await db.citizen_profiles.update_one({"user_id": user_id},
+                                         {"$set": {"photos": ordered, "updated_at": utcnow_iso()}})
+    return await gallery(user_id)
+
+
+async def set_primary_photo(user_id: str, photo_id: str, ip: str | None = None) -> dict:
+    from . import avatar_service
+    profile = await raw_profile(user_id)
+    target = next((p for p in profile.get("photos") or [] if p["photo_id"] == photo_id), None)
+    if not target:
+        raise invalid_request("That photo is not in your gallery.")
+    await avatar_service.set_avatar(user_id, preset_id=None, media_path=target["media_path"], ip=ip)
+    return await gallery(user_id)
+
+
+async def visible_photos(target_user_id: str, viewer_user_id: str | None) -> list[str]:
+    """Gallery URLs for viewers who may see the full profile (PUBLIC visibility)."""
+    settings = await citizen_service.read_settings(target_user_id)
+    visibility = await citizen_service.viewer_visibility(target_user_id, viewer_user_id, settings)
+    if visibility != "PUBLIC" and viewer_user_id != target_user_id:
+        return []
+    profile = await raw_profile(target_user_id)
+    return [_photo_url(p["media_path"]) for p in profile.get("photos") or []]

@@ -17,8 +17,8 @@ export default function Properties() {
     }}>
       <Section className="pt-14">
         <SectionIntro eyebrow="Properties"
-          title="Own something worth talking about."
-          lead="From your first apartment to the world's most desirable digital landmarks, build a portfolio that tells your story." />
+          title="Places to live, host and share."
+          lead="Part of your digital life: a home to invite friends to, places to host experiences, and things you can own and enjoy together." />
         <Reveal className="mt-14">
           <Shot src={MARKETING_IMAGES.mansion} alt="A grand luxury residence" ratio="aspect-[16/9]" priority>
             <div className="absolute inset-x-0 bottom-0 p-6 sm:p-10">

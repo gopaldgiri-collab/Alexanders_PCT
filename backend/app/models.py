@@ -717,6 +717,9 @@ class CitizenProfile(BaseDocument):
     occupation: Optional[str] = None
     education: Optional[str] = None
     travel_interests: list[str] = Field(default_factory=list)
+    # Profile gallery: [{photo_id, media_path, created_at}] — order is display order.
+    # The primary photo is the avatar (existing avatar URL functionality unchanged).
+    photos: list[dict] = Field(default_factory=list)
 
 
 class RelationshipKind(str, Enum):
@@ -808,6 +811,8 @@ class NotificationType(str, Enum):
     EXPERIENCE_INVITE = "EXPERIENCE_INVITE"
     EXPERIENCE_JOINED = "EXPERIENCE_JOINED"
     EXPERIENCE_ACCEPTED = "EXPERIENCE_ACCEPTED"
+    EXPERIENCE_MESSAGE = "EXPERIENCE_MESSAGE"
+    EXPERIENCE_UPDATE = "EXPERIENCE_UPDATE"
 
 
 class Notification(BaseDocument):
@@ -1758,3 +1763,28 @@ class ConversationMuteRequest(BaseModel):
 class ExperienceModerationRequest(BaseModel):
     action: str = Field(pattern="^(REMOVE|RESTORE)$")
     note: Optional[str] = Field(default=None, max_length=300)
+
+
+# ---------- Refinement pass: gallery, group chat, safety dashboard ----------
+
+class PhotoAddRequest(BaseModel):
+    media_path: str = Field(min_length=3, max_length=300)
+
+
+class PhotoOrderRequest(BaseModel):
+    photo_ids: list[str] = Field(default_factory=list, max_length=12)
+
+
+class GroupMessageRequest(BaseModel):
+    content: str = Field(min_length=1, max_length=2000)
+    client_reference: Optional[str] = Field(default=None, max_length=64)
+
+
+class ReportNoteRequest(BaseModel):
+    note: str = Field(min_length=1, max_length=1000)
+
+
+class ModerationActionRequest(BaseModel):
+    action: str = Field(pattern="^(WARN|SUSPEND_USER|RESTORE_USER|HIDE_DATING_PROFILE|REMOVE_EXPERIENCE|NO_ACTION)$")
+    note: Optional[str] = Field(default=None, max_length=500)
+    resolve: bool = False

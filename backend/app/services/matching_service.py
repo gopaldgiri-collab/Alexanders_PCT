@@ -107,6 +107,11 @@ def dating_compatible(viewer: PersonContext, target: PersonContext,
         return False
     if b.get("visibility") == "CONNECTIONS" and not connected:
         return False
+    # Dating preferences must be configured on both sides (explicit opt-in).
+    if not a.get("intent") or not b.get("intent"):
+        return False
+    if not a.get("interested_in") or not b.get("interested_in"):
+        return False
     if viewer.age is None or target.age is None:
         return False
     if viewer.age < config.MINIMUM_AGE or target.age < config.MINIMUM_AGE:

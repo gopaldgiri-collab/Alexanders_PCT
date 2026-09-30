@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Eye, Heart, Upload } from "lucide-react";
+import { Eye, Heart } from "lucide-react";
 import { toast } from "sonner";
 import { api, apiMessage } from "@/lib/api";
-import { useAuth } from "@/context/AuthContext";
 import { ErrorState, LoadingScreen } from "@/components/alexander/States";
 import { ChipPicker, CompletenessCard, PersonPhoto } from "@/components/people/PeopleUI";
+import { PhotoGalleryManager } from "@/components/people/PhotoGallery";
 import { LOOKING_FOR } from "@/constants/people";
 import { cn } from "@/lib/utils";
 
@@ -27,14 +27,12 @@ const INTERESTED_LABELS = { WOMEN: "Women", MEN: "Men", EVERYONE: "Everyone" };
 const DATING_VIS = { DATING_MEMBERS: "Members who use dating", CONNECTIONS: "My connections only", HIDDEN: "Hidden (pause dating)" };
 
 export default function MyProfile() {
-  const { refresh } = useAuth();
   const [params] = useSearchParams();
   const [me, setMe] = useState(null);
   const [dating, setDating] = useState(null);
   const [options, setOptions] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
-  const fileRef = useRef(null);
 
   const load = useCallback(async () => {
     try {
@@ -83,20 +81,6 @@ export default function MyProfile() {
     } catch (err) { toast.error(apiMessage(err)); } finally { setBusy(""); }
   };
 
-  const upload = async (file) => {
-    if (!file) return;
-    setBusy("photo");
-    try {
-      const form = new FormData();
-      form.append("file", file);
-      const { data } = await api.post("/avatar/upload", form);
-      await api.put("/avatar", { media_path: data.media_path });
-      await refresh();
-      await load();
-      toast.success("Photo updated.");
-    } catch (err) { toast.error(apiMessage(err, "That image could not be uploaded.")); } finally { setBusy(""); }
-  };
-
   const allInterests = options.interest_groups.flatMap((g) => g.items);
   const starters = [...(dating.conversation_starters || []), "", "", ""].slice(0, 3);
 
@@ -117,12 +101,8 @@ export default function MyProfile() {
 
       <CompletenessCard completeness={me.completeness} />
 
-      <Card id="photo" title="Photo" hint="A clear, recent photo of you builds trust.">
-        <button type="button" onClick={() => fileRef.current?.click()} disabled={busy === "photo"} data-testid="profile-photo-upload"
-          className="inline-flex items-center gap-2 rounded-full border border-dashed border-gold/50 px-5 py-3 text-sm font-semibold text-gold-deep hover:bg-gold/[0.05]">
-          <Upload className="h-4 w-4" /> {busy === "photo" ? "Uploading…" : "Upload a new photo"}
-        </button>
-        <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => upload(e.target.files?.[0])} />
+      <Card id="photo" title="Photos" hint="Your primary photo plus up to five more. Clear, recent photos build trust.">
+        <PhotoGalleryManager onChanged={load} />
         <p className="text-[12px] text-slate-500">Prefer an avatar or want to edit your identity details? <Link to="/profile/identity" className="font-semibold text-gold-deep">Identity & avatar settings</Link></p>
       </Card>
 

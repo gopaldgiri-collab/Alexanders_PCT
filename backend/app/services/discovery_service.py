@@ -8,7 +8,7 @@ import re
 
 from .. import config
 from ..db import db
-from ..models import ProfileVisibility
+from ..models import ProfileVisibility, utcnow_iso
 from . import (
     citizen_service, dating_service, matching_service, profile_service, social_service,
 )
@@ -316,3 +316,51 @@ async def world_social(viewer_user_id: str | None = None, limit: int = 12) -> di
         my_city = (world or {}).get("current_city_id")
     return {"cities": items[:limit], "current_city_id": my_city,
             "total_people": sum(presence.values())}
+
+
+# ---------------------------------------------------------------------------
+# A city as a place where people live and meet
+# ---------------------------------------------------------------------------
+
+async def city_social(viewer_user_id: str, identifier: str) -> dict:
+    from ..errors import ApiError
+    from . import experience_service
+    city = await db.cities.find_one({"$or": [{"_id": identifier}, {"code": identifier.upper()},
+                                             {"city_code": identifier.upper()}]})
+    if not city:
+        raise ApiError(404, "LOCATION_NOT_FOUND", "This city is not available.")
+    city_id, city_name = city["_id"], (city.get("name") or "").lower()
+    viewer = await matching_service.load_context(viewer_user_id)
+    ids = await _pool(viewer_user_id)
+    contexts = await _contexts(ids)
+    here = [u for u in ids if contexts[u].world_city_id == city_id or (
+        contexts[u].location_visible and contexts[u].home_city == city_name)]
+    ranked = sorted(here, key=lambda u: -matching_service.compare(viewer, contexts[u])["score"])
+    people = []
+    for uid in ranked[:8]:
+        card = await person_card(uid, viewer, contexts[uid])
+        if card:
+            people.append(card)
+    interest_counts: dict = {}
+    for uid in here:
+        for i in contexts[uid].interests:
+            interest_counts[i] = interest_counts.get(i, 0) + 1
+    activities = sorted(interest_counts.items(), key=lambda x: -x[1])[:8]
+    now = utcnow_iso()
+    experiences = await experience_service._visible(
+        {"city_id": city_id, "status": {"$in": ["OPEN", "FULL"]},
+         "$or": [{"starts_at": None}, {"starts_at": {"$gte": now}}]}, viewer_user_id, limit=8)
+    places = await db.places.find({"city_id": city_id}, {"name": 1, "place_type": 1}) \
+        .to_list(12)
+    return {
+        "city": {"city_id": city_id, "name": city.get("name"), "city_code": city.get("city_code")},
+        "people_active": await db.citizen_world.count_documents({"current_city_id": city_id}),
+        "people": people,
+        "people_total": len(here),
+        "experiences": experiences,
+        "places": [{"place_id": p["_id"], "name": p.get("name"), "type": p.get("place_type")}
+                   for p in places],
+        "businesses": await db.businesses.count_documents(
+            {"headquarters.city_id": city_id, "status": "ACTIVE"}),
+        "popular_activities": [{"interest": k.title(), "people": v} for k, v in activities],
+    }

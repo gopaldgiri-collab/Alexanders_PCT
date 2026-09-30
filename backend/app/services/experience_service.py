@@ -310,6 +310,8 @@ async def cancel(user_id: str, experience_id: str, ip: str | None = None) -> dic
         {"$set": {"status": "CANCELLED", "updated_at": utcnow_iso()}})
     await audit_service.record("EXPERIENCE_CANCELLED", actor_user_id=user_id,
                                metadata={"experience_id": experience_id}, ip=ip)
+    await notify_participants(experience_id, user_id,
+                              f"“{doc.get('title')}” was cancelled by the host.", "CANCELLED")
     return await detail(user_id, experience_id)
 
 
@@ -515,3 +517,233 @@ async def admin_moderate(experience_id: str, action: str, note: str | None,
                                target_user_id=doc["host_user_id"],
                                metadata={"experience_id": experience_id, "action": action}, ip=ip)
     return {"experience_id": experience_id, "status": status}
+
+
+# ---------------------------------------------------------------------------
+# Experience group chat — reuses the existing messaging storage.
+#
+# A group conversation is a normal `conversations` document with
+# kind=EXPERIENCE and pair="EXPERIENCE:<id>" (keeps the unique pair index), and
+# an empty `participant_user_ids` so direct-message listings never include it.
+# Membership is the experience's JOINED participants; messages live in the same
+# `messages` collection and render through `messaging_service.message_view`.
+# Blocks are honoured both ways: you never see a blocked person's messages and
+# they are never notified about yours.
+# ---------------------------------------------------------------------------
+
+async def require_member(user_id: str, experience_id: str) -> dict:
+    doc = await _load(experience_id)
+    if doc.get("status") == ExperienceStatus.REMOVED.value:
+        raise experience_not_found()
+    if user_id not in await _participant_ids(experience_id):
+        raise ApiError(403, "NOT_A_PARTICIPANT", "Join this experience to see its group chat.")
+    return doc
+
+
+async def _group_conversation(experience_id: str) -> dict:
+    from ..models import new_id
+    now = utcnow_iso()
+    await db.conversations.update_one(
+        {"pair": f"EXPERIENCE:{experience_id}"},
+        {"$setOnInsert": {"_id": new_id(), "kind": "EXPERIENCE", "experience_id": experience_id,
+                          "participant_user_ids": [], "status": "ACTIVE", "message_count": 0,
+                          "created_at": now, "updated_at": now}},
+        upsert=True,
+    )
+    return await db.conversations.find_one({"pair": f"EXPERIENCE:{experience_id}"})
+
+
+async def group_chat(user_id: str, experience_id: str, limit: int = 100) -> dict:
+    from . import messaging_service
+    doc = await require_member(user_id, experience_id)
+    conversation = await _group_conversation(experience_id)
+    blocked = await social_service.blocked_user_ids(user_id)
+    docs = await db.messages.find({"conversation_id": conversation["_id"]}) \
+        .sort("created_at", -1).to_list(limit)
+    senders: dict = {}
+    items = []
+    for m in reversed(docs):
+        if m["sender_user_id"] in blocked:
+            continue
+        if m["sender_user_id"] not in senders:
+            senders[m["sender_user_id"]] = await _person_mini(m["sender_user_id"], user_id) or {
+                "alexander_id": await social_service.alexander_id_of(m["sender_user_id"])}
+        items.append({**messaging_service.message_view(m, user_id),
+                      "sender": senders[m["sender_user_id"]]})
+    now = utcnow_iso()
+    await db.conversation_read_states.update_one(
+        {"conversation_id": conversation["_id"], "user_id": user_id},
+        {"$set": {"last_read_at": now, "updated_at": now},
+         "$setOnInsert": {"_id": f"READ:{conversation['_id']}:{user_id}", "created_at": now}},
+        upsert=True)
+    participants = []
+    for uid in await _participant_ids(experience_id):
+        if uid in blocked:
+            continue
+        mini = await _person_mini(uid, user_id)
+        if mini:
+            participants.append({**mini, "is_host": uid == doc["host_user_id"]})
+    return {
+        "conversation_id": conversation["_id"],
+        "experience": await view(doc, user_id),
+        "participants": participants,
+        "messages": items,
+        "muted": await messaging_service.is_muted(user_id, conversation["_id"]),
+        "can_send": doc["status"] in LIVE,
+    }
+
+
+async def send_group_message(user_id: str, experience_id: str, content: str,
+                             client_reference: str | None = None) -> dict:
+    from ..models import Message
+    from . import messaging_service
+    doc = await require_member(user_id, experience_id)
+    if doc["status"] not in LIVE:
+        raise invalid_request("This experience's chat is closed.")
+    social_service.limit("message", user_id)
+    text = (content or "").replace("\r\n", "\n").strip()[:config.MESSAGE_MAX_LENGTH]
+    if not text:
+        raise invalid_request("Write a message first.")
+    conversation = await _group_conversation(experience_id)
+    message = Message(conversation_id=conversation["_id"], sender_user_id=user_id,
+                      content=text, client_reference=client_reference)
+    try:
+        await db.messages.insert_one(message.to_mongo())
+    except DuplicateKeyError:
+        pass
+    now = utcnow_iso()
+    await db.conversations.update_one({"_id": conversation["_id"]}, {
+        "$set": {"last_message_at": now, "last_message_preview": text[:120],
+                 "last_message_sender_id": user_id, "updated_at": now},
+        "$inc": {"message_count": 1}})
+    me = await social_service.alexander_id_of(user_id)
+    for recipient in await _participant_ids(experience_id):
+        if recipient == user_id or await social_service.is_blocked(user_id, recipient):
+            continue
+        if await messaging_service.is_muted(recipient, conversation["_id"]):
+            continue
+        await notification_service.create(
+            recipient_user_id=recipient,
+            notification_type=NotificationType.EXPERIENCE_MESSAGE.value,
+            actor_user_id=user_id, target_type="EXPERIENCE", target_id=experience_id,
+            message=f"{me} in “{doc.get('title')}”: new message",
+            event_key=f"EXPERIENCE_MESSAGE:{experience_id}:{recipient}", refresh=True,
+            metadata={"experience_id": experience_id, "alexander_id": me},
+        )
+    stored = await db.messages.find_one({"_id": message.id}) or message.to_mongo()
+    return {**messaging_service.message_view(stored, user_id),
+            "sender": await _person_mini(user_id, user_id)}
+
+
+async def delete_group_message(user_id: str, experience_id: str, message_id: str) -> dict:
+    await require_member(user_id, experience_id)
+    conversation = await _group_conversation(experience_id)
+    result = await db.messages.update_one(
+        {"_id": message_id, "conversation_id": conversation["_id"], "sender_user_id": user_id},
+        {"$set": {"status": "DELETED", "updated_at": utcnow_iso()}})
+    if not result.matched_count:
+        raise invalid_request("You can only delete your own messages.")
+    return {"message_id": message_id, "deleted": True}
+
+
+async def set_group_muted(user_id: str, experience_id: str, muted: bool) -> dict:
+    await require_member(user_id, experience_id)
+    conversation = await _group_conversation(experience_id)
+    now = utcnow_iso()
+    await db.conversation_read_states.update_one(
+        {"conversation_id": conversation["_id"], "user_id": user_id},
+        {"$set": {"muted": bool(muted), "updated_at": now},
+         "$setOnInsert": {"_id": f"READ:{conversation['_id']}:{user_id}", "created_at": now}},
+        upsert=True)
+    return {"experience_id": experience_id, "muted": bool(muted)}
+
+
+async def notify_participants(experience_id: str, actor_user_id: str, message: str,
+                              event: str) -> None:
+    for recipient in await _participant_ids(experience_id):
+        if recipient == actor_user_id:
+            continue
+        await notification_service.create(
+            recipient_user_id=recipient,
+            notification_type=NotificationType.EXPERIENCE_UPDATE.value,
+            actor_user_id=actor_user_id, target_type="EXPERIENCE", target_id=experience_id,
+            message=message, event_key=f"EXPERIENCE_UPDATE:{experience_id}:{event}:{recipient}",
+            metadata={"experience_id": experience_id},
+        )
+
+
+# ---------------------------------------------------------------------------
+# First Date / Experience Ideas
+#
+# Suggestions only. Ranked purely by what two people visibly share (common
+# interests, shared activities, same city) — never a compatibility claim.
+# ---------------------------------------------------------------------------
+
+async def date_ideas(viewer_user_id: str, target_user_id: str) -> dict:
+    from . import matching_service
+    viewer = await matching_service.load_context(viewer_user_id, with_connections=False)
+    fields = await profile_service.visible_people_fields(target_user_id, viewer_user_id)
+    target_interests = {i.lower() for i in fields.get("interests") or []}
+    dating = await dating_service.visible_dating(target_user_id, viewer_user_id) or {}
+    target_activities = " ".join(dating.get("activities") or []).lower()
+    my_activities = " ".join(viewer.activities).lower()
+    common = viewer.interests & target_interests
+
+    # Where: the city you're both in right now, otherwise the viewer's own city.
+    target_world = await db.citizen_world.find_one({"user_id": target_user_id},
+                                                   {"current_city_id": 1, "location_visibility": 1})
+    target_settings = await citizen_service.read_settings(target_user_id)
+    target_city = (target_world or {}).get("current_city_id") \
+        if target_settings.show_current_city and \
+        (target_world or {}).get("location_visibility") == "PUBLIC" else None
+    my_world = await db.citizen_world.find_one({"user_id": viewer_user_id}, {"current_city_id": 1})
+    my_city = (my_world or {}).get("current_city_id")
+    city_id = target_city if target_city and target_city == my_city else my_city
+    city = await db.cities.find_one({"_id": city_id}, {"name": 1, "city_code": 1}) \
+        if city_id else None
+    places = await db.places.find({"city_id": city_id}, {"name": 1, "place_type": 1}) \
+        .to_list(100) if city_id else []
+
+    ideas = []
+    for idea in config.DATE_IDEAS:
+        matched = [i for i in idea["interests"] if i.lower() in common]
+        keyword = idea["title"].split()[0].lower()
+        shared_activity = keyword in target_activities and keyword in my_activities
+        reasons = []
+        if matched:
+            reasons.append(f"You both like {', '.join(matched[:3])}")
+        if shared_activity:
+            reasons.append(f"You both listed {keyword} as something you'd love to do")
+        if city and target_city == my_city:
+            reasons.append(f"You're both in {city['name']} right now")
+        place = next((p for p in places if p.get("place_type") in idea["place_types"]), None)
+        ideas.append({
+            "key": idea["key"], "title": idea["title"], "copy": idea["copy"],
+            "category": idea["category"],
+            "category_label": config.EXPERIENCE_CATEGORIES[idea["category"]]["label"],
+            "reasons": reasons, "suggested": bool(matched or shared_activity),
+            "score": len(matched) * 2 + (2 if shared_activity else 0),
+            "city_id": city_id, "city_name": (city or {}).get("name"),
+            "place_id": (place or {}).get("_id"), "place_name": (place or {}).get("name"),
+            "prefill_title": f"{idea['title']}" + (f" in {city['name']}" if city else ""),
+        })
+    ideas.sort(key=lambda x: -x["score"])
+    return {
+        "ideas": ideas,
+        "common_interests": sorted(i.title() for i in common)[:6],
+        "city": {"city_id": city_id, "name": (city or {}).get("name"),
+                 "shared": bool(city and target_city == my_city)},
+        "can_invite": await can_invite(viewer_user_id, target_user_id),
+        "note": "Ideas are based only on what you both share on your profiles — "
+                "not a prediction of compatibility.",
+    }
+
+
+async def shared_count(user_a: str, user_b: str) -> int:
+    """How many experiences two people have both joined (journey signal)."""
+    mine = {d["experience_id"] for d in await db.experience_participants.find(
+        {"user_id": user_a, "status": "JOINED"}, {"experience_id": 1}).to_list(500)}
+    if not mine:
+        return 0
+    return await db.experience_participants.count_documents(
+        {"user_id": user_b, "status": "JOINED", "experience_id": {"$in": list(mine)}})
