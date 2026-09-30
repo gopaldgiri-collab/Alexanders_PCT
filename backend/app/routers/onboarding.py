@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Request
 
 from ..deps import client_ip, get_active_user
-from ..models import AvatarUpdateRequest, ProfileUpdateRequest, User
+from ..models import AvatarUpdateRequest, PeopleProfileUpdateRequest, ProfileUpdateRequest, User
 from ..services import onboarding_service
 
 router = APIRouter(prefix="/onboarding", tags=["onboarding"])
@@ -75,3 +75,10 @@ async def avatar(payload: AvatarUpdateRequest, request: Request,
 @router.post("/complete")
 async def complete(request: Request, user: User = Depends(get_active_user)):
     return _serialize(await onboarding_service.complete(user.id, ip=client_ip(request)))
+
+
+@router.post("/people")
+async def people(payload: PeopleProfileUpdateRequest, request: Request,
+                 user: User = Depends(get_active_user)):
+    """Steps 2–5 of the people-first onboarding (about, intent, interests, intro)."""
+    return await onboarding_service.save_people(user.id, payload, ip=client_ip(request))

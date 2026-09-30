@@ -48,6 +48,12 @@ import MarketingFaq from "@/pages/marketing/Faq";
 import MarketingContact from "@/pages/marketing/Contact";
 import MarketingLegal from "@/pages/marketing/LegalPage";
 import AuthCallback from "@/pages/AuthCallback";
+import Discover from "@/pages/Discover";
+import Connections from "@/pages/Connections";
+import PersonProfile from "@/pages/PersonProfile";
+import MyProfile from "@/pages/MyProfile";
+import { Experiences, ExperienceDetail } from "@/pages/Experiences";
+import MarketingFeaturePage from "@/pages/marketing/FeaturePage";
 import { SocialProvider } from "@/context/SocialContext";
 import { NAV_MODULES } from "@/constants/navigation";
 import "@/App.css";
@@ -77,7 +83,8 @@ function GuestOnly({ children }) {
 
 function OnboardingRoute() {
   const { session } = useAuth();
-  if (session?.account?.onboarding_status === "COMPLETED") return <Navigate to="/dashboard" replace />;
+  // Finishing onboarding lands people straight in Discover: "Discover your first people".
+  if (session?.account?.onboarding_status === "COMPLETED") return <Navigate to="/discover" replace />;
   return <Onboarding />;
 }
 
@@ -121,7 +128,15 @@ function AppRoutes() {
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/onboarding" element={<RequireAuth><OnboardingRoute /></RequireAuth>} />
       <Route path="/dashboard" element={<RequireAuth><RequireOnboarded><Dashboard /></RequireOnboarded></RequireAuth>} />
-      <Route path="/profile" element={<RequireAuth><RequireOnboarded><Profile /></RequireOnboarded></RequireAuth>} />
+      <Route path="/profile" element={<RequireAuth><RequireOnboarded><MyProfile /></RequireOnboarded></RequireAuth>} />
+      <Route path="/profile/identity" element={<RequireAuth><RequireOnboarded><Profile /></RequireOnboarded></RequireAuth>} />
+      <Route path="/discover" element={<PublicOrApp marketing={<MarketingFeaturePage page="discover" />}><Discover /></PublicOrApp>} />
+      <Route path="/dating" element={<PublicOrApp marketing={<MarketingFeaturePage page="dating" />}><Navigate to="/discover?mode=DATE" replace /></PublicOrApp>} />
+      <Route path="/friendship" element={<PublicOrApp marketing={<MarketingFeaturePage page="friendship" />}><Navigate to="/discover?mode=CONNECT" replace /></PublicOrApp>} />
+      <Route path="/experiences" element={<PublicOrApp marketing={<MarketingFeaturePage page="experiences" />}><Experiences /></PublicOrApp>} />
+      <Route path="/experiences/:experienceId" element={<RequireAuth><RequireOnboarded><ExperienceDetail /></RequireOnboarded></RequireAuth>} />
+      <Route path="/connections" element={<RequireAuth><RequireOnboarded><Connections /></RequireOnboarded></RequireAuth>} />
+      <Route path="/person/:alexanderId" element={<RequireAuth><RequireOnboarded><PersonProfile /></RequireOnboarded></RequireAuth>} />
       <Route path="/wallet" element={<RequireAuth><RequireOnboarded><Wallet /></RequireOnboarded></RequireAuth>} />
       <Route path="/market" element={<RequireAuth><RequireOnboarded><Marketplace /></RequireOnboarded></RequireAuth>} />
       <Route path="/market/asset/:assetId" element={<RequireAuth><RequireOnboarded><AssetDetail /></RequireOnboarded></RequireAuth>} />
@@ -134,7 +149,8 @@ function AppRoutes() {
       <Route path="/world/building/:nodeId" element={<RequireAuth><RequireOnboarded><WorldNode level="building" /></RequireOnboarded></RequireAuth>} />
       <Route path="/my-home" element={<RequireAuth><RequireOnboarded><MyHome /></RequireOnboarded></RequireAuth>} />
       <Route path="/citizens" element={<PublicOrApp marketing={<MarketingCitizens />}><Citizens /></PublicOrApp>} />
-      <Route path="/citizen/:alexanderId" element={<RequireAuth><RequireOnboarded><CitizenProfilePage /></RequireOnboarded></RequireAuth>} />
+      <Route path="/citizen/:alexanderId" element={<RequireAuth><RequireOnboarded><PersonProfile /></RequireOnboarded></RequireAuth>} />
+      <Route path="/citizen/:alexanderId/life" element={<RequireAuth><RequireOnboarded><CitizenProfilePage /></RequireOnboarded></RequireAuth>} />
       <Route path="/messages" element={<RequireAuth><RequireOnboarded><Messages /></RequireOnboarded></RequireAuth>} />
       <Route path="/notifications" element={<RequireAuth><RequireOnboarded><NotificationsPage /></RequireOnboarded></RequireAuth>} />
       <Route path="/work" element={<RequireAuth><RequireOnboarded><Work /></RequireOnboarded></RequireAuth>} />
@@ -163,8 +179,8 @@ export default function App() {
       <AuthProvider>
         <SocialProvider>
           <AppRoutes />
-          <Toaster theme="dark" position="top-right"
-            toastOptions={{ style: { background: "rgba(15,15,20,0.96)", border: "1px solid rgba(212,175,55,0.25)", color: "#f8fafc" } }} />
+          <Toaster theme="light" position="top-center"
+            toastOptions={{ style: { background: "#ffffff", border: "1px solid rgba(200,162,74,0.35)", color: "#1a1509", borderRadius: "16px" } }} />
         </SocialProvider>
       </AuthProvider>
     </BrowserRouter>

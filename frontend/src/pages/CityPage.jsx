@@ -174,10 +174,10 @@ export default function CityPage() {
 
       <section>
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-          <p className="eyebrow">Citizens here</p>
+          <p className="eyebrow">People here</p>
           <Link to={`/citizens?tab=directory`} data-testid="city-citizens-directory-link"
             className="mono text-[10px] uppercase tracking-[0.16em] text-slate-500 hover:text-gold-light">
-            Citizen directory
+            Discover people
           </Link>
         </div>
         {citizens.length ? (
@@ -188,7 +188,7 @@ export default function CityPage() {
             ))}
           </div>
         ) : (
-          <EmptyState title={`No citizens are publicly visible in ${city.name} right now.`}
+          <EmptyState title={`No one is publicly visible in ${city.name} right now.`}
             message="Citizens choose whether their location appears to others."
             testId="city-citizens-empty" />
         )}

@@ -596,10 +596,122 @@ FEATURE_FLAGS = {
     "BUSINESS_ACHIEVEMENTS_ENABLED": True,
     "BUSINESS_OWNERSHIP_TRANSFER_ENABLED": True,
     "BUSINESS_DIRECTORY_ENABLED": True,
+    # ----- Social discovery pivot (Meet. Connect. Date. Live.) -----
+    "PEOPLE_PROFILES_ENABLED": True,
+    "DISCOVERY_ENABLED": True,
+    "MATCHING_ENABLED": True,
+    "DATING_ENABLED": True,
+    "PROFILE_VIEWS_ENABLED": True,
+    "CHAT_REACTIONS_ENABLED": True,
+    # Dedicated social-experience flag. Deliberately NOT the reserved EVENTS flag.
+    "SOCIAL_EXPERIENCES_ENABLED": True,
+    "VERIFICATION_ENABLED": False,  # data model only — no provider integrated yet
     # Reserved for later phases — architecture only, no implementation.
     "BRANDS": False,
     "AI_WORLD": False,
     "EVENTS": False,
+}
+
+# ---------------------------------------------------------------------------
+# Social discovery, dating and experiences
+# ---------------------------------------------------------------------------
+MINIMUM_AGE = 18
+MAXIMUM_AGE = 100
+PEOPLE_INTRO_MAX_LENGTH = 400
+PEOPLE_TEXT_MAX_LENGTH = 280
+PEOPLE_SHORT_TEXT_MAX_LENGTH = 80
+PEOPLE_LIST_MAX = 12
+PEOPLE_INTERESTS_MAX = 15
+
+LOOKING_FOR_OPTIONS = {
+    "DATING": "Dating",
+    "FRIENDSHIP": "Friendship",
+    "MEETING_PEOPLE": "Meeting people",
+    "NETWORKING": "Networking",
+    "ACTIVITIES": "Activity partners",
+}
+
+INTEREST_CATALOG = {
+    "Lifestyle": ["Travel", "Food", "Coffee", "Fitness", "Yoga", "Fashion", "Wellness", "Nightlife"],
+    "Culture": ["Music", "Movies", "Books", "Art", "Photography", "Theatre", "History", "Design"],
+    "Active": ["Football", "Cricket", "Tennis", "Running", "Hiking", "Cycling", "Swimming", "Surfing"],
+    "Mind": ["Technology", "Startups", "Business", "Science", "Philosophy", "Languages", "Investing"],
+    "Play": ["Gaming", "Board games", "Anime", "Dance", "Cooking", "Cars", "Pets", "Volunteering"],
+}
+ALL_INTERESTS = [i for group in INTEREST_CATALOG.values() for i in group]
+
+LIFESTYLE_OPTIONS = [
+    "Early bird", "Night owl", "Homebody", "Always out", "Active lifestyle", "Foodie",
+    "Non-smoker", "Social drinker", "Doesn't drink", "Vegetarian", "Vegan", "Pet lover",
+    "Frequent traveller", "Career-focused", "Family-oriented", "Spiritual",
+]
+LANGUAGE_OPTIONS = [
+    "English", "Hindi", "Marathi", "Spanish", "French", "German", "Arabic", "Mandarin",
+    "Japanese", "Portuguese", "Italian", "Russian", "Tamil", "Bengali", "Urdu", "Korean",
+]
+
+DATING_INTENT_OPTIONS = {
+    "SERIOUS_RELATIONSHIP": "Serious relationship",
+    "DATING": "Dating",
+    "MEETING_SOMEONE": "Meeting someone",
+    "FRIENDSHIP_FIRST": "Friendship first",
+    "CASUAL_SOCIAL": "Casual social connection",
+}
+DATING_GENDER_OPTIONS = ["WOMAN", "MAN", "NON_BINARY", "PREFER_NOT_TO_SAY"]
+DATING_INTERESTED_IN_OPTIONS = ["WOMEN", "MEN", "EVERYONE"]
+DATING_VISIBILITY_OPTIONS = ["DATING_MEMBERS", "CONNECTIONS", "HIDDEN"]
+RELATIONSHIP_PREFERENCE_OPTIONS = [
+    "Monogamy", "Taking it slow", "Open to long distance", "Wants children",
+    "Doesn't want children", "Open to relocating", "Values faith", "Shared ambition",
+]
+DATING_STARTERS_MAX = 3
+
+EXPERIENCE_CATEGORIES = {
+    "COFFEE": {"label": "Coffee", "icon": "coffee", "group": "SOCIAL"},
+    "DINNER": {"label": "Dinner", "icon": "utensils", "group": "SOCIAL"},
+    "MOVIE": {"label": "Movie", "icon": "film", "group": "CULTURE"},
+    "MUSIC": {"label": "Music", "icon": "music", "group": "CULTURE"},
+    "TRAVEL": {"label": "Travel", "icon": "plane", "group": "TRAVEL"},
+    "DRIVE": {"label": "Drive", "icon": "car", "group": "TRAVEL"},
+    "CITY_EXPLORE": {"label": "Explore a city", "icon": "map", "group": "TRAVEL"},
+    "DIGITAL_ACTIVITY": {"label": "Digital activity", "icon": "gamepad", "group": "DIGITAL"},
+    "EVENT": {"label": "Event", "icon": "ticket", "group": "SOCIAL"},
+    "CREATIVE": {"label": "Creative activity", "icon": "palette", "group": "CULTURE"},
+}
+EXPERIENCE_VISIBILITY_OPTIONS = ["PUBLIC", "CONNECTIONS", "INVITE_ONLY"]
+EXPERIENCE_INVITE_PERMISSION_OPTIONS = ["ANYONE", "CONNECTIONS_ONLY", "NOBODY"]
+DEFAULT_EXPERIENCE_INVITE_PERMISSION = "CONNECTIONS_ONLY"
+EXPERIENCE_TITLE_MAX_LENGTH = 90
+EXPERIENCE_DESCRIPTION_MAX_LENGTH = 800
+EXPERIENCE_CAPACITY_MIN = 2
+EXPERIENCE_CAPACITY_MAX = 50
+EXPERIENCE_PAGE_SIZE = 12
+EXPERIENCE_ACTIVE_LIMIT_PER_HOST = 20
+
+DISCOVERY_PAGE_SIZE = 12
+DISCOVERY_SECTION_SIZE = 8
+PROFILE_VIEW_NOTIFY_WINDOW_HOURS = 24
+
+# Transparent, modular matching weights (sum = 100). Each signal is explainable.
+MATCH_SIGNAL_WEIGHTS = {
+    "shared_interests": 30,
+    "intent": 20,
+    "location": 15,
+    "age": 10,
+    "lifestyle": 8,
+    "languages": 5,
+    "mutual_connections": 7,
+    "profile_completeness": 5,
+}
+
+# Future trust states — the data model exists, no provider is integrated.
+VERIFICATION_KINDS = ["EMAIL", "PHONE", "AGE", "IDENTITY", "PROFILE"]
+
+SOCIAL_SAFETY_RATE_LIMITS = {
+    "interest": (60, 3600),
+    "experience_create": (10, 3600),
+    "experience_invite": (40, 3600),
+    "reaction": (120, 600),
 }
 
 PRESET_AVATARS = [

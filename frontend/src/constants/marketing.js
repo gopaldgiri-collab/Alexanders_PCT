@@ -38,26 +38,34 @@ export const MARKETING_IMAGES = {
 };
 
 export const PUBLIC_NAV = [
+  { label: "Discover", path: "/discover" },
+  { label: "Dating", path: "/dating" },
+  { label: "Friendship", path: "/friendship" },
+  { label: "Experiences", path: "/experiences" },
   { label: "World", path: "/world" },
-  { label: "Properties", path: "/properties" },
-  { label: "Business", path: "/business" },
-  { label: "Economy", path: "/economy" },
   { label: "Life", path: "/life" },
-  { label: "Citizens", path: "/citizens" },
   { label: "How It Works", path: "/how-it-works" },
 ];
 
 export const FOOTER_SECTIONS = [
   {
-    title: "Explore",
+    title: "Meet",
+    links: [
+      { label: "Discover", path: "/discover" },
+      { label: "Dating", path: "/dating" },
+      { label: "Friendship", path: "/friendship" },
+      { label: "Experiences", path: "/experiences" },
+      { label: "How It Works", path: "/how-it-works" },
+    ],
+  },
+  {
+    title: "Live",
     links: [
       { label: "World", path: "/world" },
+      { label: "Digital Life", path: "/life" },
       { label: "Properties", path: "/properties" },
       { label: "Business", path: "/business" },
       { label: "Economy", path: "/economy" },
-      { label: "Life", path: "/life" },
-      { label: "Citizens", path: "/citizens" },
-      { label: "How It Works", path: "/how-it-works" },
     ],
   },
   {
@@ -66,11 +74,6 @@ export const FOOTER_SECTIONS = [
       { label: "About", path: "/about" },
       { label: "FAQ", path: "/faq" },
       { label: "Contact", path: "/contact" },
-    ],
-  },
-  {
-    title: "Legal",
-    links: [
       { label: "Terms", path: "/terms" },
       { label: "Privacy", path: "/privacy" },
       { label: "Digital Economy Disclaimer", path: "/digital-economy-disclaimer" },
@@ -128,13 +131,13 @@ export const LIFE_CARDS = [
 ];
 
 export const HOW_IT_WORKS_STEPS = [
-  { step: "01", title: "Become an Alexander", copy: "Create your account and receive a generated Alexander identity such as Alexander_G_21. Your real name stays yours." },
-  { step: "02", title: "Receive your first 1,000,000 ALEX", copy: "Every new citizen is granted one million ALEX inside the Alexander world. Once, automatically, for everyone." },
-  { step: "03", title: "Choose your world", copy: "Pick a city, walk its districts, and decide where your digital life begins." },
-  { step: "04", title: "Buy your first asset", copy: "An apartment, a plot of land, a vehicle. Ownership is recorded, with a price and a history." },
-  { step: "05", title: "Work, create or build", copy: "Take on work, grow skills, publish digital products or found a company." },
-  { step: "06", title: "Grow your wealth and reputation", copy: "Trade assets, hire citizens, complete challenges and become known." },
-  { step: "07", title: "Build your digital empire", copy: "Portfolio, company, team, reputation, legacy. All of it yours." },
+  { step: "01", title: "Create your Alexander", copy: "Join and receive your Alexander identity — such as Alexander_G_21. It's you on Alexanders.life; your private details stay private." },
+  { step: "02", title: "Tell us who you are", copy: "Your age, your city, your languages, your interests. Only what you choose is ever shown — and never your precise location." },
+  { step: "03", title: "Choose what you want", copy: "Dating, friendship, meeting people, networking or activity partners. Pick one or all of them." },
+  { step: "04", title: "Discover people", copy: "Meet people through shared interests, lifestyle and intentions — with transparent reasons, not mystery scores." },
+  { step: "05", title: "Connect & chat", copy: "Send a connection request or show interest. When it's mutual, start a conversation with a starter you both care about." },
+  { step: "06", title: "Do something together", copy: "Invite someone to coffee, dinner, a drive or a city to explore — experiences that happen inside the Alexander world." },
+  { step: "07", title: "Live your digital life", copy: "Travel, find a home, work, create and build — a digital life that's bigger because you share it." },
 ];
 
 export const PROPERTY_SECTIONS = [
@@ -189,18 +192,16 @@ export const BUSINESS_JOURNEY = [
 ];
 
 export const FAQS = [
-  { q: "What is Alexanders.life?", a: "A digital-life game and world where you build your own virtual life, portfolio and wealth as a citizen called an Alexander." },
-  { q: "Who is an Alexander?", a: "Every player receives a unique generated Alexander identity, such as Alexander_G_21. You never have to reveal your real-world identity to play." },
-  { q: "How much ALEX do I start with?", a: "1,000,000 ALEX, granted once to every new citizen inside the world." },
-  { q: "What can I buy?", a: "Digital properties, land, buildings, vehicles, landmarks and digital assets that exist inside Alexanders.life." },
-  { q: "Can I work?", a: "Yes. You can take on tasks, freelance engagements, projects and contracts, build skills and be paid in ALEX." },
-  { q: "Can I start a business?", a: "Yes. You can found a digital company, fund its treasury, hire other Alexanders and grow an organization." },
-  { q: "Can I create products?", a: "Yes. You can create and publish digital products inside the world, on your own or under your company." },
-  { q: "Can I meet other people?", a: "Yes. You can discover citizens, follow, connect and message them, with privacy and blocking controls that you own." },
-  { q: "Can I sell assets?", a: "Yes, within the existing marketplace rules of the world, including its minimum resale rule." },
-  { q: "Is this real money?", a: "No. ALEX is an in-world digital currency used only inside Alexanders.life. There are no deposits, no withdrawals and no cryptocurrency." },
-  { q: "Do I need to be rich in real life?", a: "No. That is the entire idea. Every citizen starts from the same million." },
-  { q: "Is this a real-world property platform?", a: "No. All ownership exists inside the digital Alexander world and represents no real-world asset, security or title." },
+  { q: "What is Alexanders.life?", a: "A social discovery platform where people meet, make friends, date, explore experiences and build relationships — inside a shared digital world." },
+  { q: "Is it a dating app?", a: "Dating is one of four ways to use Alexanders.life, alongside friendship, discovery and your digital life. Dating is opt-in and only visible to other members who opted in." },
+  { q: "Who can join?", a: "Adults aged 18 and over. Your date of birth is required and stays private — only your age is shown, and you can hide it." },
+  { q: "Who is an Alexander?", a: "Everyone receives a unique Alexander identity, such as Alexander_G_21. It's your platform identity — you never have to reveal your real name." },
+  { q: "How are people recommended?", a: "Through transparent signals: shared interests, what you're both looking for, broad location, age preferences, lifestyle, languages and mutual connections. We always show why." },
+  { q: "Is my location shared?", a: "Never precisely. At most your city and country — and only if you allow it." },
+  { q: "What are experiences?", a: "Things to do together: coffee, dinner, a movie, a drive, a city to explore or a digital activity. Create one, join one, or invite a connection." },
+  { q: "How do I stay safe?", a: "You control who can message you, send requests and invite you. You can block or report anyone for harassment, spam, scams, impersonation or unwanted contact — blocks apply everywhere." },
+  { q: "What is the digital life part?", a: "Underneath the social layer is the Alexander world: travel, homes, work, businesses and digital assets you can own and share with others." },
+  { q: "Is ALEX real money?", a: "No. ALEX is an in-world digital currency used only inside Alexanders.life. There are no deposits, no withdrawals and no cryptocurrency." },
 ];
 
 export const ALEX_DISCLAIMER =

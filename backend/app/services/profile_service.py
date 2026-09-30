@@ -1,0 +1,349 @@
+"""People-first social identity.
+
+Extends the Phase 5 `CitizenProfile` document in place (no second profile
+collection). Private data — date of birth, precise location, email — never
+leaves this module; only derived, privacy-checked values are exposed.
+"""
+import logging
+import re
+from datetime import date, datetime, timezone
+
+from .. import config
+from ..db import db
+from ..errors import invalid_request
+from ..models import NotificationType, ProfileVisibility, utcnow_iso
+from . import audit_service, citizen_service, notification_service, social_service
+
+logger = logging.getLogger("alexander.people")
+
+LIST_FIELDS = {
+    "languages": config.LANGUAGE_OPTIONS,
+    "interests": None,             # curated catalog + limited custom entries
+    "looking_for": list(config.LOOKING_FOR_OPTIONS.keys()),
+    "lifestyle_tags": config.LIFESTYLE_OPTIONS,
+    "travel_interests": None,
+}
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+def clean_text(value: str | None, maximum: int) -> str | None:
+    if value is None:
+        return None
+    cleaned = re.sub(r"<[^>]*>", "", value)
+    cleaned = re.sub(r"[\u0000-\u0008\u000b\u000c\u000e-\u001f]", "", cleaned)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    return cleaned[:maximum] or None
+
+
+def clean_list(values, allowed=None, maximum=config.PEOPLE_LIST_MAX,
+               item_max=config.PEOPLE_SHORT_TEXT_MAX_LENGTH) -> list[str]:
+    out: list[str] = []
+    lookup = {a.lower(): a for a in allowed} if allowed else None
+    for value in values or []:
+        if not isinstance(value, str):
+            continue
+        item = clean_text(value, item_max)
+        if not item:
+            continue
+        if lookup is not None:
+            item = lookup.get(item.lower())
+            if not item:
+                continue
+        if item.lower() not in {o.lower() for o in out}:
+            out.append(item)
+        if len(out) >= maximum:
+            break
+    return out
+
+
+def parse_birth_date(value: str) -> date:
+    try:
+        return datetime.strptime(value.strip(), "%Y-%m-%d").date()
+    except (ValueError, AttributeError):
+        raise invalid_request("Enter your date of birth as YYYY-MM-DD.")
+
+
+def age_from(birth_date: str | None) -> int | None:
+    if not birth_date:
+        return None
+    try:
+        born = datetime.strptime(birth_date, "%Y-%m-%d").date()
+    except ValueError:
+        return None
+    today = datetime.now(timezone.utc).date()
+    return today.year - born.year - ((today.month, today.day) < (born.month, born.day))
+
+
+def location_label(profile: dict) -> str | None:
+    parts = [p for p in (profile.get("home_city"), profile.get("home_country")) if p]
+    return ", ".join(parts) if parts else None
+
+
+async def raw_profile(user_id: str) -> dict:
+    return await db.citizen_profiles.find_one({"user_id": user_id}) or {"user_id": user_id}
+
+
+# ---------------------------------------------------------------------------
+# Completeness — improves discovery quality and nudges the owner
+# ---------------------------------------------------------------------------
+
+COMPLETENESS_ITEMS = [
+    ("photo", 15, "Add a profile photo", "/profile?section=photo"),
+    ("intro", 15, "Write a short introduction", "/profile?section=about"),
+    ("interests", 15, "Add at least 3 interests", "/profile?section=interests"),
+    ("looking_for", 10, "Tell people what you're looking for", "/profile?section=intent"),
+    ("age", 10, "Add your date of birth", "/profile?section=about"),
+    ("location", 10, "Add your general location", "/profile?section=about"),
+    ("headline", 5, "Add a headline", "/profile?section=about"),
+    ("languages", 5, "Add the languages you speak", "/profile?section=about"),
+    ("lifestyle", 5, "Describe your lifestyle", "/profile?section=lifestyle"),
+    ("personality", 5, "Describe your personality", "/profile?section=lifestyle"),
+    ("work", 5, "Add your work or education", "/profile?section=work"),
+]
+
+
+def completeness_from(profile: dict, avatar: dict | None) -> dict:
+    done = {
+        "photo": (avatar or {}).get("source") == "UPLOAD",
+        "intro": bool(profile.get("bio")),
+        "interests": len(profile.get("interests") or []) >= 3,
+        "looking_for": bool(profile.get("looking_for")),
+        "age": bool(profile.get("birth_date")),
+        "location": bool(profile.get("home_city") or profile.get("home_country")),
+        "headline": bool(profile.get("digital_title")),
+        "languages": bool(profile.get("languages")),
+        "lifestyle": bool(profile.get("lifestyle_tags")),
+        "personality": bool(profile.get("personality")),
+        "work": bool(profile.get("occupation") or profile.get("education")),
+    }
+    percent = sum(weight for key, weight, _, _ in COMPLETENESS_ITEMS if done[key])
+    missing = [{"key": key, "label": label, "weight": weight, "path": path}
+               for key, weight, label, path in COMPLETENESS_ITEMS if not done[key]]
+    return {"percent": percent, "missing": missing, "done": done}
+
+
+async def completeness(user_id: str) -> dict:
+    profile = await raw_profile(user_id)
+    avatar = await db.avatars.find_one({"user_id": user_id}, {"source": 1})
+    result = completeness_from(profile, avatar)
+    if "DATING" in (profile.get("looking_for") or []):
+        dating = await db.dating_profiles.find_one({"user_id": user_id}, {"enabled": 1})
+        if not (dating or {}).get("enabled"):
+            result["missing"].append({"key": "dating", "label": "Set up your dating profile",
+                                      "weight": 0, "path": "/profile?section=dating"})
+    return result
+
+
+# ---------------------------------------------------------------------------
+# Verification architecture (no provider yet)
+# ---------------------------------------------------------------------------
+
+async def verification(user_id: str) -> dict:
+    user = await db.users.find_one({"_id": user_id}, {"email_verified": 1, "auth_providers": 1})
+    records = {d["kind"]: d for d in await db.verifications.find({"user_id": user_id})
+               .to_list(len(config.VERIFICATION_KINDS))}
+    states = {}
+    for kind in config.VERIFICATION_KINDS:
+        status = (records.get(kind) or {}).get("status", "UNVERIFIED")
+        if kind == "EMAIL" and user and (user.get("email_verified") or
+                                         "GOOGLE" in (user.get("auth_providers") or [])):
+            status = "VERIFIED"
+        states[kind] = status
+    return {"states": states,
+            "verified": [k for k, v in states.items() if v == "VERIFIED"],
+            "providers_enabled": bool(config.FEATURE_FLAGS.get("VERIFICATION_ENABLED"))}
+
+
+async def public_verified(user_id: str) -> list[str]:
+    """Only verified states are public — never the absence of a check."""
+    return (await verification(user_id))["verified"]
+
+
+# ---------------------------------------------------------------------------
+# Owner read / update
+# ---------------------------------------------------------------------------
+
+def options() -> dict:
+    return {
+        "looking_for": [{"value": k, "label": v} for k, v in config.LOOKING_FOR_OPTIONS.items()],
+        "interest_groups": [{"group": g, "items": items}
+                            for g, items in config.INTEREST_CATALOG.items()],
+        "lifestyle": config.LIFESTYLE_OPTIONS,
+        "languages": config.LANGUAGE_OPTIONS,
+        "dating_intents": [{"value": k, "label": v}
+                           for k, v in config.DATING_INTENT_OPTIONS.items()],
+        "dating_genders": config.DATING_GENDER_OPTIONS,
+        "dating_interested_in": config.DATING_INTERESTED_IN_OPTIONS,
+        "dating_visibility": config.DATING_VISIBILITY_OPTIONS,
+        "relationship_preferences": config.RELATIONSHIP_PREFERENCE_OPTIONS,
+        "experience_categories": [{"value": k, **v}
+                                  for k, v in config.EXPERIENCE_CATEGORIES.items()],
+        "minimum_age": config.MINIMUM_AGE,
+        "limits": {"intro": config.PEOPLE_INTRO_MAX_LENGTH,
+                   "text": config.PEOPLE_TEXT_MAX_LENGTH,
+                   "headline": config.DIGITAL_TITLE_MAX_LENGTH,
+                   "interests": config.PEOPLE_INTERESTS_MAX},
+    }
+
+
+async def my_profile(user_id: str) -> dict:
+    await citizen_service.ensure_profile(user_id)
+    profile = await raw_profile(user_id)
+    identity = await db.alexander_identities.find_one({"user_id": user_id}, {"alexander_id": 1})
+    avatar = await db.avatars.find_one({"user_id": user_id}, {"image_url": 1, "source": 1})
+    settings = await citizen_service.read_settings(user_id)
+    dating = await db.dating_profiles.find_one({"user_id": user_id}) or {}
+    return {
+        "alexander_id": (identity or {}).get("alexander_id"),
+        "avatar_url": (avatar or {}).get("image_url"),
+        "avatar_source": (avatar or {}).get("source"),
+        "headline": profile.get("digital_title"),
+        "intro": profile.get("bio"),
+        "birth_date": profile.get("birth_date"),     # owner only
+        "age": age_from(profile.get("birth_date")),
+        "home_city": profile.get("home_city"),
+        "home_country": profile.get("home_country"),
+        "location": location_label(profile),
+        "languages": profile.get("languages") or [],
+        "interests": profile.get("interests") or [],
+        "looking_for": profile.get("looking_for") or [],
+        "personality": profile.get("personality"),
+        "lifestyle_tags": profile.get("lifestyle_tags") or [],
+        "occupation": profile.get("occupation"),
+        "education": profile.get("education"),
+        "travel_interests": profile.get("travel_interests") or [],
+        "dating_enabled": bool(dating.get("enabled")),
+        "dating_intent": dating.get("intent"),
+        "privacy": {
+            "show_age": settings.show_age, "show_location": settings.show_location,
+            "profile_visibility": citizen_service.effective_visibility(settings),
+            "discoverable": settings.discoverable,
+            "allow_messages_from": settings.allow_messages_from,
+            "allow_connection_requests": settings.allow_connection_requests,
+            "allow_experience_invites_from": settings.allow_experience_invites_from,
+        },
+        "completeness": await completeness(user_id),
+        "verification": await verification(user_id),
+        "counts": await social_service.counts(user_id),
+    }
+
+
+async def update_profile(user_id: str, payload, ip: str | None = None) -> dict:
+    await citizen_service.ensure_profile(user_id)
+    updates: dict = {}
+    if payload.headline is not None:
+        updates["digital_title"] = clean_text(payload.headline, config.DIGITAL_TITLE_MAX_LENGTH)
+    if payload.intro is not None:
+        updates["bio"] = clean_text(payload.intro, config.PEOPLE_INTRO_MAX_LENGTH)
+    if payload.birth_date is not None:
+        if payload.birth_date == "":
+            raise invalid_request("Your date of birth is required on Alexanders.life.")
+        born = parse_birth_date(payload.birth_date)
+        age = age_from(born.isoformat())
+        if age is None or age < config.MINIMUM_AGE:
+            raise invalid_request(
+                f"Alexanders.life is only for people aged {config.MINIMUM_AGE} and over.")
+        if age > config.MAXIMUM_AGE:
+            raise invalid_request("Enter a valid date of birth.")
+        updates["birth_date"] = born.isoformat()
+    for field in ("home_city", "home_country"):
+        value = getattr(payload, field)
+        if value is not None:
+            updates[field] = clean_text(value, 60)
+    for field in ("personality",):
+        value = getattr(payload, field)
+        if value is not None:
+            updates[field] = clean_text(value, config.PEOPLE_TEXT_MAX_LENGTH)
+    for field in ("occupation", "education"):
+        value = getattr(payload, field)
+        if value is not None:
+            updates[field] = clean_text(value, config.PEOPLE_SHORT_TEXT_MAX_LENGTH)
+    if payload.languages is not None:
+        updates["languages"] = clean_list(payload.languages, None, 8, 30)
+    if payload.interests is not None:
+        updates["interests"] = clean_list(payload.interests, None, config.PEOPLE_INTERESTS_MAX, 30)
+    if payload.looking_for is not None:
+        updates["looking_for"] = clean_list(payload.looking_for, LIST_FIELDS["looking_for"], 5)
+    if payload.lifestyle_tags is not None:
+        updates["lifestyle_tags"] = clean_list(payload.lifestyle_tags, config.LIFESTYLE_OPTIONS, 8)
+    if payload.travel_interests is not None:
+        updates["travel_interests"] = clean_list(payload.travel_interests, None, 10, 40)
+
+    if updates:
+        updates["updated_at"] = utcnow_iso()
+        await db.citizen_profiles.update_one({"user_id": user_id}, {"$set": updates})
+        await audit_service.record(
+            audit_service.SOCIAL_PROFILE_UPDATED, actor_user_id=user_id,
+            metadata={"fields": [k for k in updates if k not in ("updated_at", "birth_date")],
+                      "people_profile": True}, ip=ip,
+        )
+    return await my_profile(user_id)
+
+
+# ---------------------------------------------------------------------------
+# Public (privacy-checked) people view
+# ---------------------------------------------------------------------------
+
+async def visible_people_fields(target_user_id: str, viewer_user_id: str | None,
+                                settings=None, profile: dict | None = None) -> dict:
+    """The social-identity fields a given viewer may see. Server-side privacy only."""
+    settings = settings or await citizen_service.read_settings(target_user_id)
+    profile = profile or await raw_profile(target_user_id)
+    is_self = bool(viewer_user_id) and viewer_user_id == target_user_id
+    visibility = await citizen_service.viewer_visibility(target_user_id, viewer_user_id, settings)
+    if visibility != ProfileVisibility.PUBLIC.value and not is_self:
+        return {"headline": profile.get("digital_title") if visibility != "PRIVATE" else None}
+    return {
+        "headline": profile.get("digital_title"),
+        "intro": profile.get("bio"),
+        "age": age_from(profile.get("birth_date")) if (settings.show_age or is_self) else None,
+        "location": location_label(profile) if (settings.show_location or is_self) else None,
+        "languages": profile.get("languages") or [],
+        "interests": profile.get("interests") or [],
+        "looking_for": profile.get("looking_for") or [],
+        "looking_for_labels": [config.LOOKING_FOR_OPTIONS.get(x, x)
+                               for x in profile.get("looking_for") or []],
+        "personality": profile.get("personality"),
+        "lifestyle_tags": profile.get("lifestyle_tags") or [],
+        "occupation": profile.get("occupation"),
+        "education": profile.get("education"),
+        "travel_interests": profile.get("travel_interests") or [],
+    }
+
+
+async def record_view(viewer_user_id: str, target_user_id: str):
+    """Anonymous 'someone viewed your profile' — at most one per viewer/target/day."""
+    if viewer_user_id == target_user_id or not config.FEATURE_FLAGS.get("PROFILE_VIEWS_ENABLED"):
+        return
+    try:
+        viewer_settings = await citizen_service.read_settings(viewer_user_id)
+        if not viewer_settings.record_profile_views:
+            return
+        day = datetime.now(timezone.utc).date().isoformat()
+        result = await db.profile_interactions.update_one(
+            {"kind": "VIEW", "actor_user_id": viewer_user_id,
+             "target_user_id": target_user_id, "day": day},
+            {"$setOnInsert": {"_id": f"VIEW:{viewer_user_id}:{target_user_id}:{day}",
+                              "created_at": utcnow_iso(), "updated_at": utcnow_iso()}},
+            upsert=True,
+        )
+        if result.upserted_id is not None:
+            await notification_service.create(
+                recipient_user_id=target_user_id,
+                notification_type=NotificationType.PROFILE_VIEWED.value,
+                actor_user_id=None, target_type="PROFILE", target_id=None,
+                message="Someone viewed your profile today.",
+                event_key=f"PROFILE_VIEWED:{target_user_id}:{day}", refresh=True,
+            )
+    except Exception:  # pragma: no cover - never block a profile read
+        logger.exception("profile view record failed")
+
+
+async def views_this_week(user_id: str) -> int:
+    from datetime import timedelta
+    since = (datetime.now(timezone.utc).date() - timedelta(days=7)).isoformat()
+    return await db.profile_interactions.count_documents(
+        {"kind": "VIEW", "target_user_id": user_id, "day": {"$gte": since}})

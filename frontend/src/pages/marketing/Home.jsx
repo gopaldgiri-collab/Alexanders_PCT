@@ -1,268 +1,164 @@
 import React from "react";
-import { Link } from "react-router-dom";
-import {
-  Briefcase, Building2, Globe2, Handshake, Home, Landmark, Sparkles, TrendingUp,
-} from "lucide-react";
+import { Compass, Crown, Handshake, Heart, MapPin, Sparkles } from "lucide-react";
 import { PublicShell } from "@/components/marketing/PublicShell";
 import {
-  AssetShowcaseCard, ClosingCta, DisclaimerNote, FlowRail, LuxCard, PrimaryCta, Section,
-  SectionIntro, SecondaryCta, Shot, Timeline,
+  ClosingCta, DisclaimerNote, LuxCard, PrimaryCta, SecondaryCta, Section, SectionIntro, Shot,
 } from "@/components/marketing/MarketingUI";
-import { CountUp, Reveal } from "@/components/marketing/Motion";
-import {
-  ALEX_DISCLAIMER, EMPIRE_TIMELINE, FIRST_MILLION_FLOW, LIFE_SEQUENCE, MARKETING_IMAGES,
-  SHOWCASE_ASSETS, WORLD_HIERARCHY,
-} from "@/constants/marketing";
+import { Reveal } from "@/components/marketing/Motion";
+import { ALEX_DISCLAIMER, MARKETING_IMAGES } from "@/constants/marketing";
+import { CITY_IMAGES, PEOPLE_IMAGES, SAMPLE_PEOPLE } from "@/constants/people";
 
-const SEQUENCE_ICONS = [Home, Globe2, Briefcase, Sparkles, Handshake, Building2, Landmark, TrendingUp];
+export const HOME_SEO = {
+  title: "Alexanders.life — Meet. Connect. Date. Live.",
+  description: "Meet interesting people, make friends, find someone special and explore a digital world together on Alexanders.life.",
+  path: "/",
+};
 
-const STORY = [
-  "I enter Alexanders.life.",
-  "I receive 1,000,000 ALEX.",
-  "I choose my identity.",
-  "I explore the world.",
-  "I buy my first home.",
-  "I meet people.",
-  "I get work.",
-  "I earn.",
-  "I build something.",
-  "I start a company.",
-  "I hire people.",
-  "I buy more property.",
-  "I become known.",
-  "I build an empire.",
+const FOUR_WAYS = [
+  { icon: Heart, label: "DATE", line: "Find someone special.", copy: "Intentional dating built on interests, values and real conversation — never an endless swipe." },
+  { icon: Handshake, label: "CONNECT", line: "Make meaningful friendships.", copy: "Friends, travel buddies, hobby partners and people to build things with." },
+  { icon: Compass, label: "DISCOVER", line: "Meet interesting people and explore.", copy: "People, cities, experiences and communities — discovered through what you love." },
+  { icon: Crown, label: "LIVE", line: "Build your digital life together.", copy: "Travel, homes, work and businesses in a shared digital world." },
+];
+const JOURNEY = ["Discover", "Connect", "Chat", "Meet", "Experience", "Build relationships"];
+const CITIES = [
+  { name: "Mumbai", code: "BOM", line: "Sea-face sunsets & late dinners" },
+  { name: "Dubai", code: "DXB", line: "Sky-high coffee & desert drives" },
+  { name: "London", code: "LON", line: "Galleries, gigs & long walks" },
+  { name: "New York", code: "NYC", line: "Rooftops, runs & new friends" },
 ];
 
-export default function Home() {
+export const SampleProfileCard = ({ person, testId }) => (
+  <article data-testid={testId} className="overflow-hidden rounded-3xl border border-gold/20 bg-surface shadow-[0_30px_60px_-40px_rgba(111,82,16,0.55)]">
+    <div className="relative aspect-[4/5]">
+      <img src={person.image} alt={`${person.id} profile`} loading="lazy" className="h-full w-full object-cover" />
+      <div className="absolute inset-0 bg-gradient-to-t from-[rgba(20,14,4,0.8)] via-transparent to-transparent" />
+      <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-[#ffffff]/95 px-2.5 py-1 text-[11px] font-semibold text-gold-deep"><Sparkles className="h-3 w-3" /> Good match</span>
+      <div className="absolute inset-x-0 bottom-0 p-4 text-[#ffffff]">
+        <p className="text-lg font-semibold">{person.id}</p>
+        <p className="flex items-center gap-1 text-[13px] opacity-90"><MapPin className="h-3.5 w-3.5" />{person.city}</p>
+      </div>
+    </div>
+    <div className="space-y-3 p-4">
+      <p className="text-[13px] font-medium text-slate-400">{person.tags.join(" • ")}</p>
+      <p className="text-[13px] text-slate-200"><span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-deep">Looking for </span>{person.looking}</p>
+      <div className="rounded-2xl bg-canvas px-3 py-2 text-[12px] text-slate-300"><span className="font-semibold text-gold-deep">You both like: </span>{person.common.join(" • ")}</div>
+    </div>
+  </article>
+);
+
+export default function MarketingHome() {
   return (
-    <PublicShell
-      seo={{
-        title: "Alexanders.life — Be Alexander. Own Your World.",
-        description:
-          "Enter Alexanders.life, a digital world where you can build wealth, own digital property, start businesses, create products, travel, connect and build your own empire.",
-        image: MARKETING_IMAGES.heroCity,
-        path: "/",
-        structuredData: {
-          "@context": "https://schema.org",
-          "@type": "WebSite",
-          name: "Alexanders.life",
-          url: "https://alexanders.life",
-          description:
-            "A digital-life world where every citizen becomes an Alexander, starts with 1,000,000 ALEX and builds a digital empire.",
-        },
-      }}>
-
-      {/* ---------------------------------------------------------------- HERO */}
-      <section className="px-4 pb-6 pt-10 sm:px-6 sm:pt-14 lg:px-12">
-        <div className="lux-hero mx-auto max-w-[1400px] overflow-hidden rounded-3xl">
-          <div className="grid items-center gap-10 px-6 py-14 sm:px-10 sm:py-20 lg:grid-cols-12 lg:gap-14 lg:px-14 lg:py-24">
-            <div className="lg:col-span-6">
-              <Reveal>
-                <p className="eyebrow mb-6">A digital world · alexanders.life</p>
-                <h1 className="display text-[2.75rem] leading-[0.95] text-slate-100 sm:text-6xl lg:text-7xl">
-                  Be Alexander.
-                  <span className="gold-text mt-2 block">Own your world.</span>
-                </h1>
-              </Reveal>
-              <Reveal delay={120}>
-                <p className="display mt-8 max-w-lg text-lg leading-snug text-slate-300 sm:text-xl">
-                  Your real life has limits.
-                  <br />
-                  Your digital life doesn&apos;t have to.
-                </p>
-                <p className="mt-6 max-w-xl text-base leading-relaxed text-slate-400">
-                  Enter Alexanders.life — a digital world where you can build your fortune, own
-                  property, start businesses, create products, travel the world, meet people and
-                  build your own empire.
-                </p>
-              </Reveal>
-              <Reveal delay={220}>
-                <div className="mt-10 flex flex-wrap items-center gap-4">
-                  <PrimaryCta testId="hero-cta-become" />
-                  <SecondaryCta testId="hero-cta-explore" />
-                </div>
-                <dl className="mt-12 grid max-w-lg grid-cols-3 gap-4 border-t border-gold/20 pt-6">
-                  {[
-                    ["Start with", "1M ALEX"],
-                    ["Your identity", "Alexander_G_21"],
-                    ["Your world", "Global"],
-                  ].map(([label, value]) => (
-                    <div key={label}>
-                      <dt className="eyebrow">{label}</dt>
-                      <dd className="mono mt-1.5 text-sm font-semibold text-gold-deep">{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </Reveal>
+    <PublicShell seo={HOME_SEO}>
+      {/* Hero */}
+      <section className="relative px-4 pb-16 pt-10 sm:px-6 lg:px-12 lg:pb-24 lg:pt-16">
+        <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-[1.05fr_1fr]">
+          <Reveal>
+            <p className="eyebrow">Alexanders.life · Meet. Connect. Date. Live.</p>
+            <h1 data-testid="home-hero-title" className="display mt-6 text-5xl leading-[0.98] text-slate-100 sm:text-6xl lg:text-7xl">
+              MEET YOUR PEOPLE.<br /><span className="gold-text">FIND YOUR WORLD.</span>
+            </h1>
+            <p className="mt-7 max-w-xl text-lg leading-relaxed text-slate-400">
+              Meet interesting people. Make friends. Find someone special. Explore new places and build your digital life together.
+            </p>
+            <div className="mt-9 flex flex-wrap gap-4">
+              <PrimaryCta testId="hero-join">Join Alexanders</PrimaryCta>
+              <SecondaryCta testId="hero-explore">Explore the World</SecondaryCta>
             </div>
-
-            <Reveal delay={160} className="lg:col-span-6">
-              <div className="relative">
-                <Shot src={MARKETING_IMAGES.heroCity} alt="A luxury city skyline at golden hour"
-                  ratio="aspect-[4/3] sm:aspect-[5/4]" priority />
-                <div className="glass-panel absolute -bottom-6 left-4 right-4 rounded-2xl p-4 sm:left-8 sm:right-auto sm:w-72">
-                  <p className="eyebrow">Now entering</p>
-                  <p className="display mt-1.5 text-base text-slate-100">Your Alexander life</p>
-                  <p className="mono mt-2 text-[10px] uppercase tracking-[0.16em] text-slate-500">
-                    Property · Work · Business · Society
-                  </p>
-                </div>
-              </div>
-            </Reveal>
-          </div>
+            <p className="mt-6 text-[12px] text-slate-500">18+ · Free to join · Your private details stay private</p>
+          </Reveal>
+          <Reveal delay={120} className="relative">
+            <div className="grid grid-cols-2 gap-4">
+              <Shot src={PEOPLE_IMAGES.friends} alt="Friends laughing over coffee" ratio="aspect-[3/4]" priority className="translate-y-8 rounded-3xl" />
+              <Shot src={PEOPLE_IMAGES.sunsetDate} alt="Two people on a sunset dinner date" ratio="aspect-[3/4]" priority className="rounded-3xl" />
+            </div>
+            <div className="absolute -bottom-6 left-6 flex items-center gap-3 rounded-2xl border border-gold/25 bg-surface px-4 py-3 shadow-xl">
+              <Heart className="h-5 w-5 fill-rose-500 text-rose-500" />
+              <div><p className="text-sm font-semibold text-slate-100">It’s a match</p><p className="text-[12px] text-slate-500">You both like travel & music</p></div>
+            </div>
+          </Reveal>
         </div>
       </section>
 
-      {/* -------------------------------------------------- YOUR FIRST MILLION */}
-      <Section tone="tint" className="mt-10">
-        <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
-          <div className="lg:col-span-5">
-            <Reveal>
-              <p className="eyebrow">Your first million</p>
-              <p className="display mt-5 text-4xl leading-none text-gold-deep sm:text-5xl lg:text-6xl"
-                data-testid="first-million-counter">
-                <CountUp to={1000000} /> <span className="text-slate-100">ALEX</span>
-              </p>
-            </Reveal>
-          </div>
-          <div className="lg:col-span-7">
-            <SectionIntro
-              title="Every Alexander starts with a million."
-              lead="You don't need billions to enter the world. Every new Alexander begins with 1,000,000 ALEX. What happens next is up to you." />
-          </div>
-        </div>
-        <div className="mt-14">
-          <FlowRail steps={FIRST_MILLION_FLOW} testId="first-million-flow" />
-        </div>
-      </Section>
-
-      {/* ------------------------------------------ WHAT IF YOU COULD OWN IT ALL */}
-      <Section>
-        <SectionIntro
-          eyebrow="Ownership"
-          title="What if you could own it all?"
-          lead="In the real world, some dreams are simply out of reach. In Alexander's world, you can try." />
-        <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {SHOWCASE_ASSETS.map((asset) => (
-            <AssetShowcaseCard key={asset.name} asset={asset}
-              testId={`showcase-${asset.name.toLowerCase().replace(/\s+/g, "-")}`} />
-          ))}
-        </div>
-        <Reveal className="mt-10 flex flex-wrap items-center gap-4">
-          <SecondaryCta to="/properties" testId="own-it-all-properties">See what can be owned</SecondaryCta>
-          <p className="text-[11px] text-slate-500">
-            Illustrative examples of in-world asset categories. Live listings, prices and ownership
-            history live inside the world.
-          </p>
-        </Reveal>
-      </Section>
-
-      {/* -------------------------------------------- MORE THAN A MARKETPLACE */}
+      {/* More than a match */}
       <Section tone="tint">
-        <SectionIntro
-          eyebrow="This is more than a marketplace"
-          title="This is your digital life."
-          lead="Alexanders don't simply collect things. They live: they choose a city, take on work, create, meet people, build companies and grow." />
-        <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {LIFE_SEQUENCE.map((item, index) => {
-            const Icon = SEQUENCE_ICONS[index % SEQUENCE_ICONS.length];
-            return (
-              <Reveal key={item.title} delay={index * 50}>
-                <LuxCard className="h-full">
-                  <Icon className="h-5 w-5 text-gold-deep" />
-                  <h3 className="display mt-4 text-base uppercase tracking-[0.1em] text-slate-100">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2 text-sm text-slate-400">{item.copy}</p>
-                </LuxCard>
-              </Reveal>
-            );
-          })}
-        </div>
+        <SectionIntro align="center" eyebrow="Connection" title="More than a match."
+          lead="Discover people through interests, lifestyle, experiences and genuine conversations." />
       </Section>
 
-      {/* --------------------------------------------------- BUILD YOUR EMPIRE */}
+      {/* Four ways */}
       <Section>
-        <div className="grid gap-14 lg:grid-cols-12 lg:items-start">
-          <div className="lg:col-span-5 lg:sticky lg:top-28">
-            <SectionIntro
-              eyebrow="The long game"
-              title={<>Start with nothing.<br />Build an empire.</>}
-              lead="One million ALEX and a name nobody knows yet. Everything after that is what you decide to build." />
-            <Reveal delay={140} className="mt-10">
-              <Shot src={MARKETING_IMAGES.skyscraper} alt="A modern tower seen from below"
-                ratio="aspect-[4/5]" />
-            </Reveal>
-          </div>
-          <div className="lg:col-span-7">
-            <Timeline items={EMPIRE_TIMELINE} testId="empire-timeline" />
-            <Reveal className="mt-12">
-              <PrimaryCta testId="empire-cta-become" />
-            </Reveal>
-          </div>
-        </div>
-      </Section>
-
-      {/* ------------------------------------------------------- WORLD TEASER */}
-      <Section tone="tint">
-        <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
-          <Reveal className="lg:col-span-6">
-            <Shot src={MARKETING_IMAGES.globe} alt="The world seen from above" ratio="aspect-[16/10]" />
-          </Reveal>
-          <div className="lg:col-span-6">
-            <SectionIntro
-              eyebrow="The world"
-              title="A world with an address for everything."
-              lead="Countries, cities, districts, places, buildings and the assets inside them. Travel it, live in it, own part of it." />
-            <ul className="mt-10 space-y-3">
-              {WORLD_HIERARCHY.map((level, index) => (
-                <Reveal key={level.label} delay={index * 50} as="li">
-                  <div className="flex items-baseline gap-4 border-b border-gold/15 pb-3">
-                    <span className="mono w-8 shrink-0 text-[10px] uppercase tracking-[0.18em] text-gold-deep">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <span className="display text-base text-slate-100">{level.label}</span>
-                    <span className="ml-auto text-right text-xs text-slate-500">{level.copy}</span>
-                  </div>
-                </Reveal>
-              ))}
-            </ul>
-            <Reveal className="mt-8">
-              <Link to="/world"
-                className="mono text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-deep hover:text-gold-muted">
-                Explore the world →
-              </Link>
-            </Reveal>
-          </div>
-        </div>
-      </Section>
-
-      {/* -------------------------------------------------------------- STORY */}
-      <Section>
-        <SectionIntro align="center" eyebrow="One evening in Alexanders.life"
-          title="What does your Alexander life look like?" />
-        <div className="mt-14 flex flex-wrap justify-center gap-2.5" data-testid="home-story">
-          {STORY.map((line, index) => (
-            <Reveal key={line} delay={index * 40}>
-              <span className="mono inline-flex items-center rounded-full border border-gold/25 bg-surface px-4 py-2.5 text-[11px] tracking-[0.04em] text-slate-300">
-                {line}
-              </span>
+        <SectionIntro eyebrow="Four ways to experience Alexanders" title="Date. Connect. Discover. Live." />
+        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {FOUR_WAYS.map(({ icon: Icon, label, line, copy }, i) => (
+            <Reveal key={label} delay={i * 70}>
+              <LuxCard testId={`home-mode-${label.toLowerCase()}`} className="h-full rounded-3xl">
+                <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gold/[0.12] text-gold-deep"><Icon className="h-5 w-5" /></span>
+                <p className="mt-5 text-sm font-bold tracking-[0.2em] text-slate-100">{label}</p>
+                <p className="mt-1 text-base font-semibold text-gold-deep">{line}</p>
+                <p className="mt-3 text-sm leading-relaxed text-slate-400">{copy}</p>
+              </LuxCard>
             </Reveal>
           ))}
         </div>
-        <Reveal className="mt-12 text-center">
-          <p className="display mx-auto max-w-2xl text-2xl leading-tight text-slate-100 sm:text-3xl">
-            Then one day, somebody asks who owns the tower on the waterfront —
-            <span className="gold-text"> and the answer is you.</span>
-          </p>
-        </Reveal>
+      </Section>
+
+      {/* Discover people */}
+      <Section tone="tint">
+        <SectionIntro eyebrow="Discover people" title="People with depth, not just photos."
+          lead="Every profile shows who someone is, what they love and what they're looking for — and exactly why you might click." />
+        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {SAMPLE_PEOPLE.map((p, i) => <Reveal key={p.id} delay={i * 70}><SampleProfileCard person={p} testId={`home-sample-${i}`} /></Reveal>)}
+        </div>
+        <DisclaimerNote className="mt-6">Illustrative profiles.</DisclaimerNote>
+      </Section>
+
+      {/* Real connections */}
+      <Section>
+        <SectionIntro align="center" eyebrow="Real connections" title="From hello to something real." />
+        <ol className="mx-auto mt-12 grid max-w-5xl grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" data-testid="home-journey">
+          {JOURNEY.map((step, i) => (
+            <Reveal key={step} delay={i * 60} as="li">
+              <div className="flex h-full flex-col items-center rounded-2xl border border-gold/20 bg-surface px-3 py-6 text-center">
+                <span className="text-[10px] font-semibold tracking-[0.2em] text-slate-500">{String(i + 1).padStart(2, "0")}</span>
+                <span className="mt-2 text-sm font-semibold text-gold-deep">{step}</span>
+              </div>
+            </Reveal>
+          ))}
+        </ol>
+      </Section>
+
+      {/* Explore together */}
+      <Section tone="tint">
+        <SectionIntro eyebrow="Explore together" title="Don't just match. Do something together."
+          lead="Coffee in Dubai. Dinner in Mumbai. A gallery in London. Invite someone to an experience inside the Alexander world." />
+        <div className="mt-12 grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {CITIES.map((c, i) => (
+            <Reveal key={c.code} delay={i * 70}>
+              <Shot src={CITY_IMAGES[c.code]} alt={c.name} ratio="aspect-[3/4]" className="rounded-3xl">
+                <div className="absolute inset-x-0 bottom-0 p-5 text-[#ffffff]">
+                  <p className="text-xl font-semibold">{c.name}</p><p className="text-[13px] opacity-90">{c.line}</p>
+                </div>
+              </Shot>
+            </Reveal>
+          ))}
+        </div>
+      </Section>
+
+      {/* Digital life */}
+      <Section>
+        <div className="grid items-center gap-12 lg:grid-cols-2">
+          <SectionIntro eyebrow="Your digital life" title="Your digital life is bigger when you share it."
+            lead="Underneath every connection is a whole world: travel between cities, find a home, work and collaborate, build a business, create and own things you love — with the people you meet." />
+          <div className="grid grid-cols-2 gap-4">
+            <Shot src={MARKETING_IMAGES.penthouse} alt="A digital home" ratio="aspect-square" className="rounded-3xl" />
+            <Shot src={PEOPLE_IMAGES.cafe} alt="Friends at a cafe" ratio="aspect-square" className="translate-y-8 rounded-3xl" />
+          </div>
+        </div>
       </Section>
 
       <ClosingCta />
-
-      <Section className="!py-0 pb-16">
-        <DisclaimerNote>{ALEX_DISCLAIMER}</DisclaimerNote>
-      </Section>
+      <DisclaimerNote className="pb-12">{ALEX_DISCLAIMER}</DisclaimerNote>
     </PublicShell>
   );
 }

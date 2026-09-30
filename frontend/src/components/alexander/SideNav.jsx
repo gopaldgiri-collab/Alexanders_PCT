@@ -4,7 +4,7 @@ import { SIDEBAR_SECTIONS } from "@/constants/navigation";
 import { cn } from "@/lib/utils";
 
 /**
- * Persistent left navigation for the Digital Life Command Center.
+ * Persistent left navigation — people first, digital life underneath.
  * Desktop only — the header menu still serves tablet and mobile.
  */
 export const SideNav = ({ counts = {} }) => {
@@ -49,7 +49,7 @@ export const SideNav = ({ counts = {} }) => {
       </nav>
       <div className="gold-rule my-7" />
       <p className="px-3 text-[10px] leading-relaxed text-slate-600">
-        ALEX is a virtual currency inside the Alexander world.
+        Alexanders.life is an 18+ community. Be kind, stay safe, report anything that feels wrong.
       </p>
     </aside>
   );

@@ -388,6 +388,12 @@ class UserSettings(BaseDocument):
     show_visited_locations: bool = False
     show_activity: bool = True
     show_connection_counts: bool = True
+    # ----- Social discovery privacy (additive) -----
+    show_age: bool = True
+    show_location: bool = True
+    allow_experience_invites_from: str = "CONNECTIONS_ONLY"
+    record_profile_views: bool = True
+    show_experiences: bool = True
 
 
 # ---------- Request payloads ----------
@@ -462,6 +468,20 @@ class SettingsUpdateRequest(BaseModel):
     show_visited_locations: Optional[bool] = None
     show_activity: Optional[bool] = None
     show_connection_counts: Optional[bool] = None
+    # ----- Social discovery privacy -----
+    show_age: Optional[bool] = None
+    show_location: Optional[bool] = None
+    allow_experience_invites_from: Optional[str] = None
+    record_profile_views: Optional[bool] = None
+    show_experiences: Optional[bool] = None
+
+    @field_validator("allow_experience_invites_from")
+    @classmethod
+    def valid_invite_permission(cls, v):
+        from .config import EXPERIENCE_INVITE_PERMISSION_OPTIONS
+        if v is not None and v not in EXPERIENCE_INVITE_PERMISSION_OPTIONS:
+            raise ValueError("Choose a valid invitation permission.")
+        return v
 
     @field_validator("profile_visibility")
     @classmethod
@@ -683,12 +703,29 @@ class CitizenProfile(BaseDocument):
     # Ownership is never stored here — these ids are filtered against live ownership.
     featured_asset_ids: list[str] = Field(default_factory=list)
     last_seen_at: Optional[str] = None
+    # ----- Social identity (additive; people-first profile) -----
+    # Date of birth is PRIVATE: only the derived age is ever exposed, and only
+    # when `show_age` allows it.
+    birth_date: Optional[str] = None
+    home_city: Optional[str] = None       # general location only — never precise
+    home_country: Optional[str] = None
+    languages: list[str] = Field(default_factory=list)
+    interests: list[str] = Field(default_factory=list)
+    looking_for: list[str] = Field(default_factory=list)
+    personality: Optional[str] = None
+    lifestyle_tags: list[str] = Field(default_factory=list)
+    occupation: Optional[str] = None
+    education: Optional[str] = None
+    travel_interests: list[str] = Field(default_factory=list)
 
 
 class RelationshipKind(str, Enum):
     FOLLOW = "FOLLOW"
     CONNECTION = "CONNECTION"
     BLOCK = "BLOCK"
+    # Dating layer on the same graph: INTEREST (one-way) -> mutual = MATCHED.
+    INTEREST = "INTEREST"
+    PASS = "PASS"            # "not now" — hides someone from the viewer's discovery
 
 
 class RelationshipStatus(str, Enum):
@@ -765,6 +802,12 @@ class NotificationType(str, Enum):
     BADGE_EARNED = "BADGE_EARNED"
     REPORT_UPDATE = "REPORT_UPDATE"
     SYSTEM = "SYSTEM"
+    PROFILE_VIEWED = "PROFILE_VIEWED"
+    PROFILE_LIKED = "PROFILE_LIKED"
+    MATCHED = "MATCHED"
+    EXPERIENCE_INVITE = "EXPERIENCE_INVITE"
+    EXPERIENCE_JOINED = "EXPERIENCE_JOINED"
+    EXPERIENCE_ACCEPTED = "EXPERIENCE_ACCEPTED"
 
 
 class Notification(BaseDocument):
@@ -813,6 +856,9 @@ class ReportTargetType(str, Enum):
     ACTIVITY = "ACTIVITY"
     # Phase 7 (additive) — fictional digital businesses are reportable too.
     BUSINESS = "BUSINESS"
+    # Social discovery pivot (additive)
+    EXPERIENCE = "EXPERIENCE"
+    DATING_PROFILE = "DATING_PROFILE"
 
 
 class ReportReason(str, Enum):
@@ -821,6 +867,9 @@ class ReportReason(str, Enum):
     IMPERSONATION = "IMPERSONATION"
     SCAM = "SCAM"
     INAPPROPRIATE_CONTENT = "INAPPROPRIATE_CONTENT"
+    UNWANTED_CONTACT = "UNWANTED_CONTACT"
+    SUSPICIOUS_BEHAVIOR = "SUSPICIOUS_BEHAVIOR"
+    UNDERAGE = "UNDERAGE"
     OTHER = "OTHER"
 
 
@@ -1545,3 +1594,167 @@ class BusinessPayrollRequest(BaseModel):
 
 class BusinessMemberPrivacyRequest(BaseModel):
     show_publicly: bool = True
+
+
+# ---------------------------------------------------------------------------
+# Social discovery pivot — Meet. Connect. Date. Live.
+#
+# Additive only. People profiles extend `CitizenProfile`; dating interest and
+# matches live on the one authoritative `relationships` graph (kind INTEREST /
+# PASS). Only genuinely new concepts get their own collections below.
+# ---------------------------------------------------------------------------
+
+class DatingProfile(BaseDocument):
+    """Opt-in dating layer. Hidden unless the owner explicitly enables it."""
+
+    user_id: str
+    enabled: bool = False
+    visibility: str = "DATING_MEMBERS"      # DATING_MEMBERS | CONNECTIONS | HIDDEN
+    intent: Optional[str] = None            # config.DATING_INTENT_OPTIONS
+    gender: Optional[str] = None            # never shown unless show_gender
+    show_gender: bool = False
+    interested_in: list[str] = Field(default_factory=list)
+    age_min: int = 18
+    age_max: int = 99
+    ideal_connection: Optional[str] = None
+    relationship_preferences: list[str] = Field(default_factory=list)
+    activities: list[str] = Field(default_factory=list)
+    conversation_starters: list[str] = Field(default_factory=list)
+    boundaries: Optional[str] = None
+
+
+class ProfileInteraction(BaseDocument):
+    """Lightweight interaction history (profile views). One row per viewer/target/day."""
+
+    kind: str = "VIEW"
+    actor_user_id: str
+    target_user_id: str
+    day: str
+
+
+class ExperienceStatus(str, Enum):
+    OPEN = "OPEN"
+    FULL = "FULL"
+    CANCELLED = "CANCELLED"
+    COMPLETED = "COMPLETED"
+    REMOVED = "REMOVED"          # moderation only
+
+
+class Experience(BaseDocument):
+    host_user_id: str
+    title: str
+    category: str
+    description: Optional[str] = None
+    visibility: str = "PUBLIC"
+    looking_for_company: bool = True
+    # Happens inside the Alexander world: references existing geography only.
+    city_id: Optional[str] = None
+    city_name: Optional[str] = None
+    country_name: Optional[str] = None
+    place_id: Optional[str] = None
+    place_name: Optional[str] = None
+    starts_at: Optional[str] = None
+    duration_minutes: int = 60
+    capacity: int = 2
+    participant_count: int = 1
+    status: str = ExperienceStatus.OPEN.value
+    interests: list[str] = Field(default_factory=list)
+    moderation_note: Optional[str] = None
+
+
+class ExperienceParticipant(BaseDocument):
+    experience_id: str
+    user_id: str
+    role: str = "GUEST"          # HOST | GUEST
+    status: str = "JOINED"       # JOINED | LEFT
+
+
+class ExperienceInvitation(BaseDocument):
+    experience_id: str
+    inviter_user_id: str
+    invitee_user_id: str
+    message: Optional[str] = None
+    status: str = "PENDING"      # PENDING | ACCEPTED | DECLINED | CANCELLED
+    responded_at: Optional[str] = None
+
+
+class Verification(BaseDocument):
+    """Future trust architecture. No provider is integrated — records are system-set only."""
+
+    user_id: str
+    kind: str                    # config.VERIFICATION_KINDS
+    status: str = "UNVERIFIED"   # UNVERIFIED | PENDING | VERIFIED | REJECTED
+    provider: Optional[str] = None
+    verified_at: Optional[str] = None
+
+
+# ---------- Social discovery request payloads ----------
+
+class PeopleProfileUpdateRequest(BaseModel):
+    headline: Optional[str] = Field(default=None, max_length=DIGITAL_TITLE_MAX_LENGTH)
+    intro: Optional[str] = Field(default=None, max_length=400)
+    birth_date: Optional[str] = Field(default=None, max_length=10)
+    home_city: Optional[str] = Field(default=None, max_length=60)
+    home_country: Optional[str] = Field(default=None, max_length=60)
+    languages: Optional[list[str]] = None
+    interests: Optional[list[str]] = None
+    looking_for: Optional[list[str]] = None
+    personality: Optional[str] = Field(default=None, max_length=280)
+    lifestyle_tags: Optional[list[str]] = None
+    occupation: Optional[str] = Field(default=None, max_length=80)
+    education: Optional[str] = Field(default=None, max_length=80)
+    travel_interests: Optional[list[str]] = None
+
+
+class DatingProfileUpdateRequest(BaseModel):
+    enabled: Optional[bool] = None
+    visibility: Optional[str] = None
+    intent: Optional[str] = None
+    gender: Optional[str] = None
+    show_gender: Optional[bool] = None
+    interested_in: Optional[list[str]] = None
+    age_min: Optional[int] = Field(default=None, ge=18, le=100)
+    age_max: Optional[int] = Field(default=None, ge=18, le=100)
+    ideal_connection: Optional[str] = Field(default=None, max_length=280)
+    relationship_preferences: Optional[list[str]] = None
+    activities: Optional[list[str]] = None
+    conversation_starters: Optional[list[str]] = None
+    boundaries: Optional[str] = Field(default=None, max_length=280)
+
+
+class InterestRequest(BaseModel):
+    alexander_id: str = Field(min_length=3, max_length=64)
+
+
+class CreateExperienceRequest(BaseModel):
+    title: str = Field(min_length=3, max_length=90)
+    category: str = Field(min_length=3, max_length=32)
+    description: Optional[str] = Field(default=None, max_length=800)
+    visibility: str = "PUBLIC"
+    looking_for_company: bool = True
+    city_id: Optional[str] = Field(default=None, max_length=64)
+    place_id: Optional[str] = Field(default=None, max_length=64)
+    starts_at: Optional[str] = Field(default=None, max_length=40)
+    duration_minutes: int = Field(default=60, ge=15, le=24 * 60)
+    capacity: int = Field(default=2, ge=2, le=50)
+    interests: Optional[list[str]] = None
+    invite_alexander_id: Optional[str] = Field(default=None, max_length=64)
+    invite_message: Optional[str] = Field(default=None, max_length=280)
+
+
+class ExperienceInviteRequest(BaseModel):
+    alexander_id: str = Field(min_length=3, max_length=64)
+    message: Optional[str] = Field(default=None, max_length=280)
+
+
+class MessageReactionRequest(BaseModel):
+    emoji: Optional[str] = Field(default=None, max_length=8)
+
+
+class ConversationMuteRequest(BaseModel):
+    muted: bool = True
+
+
+class ExperienceModerationRequest(BaseModel):
+    action: str = Field(pattern="^(REMOVE|RESTORE)$")
+    note: Optional[str] = Field(default=None, max_length=300)

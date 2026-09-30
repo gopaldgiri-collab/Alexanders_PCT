@@ -25,7 +25,8 @@ async def create_report(reporter_user_id: str, payload, ip: str | None = None) -
     reported_user_id = None
     target_id = payload.target_id
 
-    if target_type in (ReportTargetType.CITIZEN.value, ReportTargetType.PROFILE.value):
+    if target_type in (ReportTargetType.CITIZEN.value, ReportTargetType.PROFILE.value,
+                       ReportTargetType.DATING_PROFILE.value):
         if not payload.alexander_id:
             raise invalid_report_target("Choose the citizen you want to report.")
         identity = await social_service.resolve_citizen(payload.alexander_id)
@@ -63,6 +64,13 @@ async def create_report(reporter_user_id: str, payload, ip: str | None = None) -
         if not business:
             raise invalid_report_target("This business does not exist.")
         reported_user_id = business["founder_user_id"]
+    elif target_type == ReportTargetType.EXPERIENCE.value:
+        if not target_id:
+            raise invalid_report_target("Choose the experience you want to report.")
+        experience = await db.experiences.find_one({"_id": target_id}, {"host_user_id": 1})
+        if not experience:
+            raise invalid_report_target("This experience does not exist.")
+        reported_user_id = experience["host_user_id"]
     else:
         raise invalid_report_target()
 

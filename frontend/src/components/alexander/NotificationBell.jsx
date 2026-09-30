@@ -15,10 +15,19 @@ export const notificationRoute = (item) => {
     case "NEW_MESSAGE":
       return `/messages?conversation=${item.target_id}`;
     case "CONNECTION_REQUEST":
-      return "/citizens?tab=requests";
+      return "/connections?tab=requests";
+    case "MATCHED":
+      return item.metadata?.alexander_id ? `/person/${item.metadata.alexander_id}` : "/connections?tab=matches";
+    case "PROFILE_LIKED":
+    case "PROFILE_VIEWED":
+      return "/discover";
+    case "EXPERIENCE_INVITE":
+    case "EXPERIENCE_JOINED":
+    case "EXPERIENCE_ACCEPTED":
+      return item.target_id ? `/experiences/${item.target_id}` : "/experiences";
     case "CONNECTION_ACCEPTED":
     case "NEW_FOLLOWER":
-      return item.actor?.alexander_id ? `/citizen/${item.actor.alexander_id}` : "/notifications";
+      return item.actor?.alexander_id ? `/person/${item.actor.alexander_id}` : "/notifications";
     default:
       return "/notifications";
   }

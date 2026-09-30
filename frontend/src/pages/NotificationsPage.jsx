@@ -19,7 +19,13 @@ const TYPE_LABELS = {
   NEW_MESSAGE: "New message",
   BADGE_EARNED: "Badge earned",
   REPORT_UPDATE: "Report update",
-  SYSTEM: "Alexander",
+  SYSTEM: "Alexanders.life",
+  PROFILE_VIEWED: "Profile view",
+  PROFILE_LIKED: "Someone likes you",
+  MATCHED: "It's a match",
+  EXPERIENCE_INVITE: "Experience invitation",
+  EXPERIENCE_JOINED: "Someone joined your experience",
+  EXPERIENCE_ACCEPTED: "Invitation accepted",
 };
 
 export default function NotificationsPage() {

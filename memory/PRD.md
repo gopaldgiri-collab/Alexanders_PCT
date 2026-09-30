@@ -325,3 +325,71 @@ declared before dynamic ones. No runtime testing, no service start, no database 
 
 ## Next tasks
 Stop at Phase 7. Phase 8 only on explicit instruction.
+
+---
+
+# PRODUCT PIVOT — Alexanders.life: Meet. Connect. Date. Live. (2026-09)
+
+## Positioning
+Alexanders.life is now a **people-first social discovery platform** (dating, friendship, discovery,
+experiences) with the original Alexander digital life (world, travel, homes, assets, work, business,
+wallet) preserved underneath as the "LIVE" experience layer. Nothing was deleted, reset or rebuilt.
+
+## Backend (additive only)
+- `config.py`: flags `PEOPLE_PROFILES_ENABLED`, `DISCOVERY_ENABLED`, `MATCHING_ENABLED`, `DATING_ENABLED`,
+  `PROFILE_VIEWS_ENABLED`, `CHAT_REACTIONS_ENABLED`, `SOCIAL_EXPERIENCES_ENABLED` (dedicated — `EVENTS`,
+  `BRANDS`, `AI_WORLD` stay False), `VERIFICATION_ENABLED` (False, model only). Catalogs: interests,
+  lifestyle, languages, looking-for, dating intents, experience categories, `MINIMUM_AGE = 18`,
+  transparent `MATCH_SIGNAL_WEIGHTS`, `VERIFICATION_KINDS`.
+- Models: `CitizenProfile` extended in place (birth_date [private], home_city/country [general only],
+  languages, interests, looking_for, personality, lifestyle_tags, occupation, education, travel_interests).
+  `UserSettings` extended (show_age, show_location, allow_experience_invites_from, record_profile_views,
+  show_experiences). `RelationshipKind` + `INTEREST` / `PASS` on the ONE relationship graph (mutual
+  INTEREST = MATCHED). New collections: `dating_profiles`, `profile_interactions`, `experiences`,
+  `experience_participants`, `experience_invitations`, `verifications`. New notification types
+  (PROFILE_VIEWED, PROFILE_LIKED, MATCHED, EXPERIENCE_INVITE/JOINED/ACCEPTED) and report reasons/targets
+  (UNWANTED_CONTACT, SUSPICIOUS_BEHAVIOR, UNDERAGE; EXPERIENCE, DATING_PROFILE).
+- Services: `profile_service` (people profile, 18+ validation, completeness, verification states,
+  anonymous profile views), `matching_service` (transparent pure-function signals + reasons, dating
+  hard filters both directions, conversation starters — explicitly not AI), `discovery_service`
+  (pool → Phase 5 privacy/block filter → mode → filters → scoring → people cards; sections; social world
+  city counts), `dating_service` (opt-in profile, interest/match/pass, anonymous "someone liked you"),
+  `experience_service` (create/join/leave/cancel/invite/respond, visibility + invite permissions + blocks,
+  admin moderation).
+- Reused & extended: `social_service.can_message` (a match opens messaging under CONNECTIONS_ONLY),
+  `social_service.block` (also ends INTEREST + pending experience invites), `messaging_service`
+  (reactions, mute, muted conversations skip notifications), `report_service` (experience/dating
+  targets), `onboarding_service` (`save_people`; completion requires an adult date of birth).
+- APIs (`routers/people.py`): `/api/people/{options,me,me/completeness,me/verification,{id},{id}/chat-context}`,
+  `/api/discover{,/people,/recommended,/nearby,/world,/home,/pass}`, `/api/dating/profile` (GET/POST/PATCH),
+  `/api/matches` (GET/POST/DELETE), `/api/experiences{,/categories,/mine,/invitations,...}`,
+  `/api/messages/{id}/reactions`, `/api/conversations/{id}/mute`, `/api/onboarding/people`,
+  admin `/api/admin/safety/{overview,experiences}` (never message content). 246 routes register.
+- No migration needed: new settings/profile fields default through the models; indexes are additive.
+
+## Frontend
+- People-first IA: primary nav Home · Discover · Connections · Messages · Experiences · World · Profile;
+  secondary My Life · My Assets · Work · Business · Wallet · Settings; mobile bottom tab bar;
+  header no longer shows the ALEX balance.
+- New pages: `Discover` (modes DATE/CONNECT/DISCOVER/LIVE, full filters, 5 sections), `PersonProfile`
+  (/person/:id and /citizen/:id; old profile kept at /citizen/:id/life), `MyProfile` (/profile — about,
+  intent, interests, lifestyle, work, dating profile; old page kept at /profile/identity), `Connections`
+  (connections/requests/matches), `Experiences` + `ExperienceDetail`, 7-step people-first `Onboarding`
+  (lands in /discover), people-first `Dashboard` (/api/discover/home).
+- Components: `components/people/PeopleUI.jsx` (PersonCard, ModeTiles, ChipPicker, CompletenessCard…),
+  `ExperienceUI.jsx` (ExperienceCard, Create/Invite dialogs), `SocialWorld.jsx` (World page header).
+- Messages: shared-interest banner, conversation starters, reactions, delete, mute, invite to experience,
+  report. Settings: new privacy controls. Register: 18+ confirmation.
+- Marketing: new Home (MEET YOUR PEOPLE. FIND YOUR WORLD.), `/discover`, `/dating`, `/friendship`,
+  `/experiences` public pages (logged-in users get the app), repositioned nav/footer/FAQ/How-it-works/
+  About/World/Life copy, SEO title "Alexanders.life — Meet. Connect. Date. Live." Old /properties,
+  /business, /economy kept as supporting pages.
+
+## Verified (static only — user forbade tests, screenshots, installs, deployment)
+Python lint clean; ESLint clean; FastAPI app imports with 246 routes; frontend dev server compiles.
+No runtime/API/UI testing performed.
+
+## Backlog
+Admin console UI for safety overview, real verification provider, AI recommendation engine plugged into
+`matching_service.SIGNALS`, experience chat threads, photo galleries (multiple photos), "who liked me"
+premium-free reveal rules, scheduled completion of past experiences.

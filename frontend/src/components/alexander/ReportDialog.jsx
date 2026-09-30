@@ -16,6 +16,9 @@ const REASONS = [
   { value: "IMPERSONATION", label: "Impersonation" },
   { value: "SCAM", label: "Scam" },
   { value: "INAPPROPRIATE_CONTENT", label: "Inappropriate content" },
+  { value: "UNWANTED_CONTACT", label: "Unwanted contact" },
+  { value: "SUSPICIOUS_BEHAVIOR", label: "Suspicious behavior" },
+  { value: "UNDERAGE", label: "May be under 18" },
   { value: "OTHER", label: "Other" },
 ];
 

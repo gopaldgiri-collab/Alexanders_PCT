@@ -17,8 +17,8 @@ from app.migrations import run_all as run_migrations  # noqa: E402
 from app.world_seed import seed_world_assets  # noqa: E402
 from app.world_geography_seed import seed_world_geography  # noqa: E402
 from app.routers import (  # noqa: E402
-    admin, assets, auth, avatar, business, marketplace, onboarding, platform, profile, social,
-    wallet, work, world,
+    admin, assets, auth, avatar, business, marketplace, onboarding, people, platform, profile,
+    social, wallet, work, world,
 )
 from app.services import storage_service  # noqa: E402
 
@@ -26,14 +26,14 @@ logging.basicConfig(level=logging.INFO,
                     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger("alexander")
 
-app = FastAPI(title="Alexander API", version="1.0.0-phase7")
+app = FastAPI(title="Alexander API", version="2.0.0-social")
 
 api_router = APIRouter(prefix="/api")
 
 
 @api_router.get("/")
 async def root():
-    return {"platform": "Alexander", "phase": 1, "status": "ok"}
+    return {"platform": "Alexanders.life", "tagline": "Meet. Connect. Date. Live.", "status": "ok"}
 
 
 api_router.include_router(auth.router)
@@ -58,7 +58,15 @@ api_router.include_router(work.challenges_router)
 api_router.include_router(work.products_router)
 api_router.include_router(business.router)
 api_router.include_router(work.command_router)
+# Social discovery pivot — people, discovery, dating, experiences, chat extensions.
+api_router.include_router(people.people_router)
+api_router.include_router(people.discover_router)
+api_router.include_router(people.dating_router)
+api_router.include_router(people.matches_router)
+api_router.include_router(people.experiences_router)
+api_router.include_router(people.chat_router)
 api_router.include_router(avatar.router)
+api_router.include_router(people.safety_admin_router)
 api_router.include_router(admin.router)
 api_router.include_router(platform.router)
 app.include_router(api_router)

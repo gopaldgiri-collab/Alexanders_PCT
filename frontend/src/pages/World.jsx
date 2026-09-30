@@ -7,6 +7,7 @@ import { AlexBalance } from "@/components/alexander/AlexBalance";
 import { EmptyState, ErrorState, InlineLoader } from "@/components/alexander/States";
 import { Button } from "@/components/ui/button";
 import { api, apiMessage } from "@/lib/api";
+import { SocialWorld } from "@/components/people/SocialWorld";
 
 export default function World() {
   const [explore, setExplore] = useState(null);
@@ -38,9 +39,10 @@ export default function World() {
 
   return (
     <div data-testid="world-page" className="space-y-12">
+      <SocialWorld />
       <section>
-        <p className="eyebrow mb-4">Explore Alexander</p>
-        <h1 className="display text-4xl text-slate-100 sm:text-5xl">The world is yours to explore.</h1>
+        <p className="eyebrow mb-4">Places, properties & businesses</p>
+        <h1 className="display text-4xl text-slate-100 sm:text-5xl">Explore the places behind the people.</h1>
         <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-400">
           Countries, cities, districts and places across the Alexander world. Travel freely — your
           holdings stay exactly where they are.

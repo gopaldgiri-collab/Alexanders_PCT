@@ -16,7 +16,7 @@ from ..errors import (
 )
 from ..models import (
     Conversation, ConversationReadState, ConversationStatus, Message, MessageStatus,
-    NotificationType, pair_key, utcnow_iso,
+    NotificationType, new_id, pair_key, utcnow_iso,
 )
 from . import audit_service, notification_service, social_service
 
@@ -99,7 +99,58 @@ def message_view(doc: dict, viewer_user_id: str) -> dict:
         "deleted": deleted,
         "created_at": doc.get("created_at"),
         "edited_at": doc.get("edited_at"),
+        # Reactions are aggregated; only the viewer's own reaction is identified.
+        "reactions": {} if deleted else _reaction_counts(doc.get("reactions") or {}),
+        "my_reaction": None if deleted else (doc.get("reactions") or {}).get(viewer_user_id),
     }
+
+
+ALLOWED_REACTIONS = ["❤️", "😂", "😮", "👍", "🔥", "🙏"]
+
+
+def _reaction_counts(reactions: dict) -> dict:
+    counts: dict = {}
+    for emoji in reactions.values():
+        counts[emoji] = counts.get(emoji, 0) + 1
+    return counts
+
+
+async def react(user_id: str, message_id: str, emoji: str | None) -> dict:
+    """Participants only. `emoji=None` removes the viewer's reaction."""
+    doc = await db.messages.find_one({"_id": message_id})
+    if not doc or doc.get("status") == MessageStatus.DELETED.value:
+        raise message_not_found()
+    conversation = await _require_participant(doc["conversation_id"], user_id)
+    other = _other_participant(conversation, user_id)
+    if other and await social_service.is_blocked(user_id, other):
+        raise interaction_not_allowed()
+    social_service.limit("reaction", user_id)
+    if emoji:
+        if emoji not in ALLOWED_REACTIONS:
+            raise messages_not_accepted()
+        await db.messages.update_one({"_id": message_id},
+                                     {"$set": {f"reactions.{user_id}": emoji}})
+    else:
+        await db.messages.update_one({"_id": message_id},
+                                     {"$unset": {f"reactions.{user_id}": ""}})
+    return message_view(await db.messages.find_one({"_id": message_id}), user_id)
+
+
+async def set_muted(user_id: str, conversation_id: str, muted: bool) -> dict:
+    await _require_participant(conversation_id, user_id)
+    await db.conversation_read_states.update_one(
+        {"conversation_id": conversation_id, "user_id": user_id},
+        {"$set": {"muted": bool(muted), "updated_at": utcnow_iso()},
+         "$setOnInsert": {"_id": new_id(), "created_at": utcnow_iso()}},
+        upsert=True,
+    )
+    return {"conversation_id": conversation_id, "muted": bool(muted)}
+
+
+async def is_muted(user_id: str, conversation_id: str) -> bool:
+    state = await db.conversation_read_states.find_one(
+        {"conversation_id": conversation_id, "user_id": user_id}, {"muted": 1})
+    return bool((state or {}).get("muted"))
 
 
 async def send_message(sender_user_id: str, payload, ip: str | None = None) -> dict:
@@ -160,13 +211,14 @@ async def send_message(sender_user_id: str, payload, ip: str | None = None) -> d
     await mark_read(conversation.id, sender_user_id)
 
     sender_alexander_id = await social_service.alexander_id_of(sender_user_id)
-    await notification_service.create(
-        recipient_user_id=recipient_user_id,
-        notification_type=NotificationType.NEW_MESSAGE.value,
-        actor_user_id=sender_user_id, target_type="CONVERSATION", target_id=conversation.id,
-        message=f"{sender_alexander_id} sent you a message.",
-        event_key=f"NEW_MESSAGE:{conversation.id}:{recipient_user_id}", refresh=True,
-    )
+    if not await is_muted(recipient_user_id, conversation.id):
+        await notification_service.create(
+            recipient_user_id=recipient_user_id,
+            notification_type=NotificationType.NEW_MESSAGE.value,
+            actor_user_id=sender_user_id, target_type="CONVERSATION", target_id=conversation.id,
+            message=f"{sender_alexander_id} sent you a message.",
+            event_key=f"NEW_MESSAGE:{conversation.id}:{recipient_user_id}", refresh=True,
+        )
     # Content is deliberately excluded from the audit trail.
     await audit_service.record(
         audit_service.MESSAGE_SENT, actor_user_id=sender_user_id,
@@ -196,6 +248,7 @@ async def conversation_view(doc: dict, viewer_user_id: str) -> dict:
         "message_count": conversation.message_count,
         "unread": await _unread_for(conversation.id, viewer_user_id),
         "restricted": bool(restricted),
+        "muted": await is_muted(viewer_user_id, conversation.id),
         "can_message": (not restricted) and bool(other) and
         await social_service.can_message(viewer_user_id, other),
     }

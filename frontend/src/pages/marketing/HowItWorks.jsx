@@ -11,14 +11,14 @@ export default function HowItWorks() {
     <PublicShell seo={{
       title: "How It Works — Alexanders.life",
       description:
-        "Seven steps into your Alexander life: become an Alexander, receive 1,000,000 ALEX, choose your world, buy your first asset, work and create, grow your reputation and build a digital empire.",
+        "Create your Alexander, build your profile, choose what you want, discover people, connect, chat, do something together and live your digital life.",
       image: MARKETING_IMAGES.penthouse,
       path: "/how-it-works",
     }}>
       <Section className="pt-14">
         <SectionIntro eyebrow="How it works"
-          title="Seven steps into another life."
-          lead="No wealth required, no real-world identity exposed. Just a name, a million ALEX and a world waiting to be claimed." />
+          title="From your first hello to a shared life."
+          lead="Create your Alexander → build your profile → choose what you want → discover people → connect → chat → meet → experience → build relationships → live your digital life." />
         <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {HOW_IT_WORKS_STEPS.map((step, index) => (
             <StepBlock key={step.step} index={index} title={step.title} copy={step.copy}

@@ -17,8 +17,8 @@ export default function Life() {
     }}>
       <Section className="pt-14">
         <SectionIntro eyebrow="Your life"
-          title="Live the life you imagined."
-          lead="Alexanders.life is not a list of things to buy. It is somewhere to be somebody — with a home, a routine, a circle and an ambition." />
+          title="Your digital life is bigger when you share it."
+          lead="Homes, travel, work, businesses, experiences and the things you own — all of it better with the people you meet on Alexanders.life." />
         <Reveal className="mt-14">
           <Shot src={MARKETING_IMAGES.villa} alt="A luxury villa with a pool" ratio="aspect-[16/9]" priority />
         </Reveal>
@@ -49,7 +49,7 @@ export default function Life() {
           <div className="lg:col-span-6">
             <SectionIntro eyebrow="The point of it all"
               title="A life is made of people, not possessions."
-              lead="Follow citizens, connect, message, work together, hire each other and build a reputation that arrives before you do." />
+              lead="Meet people, connect, chat, do things together, work together and build relationships that last." />
             <Reveal className="mt-10">
               <PrimaryCta testId="life-cta-become" />
             </Reveal>

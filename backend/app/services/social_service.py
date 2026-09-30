@@ -201,7 +201,11 @@ async def can_message(viewer_user_id: str, target_user_id: str) -> bool:
     if permission == "NOBODY":
         return False
     if permission == "CONNECTIONS_ONLY":
-        return await are_connected(viewer_user_id, target_user_id)
+        if await are_connected(viewer_user_id, target_user_id):
+            return True
+        # Dating layer: a mutual match (INTEREST both ways) opens the conversation.
+        from . import dating_service
+        return await dating_service.is_matched(viewer_user_id, target_user_id)
     return True
 
 
@@ -504,6 +508,20 @@ async def block(viewer_user_id: str, alexander_id: str, ip: str | None = None) -
          "status": {"$in": ACTIVE_CONNECTION_STATES}},
         {"$set": {"status": RelationshipStatus.REMOVED.value, "ended_at": now,
                   "updated_at": now}},
+    )
+    await db.relationships.update_many(
+        {"kind": {"$in": [RelationshipKind.INTEREST.value]},
+         "$or": [{"actor_user_id": viewer_user_id, "target_user_id": target_user_id},
+                 {"actor_user_id": target_user_id, "target_user_id": viewer_user_id}],
+         "status": RelationshipStatus.ACTIVE.value},
+        {"$set": {"status": RelationshipStatus.REMOVED.value, "ended_at": now,
+                  "updated_at": now}},
+    )
+    await db.experience_invitations.update_many(
+        {"$or": [{"inviter_user_id": viewer_user_id, "invitee_user_id": target_user_id},
+                 {"inviter_user_id": target_user_id, "invitee_user_id": viewer_user_id}],
+         "status": "PENDING"},
+        {"$set": {"status": "CANCELLED", "updated_at": now}},
     )
     await db.conversations.update_one(
         {"pair": pair_key(viewer_user_id, target_user_id)},

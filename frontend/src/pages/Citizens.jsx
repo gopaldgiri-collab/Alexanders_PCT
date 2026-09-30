@@ -21,9 +21,9 @@ const TABS = [
 ];
 
 const CATEGORIES = [
-  { value: "ALL", label: "All citizens" },
+  { value: "ALL", label: "Everyone" },
   { value: "NEARBY", label: "Nearby" },
-  { value: "RECENTLY_JOINED", label: "New citizens" },
+  { value: "RECENTLY_JOINED", label: "New people" },
   { value: "RECENTLY_ACTIVE", label: "Recently active" },
   { value: "EXPLORERS", label: "Explorers" },
   { value: "COLLECTORS", label: "Collectors" },
@@ -37,7 +37,7 @@ const SECTION_LABELS = {
   recently_active: "Recently active",
   explorers: "Explorers",
   collectors: "Collectors",
-  popular: "Popular citizens",
+  popular: "Popular people",
   property_owners: "Property owners",
 };
 
@@ -118,13 +118,13 @@ export default function Citizens() {
         <p className="eyebrow mb-3">Digital society</p>
         <h1 className="display text-3xl text-slate-100 sm:text-4xl">Citizens</h1>
         <p className="mt-3 max-w-2xl text-sm text-slate-400">
-          Millions of anonymous citizens live their own digital lives inside Alexander. Explore who
+          People from everywhere live their digital lives on Alexanders.life. Explore who
           is near you, follow their journeys and build your connections.
         </p>
         {currentCity && (
           <p className="mono mt-4 text-[10px] uppercase tracking-[0.18em] text-gold-light"
             data-testid="citizens-city-population">
-            {currentCity} · {discover?.citizen_count?.toLocaleString?.() ?? discover?.citizen_count} citizens
+            {currentCity} · {discover?.citizen_count?.toLocaleString?.() ?? discover?.citizen_count} people
           </p>
         )}
       </section>
@@ -149,8 +149,8 @@ export default function Citizens() {
       {!loading && !error && tab === "discover" && (
         <div className="space-y-12" data-testid="citizens-discover">
           {Object.entries(discover?.sections || {}).every(([, items]) => !items?.length) ? (
-            <EmptyState title="No citizens to discover yet."
-              message="As more citizens enter Alexander, this is where you will meet them."
+            <EmptyState title="No one to discover yet."
+              message="As more people join Alexanders.life, this is where you will meet them."
               testId="citizens-discover-empty" />
           ) : (
             Object.entries(discover?.sections || {}).map(([key, items]) => (
@@ -221,7 +221,7 @@ export default function Citizens() {
               </div>
             </>
           ) : (
-            <EmptyState title="No citizens match this search."
+            <EmptyState title="No one matches this search."
               message="Citizens who keep a private profile do not appear in the directory."
               testId="citizens-directory-empty" />
           )}

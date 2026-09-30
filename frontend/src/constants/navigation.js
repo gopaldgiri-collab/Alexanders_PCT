@@ -1,88 +1,77 @@
+/**
+ * People-first information architecture (Meet. Connect. Date. Live.).
+ * Every existing module keeps its route — the digital-life features simply move
+ * into the secondary "My Life" area instead of dominating the interface.
+ */
 export const NAV_MODULES = [
   { id: "home", label: "Home", path: "/dashboard", enabled: true },
-  { id: "world", label: "World", path: "/world", enabled: true },
-  { id: "citizens", label: "Citizens", path: "/citizens", enabled: true },
-  { id: "market", label: "Market", path: "/market", enabled: true },
-  { id: "assets", label: "Assets", path: "/assets", enabled: true },
-  { id: "myhome", label: "My Home", path: "/my-home", enabled: true },
+  { id: "discover", label: "Discover", path: "/discover", enabled: true },
+  { id: "connections", label: "Connections", path: "/connections", enabled: true },
   { id: "messages", label: "Messages", path: "/messages", enabled: true, badge: "social" },
-  { id: "work", label: "Work", path: "/work", enabled: true },
-  { id: "skills", label: "Skills", path: "/skills", enabled: true },
-  { id: "products", label: "Create", path: "/products", enabled: true },
-  { id: "wallet", label: "Wallet", path: "/wallet", enabled: true },
+  { id: "experiences", label: "Experiences", path: "/experiences", enabled: true },
+  { id: "world", label: "World", path: "/world", enabled: true },
   { id: "profile", label: "Profile", path: "/profile", enabled: true },
-  { id: "business", label: "Business", path: "/business", enabled: true,
-    description: "Company formation, treasury and digital empires." },
-  { id: "events", label: "Events", path: "/events", enabled: false, badge: "Phase 8",
-    description: "Global summits, launches and live world moments." },
+  // Secondary — My Life
+  { id: "myhome", label: "My Life", path: "/my-home", enabled: true, secondary: true },
+  { id: "assets", label: "My Assets", path: "/assets", enabled: true, secondary: true },
+  { id: "work", label: "Work", path: "/work", enabled: true, secondary: true },
+  { id: "business", label: "Business", path: "/business", enabled: true, secondary: true,
+    description: "Build something and meet people through it." },
+  { id: "wallet", label: "Wallet", path: "/wallet", enabled: true, secondary: true },
+  { id: "market", label: "Marketplace", path: "/market", enabled: true, secondary: true },
+  { id: "skills", label: "Skills", path: "/skills", enabled: true, secondary: true },
+  { id: "products", label: "Create", path: "/products", enabled: true, secondary: true },
+  { id: "events", label: "Events", path: "/events", enabled: false, badge: "Later",
+    description: "Reserved — social experiences cover this today." },
 ];
 
-/** Primary shell navigation: World · Market · Life · People. */
-export const PRIMARY_NAV_IDS = ["home", "world", "work", "business", "market", "citizens",
-  "messages"];
+export const PRIMARY_NAV_IDS = ["home", "discover", "connections", "messages", "experiences",
+  "world", "profile"];
+export const PRIMARY_NAV = NAV_MODULES.filter((m) => PRIMARY_NAV_IDS.includes(m.id));
 
-/**
- * Grouped left-hand navigation for the Digital Life Command Center.
- * Sections mirror the citizen's life: their world, their society, their work
- * and their creations. Existing routes are reused — nothing is duplicated.
- */
+export const SECONDARY_NAV = [
+  { id: "myhome", label: "My Life", path: "/my-home" },
+  { id: "assets", label: "My Assets", path: "/assets" },
+  { id: "work", label: "Work", path: "/work" },
+  { id: "business", label: "Business", path: "/business" },
+  { id: "wallet", label: "Wallet", path: "/wallet" },
+  { id: "settings", label: "Settings", path: "/settings" },
+];
+
+/** Left-hand navigation: people first, then the digital life underneath. */
 export const SIDEBAR_SECTIONS = [
   {
-    id: "my-world",
-    label: "My World",
+    id: "social",
+    label: "People",
     items: [
-      { id: "home", label: "Dashboard", path: "/dashboard" },
+      { id: "home", label: "Home", path: "/dashboard" },
+      { id: "discover", label: "Discover", path: "/discover" },
+      { id: "connections", label: "Connections", path: "/connections" },
+      { id: "messages", label: "Messages", path: "/messages" },
+      { id: "experiences", label: "Experiences", path: "/experiences" },
       { id: "world", label: "World", path: "/world" },
-      { id: "myhome", label: "My Home", path: "/my-home" },
+      { id: "profile", label: "Profile", path: "/profile" },
+    ],
+  },
+  {
+    id: "life",
+    label: "My Life",
+    items: [
+      { id: "myhome", label: "My Life", path: "/my-home" },
       { id: "assets", label: "My Assets", path: "/assets" },
       { id: "market", label: "Marketplace", path: "/market" },
+      { id: "work", label: "Work", path: "/work" },
+      { id: "skills", label: "Skills", path: "/skills" },
+      { id: "products", label: "Create", path: "/products" },
+      { id: "business", label: "Business", path: "/business" },
       { id: "wallet", label: "Wallet", path: "/wallet" },
     ],
   },
   {
-    id: "society",
-    label: "Society",
+    id: "account",
+    label: "Account",
     items: [
-      { id: "citizens", label: "Citizens", path: "/citizens" },
-      { id: "connections", label: "Connections", path: "/citizens?tab=connections" },
-      { id: "messages", label: "Messages", path: "/messages" },
       { id: "notifications", label: "Notifications", path: "/notifications" },
-    ],
-  },
-  {
-    id: "work",
-    label: "Work",
-    items: [
-      { id: "work", label: "Work Market", path: "/work" },
-      { id: "mywork", label: "My Work", path: "/work?tab=mine" },
-      { id: "skills", label: "Skills", path: "/skills" },
-      { id: "learning", label: "Learning", path: "/skills?tab=learning" },
-    ],
-  },
-  {
-    id: "business",
-    label: "Business",
-    items: [
-      { id: "business", label: "Discover", path: "/business" },
-      { id: "mybusinesses", label: "My Businesses", path: "/business/mine" },
-      { id: "createbusiness", label: "Create Business", path: "/business/new" },
-      { id: "businessjobs", label: "Opportunities", path: "/work?tab=market" },
-    ],
-  },
-  {
-    id: "create",
-    label: "Create",
-    items: [
-      { id: "products", label: "Digital Products", path: "/products" },
-      { id: "myproducts", label: "My Creations", path: "/products?tab=mine" },
-      { id: "creatework", label: "Post Work", path: "/work?tab=create" },
-    ],
-  },
-  {
-    id: "system",
-    label: "System",
-    items: [
-      { id: "profile", label: "My Profile", path: "/profile" },
       { id: "settings", label: "Settings", path: "/settings" },
     ],
   },

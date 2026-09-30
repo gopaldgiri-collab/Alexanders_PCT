@@ -266,6 +266,27 @@ async def ensure_indexes():
     await db.digital_products.create_index([("business_id", 1), ("status", 1)])
     await db.wallets.create_index("account_type")
 
+    # Social discovery pivot — additive collections and indexes only.
+    await db.citizen_profiles.create_index("interests")
+    await db.citizen_profiles.create_index("looking_for")
+    await db.citizen_profiles.create_index("home_city")
+    await db.dating_profiles.create_index("user_id", unique=True)
+    await db.dating_profiles.create_index([("enabled", 1), ("intent", 1)])
+    await db.profile_interactions.create_index(
+        [("kind", 1), ("actor_user_id", 1), ("target_user_id", 1), ("day", 1)], unique=True)
+    await db.profile_interactions.create_index([("kind", 1), ("target_user_id", 1), ("day", -1)])
+    await db.experiences.create_index([("status", 1), ("starts_at", 1)])
+    await db.experiences.create_index([("host_user_id", 1), ("status", 1)])
+    await db.experiences.create_index([("city_id", 1), ("status", 1)])
+    await db.experiences.create_index([("category", 1), ("status", 1)])
+    await db.experience_participants.create_index(
+        [("experience_id", 1), ("user_id", 1)], unique=True)
+    await db.experience_participants.create_index([("user_id", 1), ("status", 1)])
+    await db.experience_invitations.create_index(
+        [("experience_id", 1), ("invitee_user_id", 1)], unique=True)
+    await db.experience_invitations.create_index([("invitee_user_id", 1), ("status", 1)])
+    await db.verifications.create_index([("user_id", 1), ("kind", 1)], unique=True)
+
     await db.sessions.create_index("jti", unique=True)
     await db.sessions.create_index("user_id")
     await db.sessions.create_index("expires_at", expireAfterSeconds=0)

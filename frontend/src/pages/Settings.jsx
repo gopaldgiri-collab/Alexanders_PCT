@@ -24,7 +24,11 @@ const PRIVACY_FIELDS = [
 ];
 
 const SOCIAL_TOGGLES = [
-  { key: "discoverable", label: "Appear in the citizen directory", hint: "Allow other citizens to discover you." },
+  { key: "discoverable", label: "Appear in Discover", hint: "Let people find you in Discover, recommendations and search." },
+  { key: "show_age", label: "Show my age", hint: "Your date of birth is never shown — only your age." },
+  { key: "show_location", label: "Show my general location", hint: "City and country only. Precise location is never shared." },
+  { key: "show_experiences", label: "Show the experiences I host", hint: "Public experiences appear on your profile and in Experiences." },
+  { key: "record_profile_views", label: "Let people know I viewed their profile", hint: "Views are always anonymous — people only see “someone viewed your profile”." },
   { key: "show_current_city", label: "Show my current city", hint: "Still governed by your world location privacy." },
   { key: "show_online_status", label: "Show my digital presence", hint: "Online, recently active or hidden." },
   { key: "show_asset_showcase", label: "Show my featured holdings", hint: "Only assets you explicitly feature are ever shown." },
@@ -48,7 +52,7 @@ const SOCIAL_CHOICES = [
   {
     key: "allow_messages_from",
     label: "Who can message me",
-    hint: "Connections only by default.",
+    hint: "Connections and dating matches by default.",
     options: [
       { value: "ANYONE", label: "Anyone" },
       { value: "CONNECTIONS_ONLY", label: "Connections only" },
@@ -62,6 +66,16 @@ const SOCIAL_CHOICES = [
     options: [
       { value: "ANYONE", label: "Anyone" },
       { value: "CONNECTIONS_OF_CONNECTIONS", label: "Connections of connections" },
+      { value: "NOBODY", label: "Nobody" },
+    ],
+  },
+  {
+    key: "allow_experience_invites_from",
+    label: "Who can invite me to experiences",
+    hint: "Connections and matches by default.",
+    options: [
+      { value: "ANYONE", label: "Anyone" },
+      { value: "CONNECTIONS_ONLY", label: "Connections & matches" },
       { value: "NOBODY", label: "Nobody" },
     ],
   },
@@ -104,7 +118,7 @@ export default function Settings() {
     try {
       await api.delete(`/social/blocks/${alexanderId}`);
       setBlocks((current) => current.filter((entry) => entry.alexander_id !== alexanderId));
-      toast.success("Citizen unblocked.");
+      toast.success("Unblocked.");
     } catch (err) {
       toast.error(apiMessage(err));
     }

@@ -57,9 +57,38 @@ async def save_avatar(user_id: str, *, preset_id=None, media_path=None, ip=None)
     return avatar
 
 
+async def save_people(user_id: str, payload, ip=None) -> dict:
+    """People-first onboarding: about you, what you're looking for, interests, intro."""
+    from . import profile_service
+    await identity_service.ensure_identity(user_id, ip=ip)
+    result = await profile_service.update_profile(user_id, payload, ip=ip)
+    steps = {"status": OnboardingStatus.IN_PROGRESS.value}
+    if payload.birth_date or payload.home_city or payload.languages is not None:
+        steps["steps.about"] = True
+    if payload.looking_for is not None:
+        steps["steps.looking_for"] = True
+    if payload.interests is not None:
+        steps["steps.interests"] = True
+    if payload.intro is not None or payload.headline is not None:
+        steps["steps.profile"] = True
+    onboarding = await get_onboarding(user_id)
+    if onboarding.status == OnboardingStatus.COMPLETED.value:
+        steps.pop("status")
+    await _mark(user_id, steps)
+    return result
+
+
 async def complete(user_id: str, ip=None) -> dict:
     """Initializes identity + avatar + wallet + initial allocation. Idempotent."""
     onboarding = await get_onboarding(user_id)
+    if onboarding.status != OnboardingStatus.COMPLETED.value:
+        # Alexanders.life is 18+: a new member must confirm an adult date of birth.
+        from ..errors import invalid_request
+        from . import profile_service
+        profile = await db.citizen_profiles.find_one({"user_id": user_id}, {"birth_date": 1})
+        age = profile_service.age_from((profile or {}).get("birth_date"))
+        if age is None or age < 18:
+            raise invalid_request("Tell us your date of birth — Alexanders.life is for adults 18+.")
     identity = await identity_service.ensure_identity(user_id, ip=ip)
     avatar = await avatar_service.ensure_avatar(user_id)
     wallet = await wallet_service.ensure_wallet(user_id, ip=ip)

@@ -20,9 +20,9 @@ export function useEntryRoutes() {
   return {
     authenticated: Boolean(session),
     joinPath: session ? (onboarded ? "/dashboard" : "/onboarding") : "/register",
-    joinLabel: session ? "Enter Alexander's world" : "Become an Alexander",
+    joinLabel: session ? "Meet your people" : "Join Alexanders",
     enterPath: session ? (onboarded ? "/dashboard" : "/onboarding") : "/login",
-    enterLabel: session ? "Enter world" : "Enter world",
+    enterLabel: session ? "Open Alexanders" : "Log in",
   };
 }
 
@@ -162,9 +162,9 @@ export const Timeline = ({ items = [], testId }) => (
 );
 
 export const ClosingCta = ({
-  headline = "You don't need to be a billionaire.",
-  subline = "You just need to play like one.",
-  supporting = "Build your world. Build your wealth. Build your story.",
+  headline = "YOUR PEOPLE ARE OUT THERE.",
+  subline = "Find them on Alexanders.life.",
+  supporting = "Meet. Connect. Date. Live.",
 }) => (
   <section className="px-4 pb-20 sm:px-6 lg:px-12">
     <div className="lux-hero mx-auto max-w-7xl overflow-hidden rounded-3xl px-6 py-16 text-center sm:px-12 sm:py-24">
@@ -178,7 +178,7 @@ export const ClosingCta = ({
         </p>
         <p className="mx-auto mt-8 max-w-xl text-base text-slate-400">{supporting}</p>
         <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-          <PrimaryCta testId="closing-cta-become" />
+          <PrimaryCta testId="closing-cta-become">Become an Alexander</PrimaryCta>
         </div>
         <p className="mono mt-8 text-[10px] uppercase tracking-[0.26em] text-slate-500">alexanders.life</p>
       </Reveal>

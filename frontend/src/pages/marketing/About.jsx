@@ -7,9 +7,9 @@ import { Reveal } from "@/components/marketing/Motion";
 import { ALEX_DISCLAIMER, MARKETING_IMAGES } from "@/constants/marketing";
 
 const BELIEFS = [
-  { title: "Imagination should not be means-tested.", copy: "The ability to imagine a bigger life has nothing to do with a bank balance." },
-  { title: "Everybody starts at the same line.", copy: "One million ALEX, a new name and nothing else. What happens next is skill, taste and effort." },
-  { title: "A world needs people.", copy: "Ownership only means something when somebody else recognises it." },
+  { title: "People first.", copy: "The first thing you see is people — never money, never rankings." },
+  { title: "Depth over swipes.", copy: "Interests, intentions, conversations and experiences make connections real." },
+  { title: "Safety is the product.", copy: "18+, privacy controls you own, and blocks and reports that apply everywhere." },
   { title: "Anonymity is a feature.", copy: "You are an Alexander here. Your real-world identity stays yours." },
 ];
 
@@ -24,7 +24,7 @@ export default function About() {
     }}>
       <Section className="pt-14">
         <SectionIntro eyebrow="About" title="Why Alexanders?"
-          lead="Alexanders.life was created around a simple idea: what if people could experience the freedom, ambition and possibilities of extreme wealth without needing to be extremely wealthy in real life?" />
+          lead="Alexanders.life was created around a simple idea: meeting people should feel human again. Meet interesting people, make friends, find someone special — and give them something to do together in a shared digital world." />
         <Reveal delay={120} className="mt-10 max-w-3xl">
           <p className="text-base leading-relaxed text-slate-400">
             This is a digital world for imagination, competition, creation, ownership and social

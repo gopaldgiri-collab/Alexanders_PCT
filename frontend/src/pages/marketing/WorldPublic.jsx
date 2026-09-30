@@ -21,8 +21,8 @@ export default function WorldPublic() {
         <div className="grid gap-12 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-7">
             <SectionIntro eyebrow="The world"
-              title="The world is yours to explore."
-              lead="Alexander's world is organised the way the real one is — countries, cities, districts, places, buildings — and every layer of it can be visited, lived in and owned." />
+              title="Explore the world together."
+              lead="Pune, Mumbai, Dubai, London, New York and more — cities full of people to meet, places to go and experiences to share. Visit, live, host and explore together." />
           </div>
           <Reveal delay={120} className="lg:col-span-5">
             <div className="lux-card rounded-2xl p-6">
@@ -66,7 +66,7 @@ export default function WorldPublic() {
 
       <Section>
         <SectionIntro eyebrow="Cities" title="Addresses worth talking about."
-          lead="The world grows as the citizens do. These are some of the cities Alexanders gather in." />
+          lead="The world grows as its people do. These are some of the cities Alexanders meet in." />
         <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURED_CITIES.map((city, index) => (
             <Reveal key={city.name} delay={index * 50}>

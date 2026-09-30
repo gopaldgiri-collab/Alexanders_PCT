@@ -16,10 +16,15 @@ export default function Register() {
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [adult, setAdult] = useState(false);
 
   const submit = async (event) => {
     event.preventDefault();
     setError("");
+    if (!adult) {
+      setError("Alexanders.life is for adults. Please confirm you are 18 or older.");
+      return;
+    }
     if (password !== confirm) {
       setError("Passwords do not match.");
       return;
@@ -43,12 +48,12 @@ export default function Register() {
 
   return (
     <AuthLayout
-      eyebrow="Citizenship application"
-      title="Create your account."
-      subtitle="Your email is private. Alexander will issue your anonymous public identity next."
+      eyebrow="Join Alexanders · 18+"
+      title="Meet your people."
+      subtitle="Your email stays private. Next, you'll create your Alexander — your identity on Alexanders.life."
       footer={
         <>
-          Already a citizen?{" "}
+          Already an Alexander?{" "}
           <Link to="/login" data-testid="register-to-login-link" className="text-gold-light hover:underline">
             Sign in
           </Link>
@@ -76,6 +81,11 @@ export default function Register() {
             className="h-11 border-white/10 bg-white/[0.03] text-slate-100" />
         </div>
         <FormError message={error} testId="register-error" />
+        <label className="flex items-start gap-2.5 text-sm text-slate-400">
+          <input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} data-testid="register-adult-checkbox"
+            className="mt-0.5 h-4 w-4 accent-[#c8a24a]" />
+          I confirm I am 18 or older and agree to be kind, respectful and safe on Alexanders.life.
+        </label>
         <Button type="submit" disabled={busy} data-testid="register-submit-button"
           className="h-11 w-full rounded-full bg-gold text-obsidian hover:bg-gold-light active:scale-95">
           {busy ? "Creating account…" : "Create account"}

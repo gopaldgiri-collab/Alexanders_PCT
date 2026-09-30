@@ -1,374 +1,174 @@
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Briefcase, Compass, Home, MapPin, Sparkles, Users } from "lucide-react";
-import { Panel } from "@/components/alexander/Panel";
-import { CitizenRow } from "@/components/alexander/CitizenCard";
-import { InlineLoader } from "@/components/alexander/States";
-import {
-  ChallengeCard, GoldButton, QuietButton, SectionHeading, SkillProgress, StatTile,
-} from "@/components/alexander/WorkCards";
+import { ArrowRight, Building2, Briefcase, Home as HomeIcon, MapPin, MessageCircle, Sparkles } from "lucide-react";
 import { api, apiMessage } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
-import { formatAlex, formatAlexCompact, formatRelative } from "@/lib/format";
-import { toast } from "sonner";
+import { ErrorState, InlineLoader } from "@/components/alexander/States";
+import {
+  CompletenessCard, ModeTiles, PeopleGrid, PersonPhoto, SectionTitle,
+} from "@/components/people/PeopleUI";
+import { CreateExperienceDialog, ExperienceCard } from "@/components/people/ExperienceUI";
+import { cityImage, greeting } from "@/constants/people";
+import { formatRelative } from "@/lib/format";
 
-function greeting() {
-  const hour = new Date().getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
-}
+const Stat = ({ label, value, to, testId }) => (
+  <Link to={to} data-testid={testId} className="rounded-2xl border border-[#1a1509]/[0.07] bg-[#ffffff] px-4 py-3 transition hover:border-gold/40">
+    <p className="text-xl font-semibold text-slate-100">{value}</p>
+    <p className="text-[12px] text-slate-500">{label}</p>
+  </Link>
+);
 
-/**
- * The Alexander Digital Life Command Center.
- * Three zones on desktop: navigation (shell) · life · signals.
- */
 export default function Dashboard() {
   const { session } = useAuth();
   const [data, setData] = useState(null);
-  const [activity, setActivity] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [claiming, setClaiming] = useState("");
+  const [error, setError] = useState("");
+  const [creating, setCreating] = useState(false);
 
   const load = useCallback(async () => {
+    setError("");
     try {
-      const { data: payload } = await api.get("/command-center");
+      const { data: payload } = await api.get("/discover/home");
       setData(payload);
     } catch (err) {
-      toast.error(apiMessage(err));
-    } finally {
-      setLoading(false);
+      setError(apiMessage(err));
     }
-    api.get("/activity", { params: { scope: "FOLLOWING", page_size: 6 } })
-      .then(({ data: feed }) => setActivity(feed.items || [])).catch(() => setActivity([]));
   }, []);
 
   useEffect(() => { load(); }, [load]);
 
-  const claim = async (challenge) => {
-    setClaiming(challenge.challenge_code);
-    try {
-      const { data: result } = await api.post(`/challenges/${challenge.challenge_code}/claim`);
-      toast.success(`Claimed +${result.xp} XP and ${formatAlexCompact(result.alex)} ALEX.`);
-      await load();
-    } catch (err) {
-      toast.error(apiMessage(err));
-    } finally {
-      setClaiming("");
-    }
-  };
-
-  if (loading) return <InlineLoader label="Opening your command center…" />;
-
-  const alexanderId = data?.identity?.alexander_id || session?.identity?.alexander_id;
-  const wallet = data?.wealth?.wallet;
-  const portfolio = data?.wealth?.portfolio;
-  const career = data?.career || {};
-  const work = data?.work || {};
-  const creation = data?.creation || {};
-  const business = data?.business || null;
-  const world = data?.world || {};
-  const society = data?.society || {};
-  const challenges = (data?.challenges?.items || []).filter((c) => !c.claimed).slice(0, 2);
+  const name = session?.identity?.alexander_id || "Alexander";
 
   return (
-    <div data-testid="dashboard-page" className="grid grid-cols-1 gap-8 2xl:grid-cols-[minmax(0,1fr)_20rem]">
-      {/* ---------------- Zone 2: the citizen's life ---------------- */}
-      <div className="min-w-0 space-y-8">
-        <section className="lux-hero relative overflow-hidden rounded-3xl p-8 sm:p-10"
-          data-testid="dashboard-hero">
-          <p className="eyebrow mb-3">{greeting()}, {alexanderId}</p>
-          <h1 className="display max-w-xl text-3xl leading-tight text-slate-100 sm:text-4xl">
-            Build your digital empire.
-          </h1>
-          <p className="mt-3 max-w-lg text-sm leading-relaxed text-slate-500">
-            You hold {wallet ? formatAlex(wallet.total ?? wallet.balance) : "—"} ALEX
-            {career.title ? ` as a ${career.title}` : ""}
-            {world.city ? `, currently in ${world.city}` : ""}. What will you build today?
-          </p>
-
-          <dl className="mt-8 grid grid-cols-2 gap-6 sm:grid-cols-4">
-            <div>
-              <dt className="eyebrow">ALEX balance</dt>
-              <dd className="mono mt-1.5 text-lg font-semibold text-gold-deep"
-                data-testid="hero-balance">
-                {wallet ? formatAlexCompact(wallet.available ?? wallet.balance) : "—"}
-              </dd>
-            </div>
-            <div>
-              <dt className="eyebrow">Portfolio</dt>
-              <dd className="mono mt-1.5 text-lg font-semibold text-slate-100">
-                {formatAlexCompact(portfolio?.estimated_current_value)}
-              </dd>
-            </div>
-            <div>
-              <dt className="eyebrow">Career level</dt>
-              <dd className="mono mt-1.5 text-lg font-semibold text-slate-100">
-                {career.career_level ?? 1}
-              </dd>
-            </div>
-            <div>
-              <dt className="eyebrow">Earned from work</dt>
-              <dd className="mono mt-1.5 text-lg font-semibold text-slate-100">
-                {formatAlexCompact(career.lifetime_earnings)}
-              </dd>
-            </div>
-          </dl>
-
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link to="/work"><GoldButton data-testid="hero-explore-work">
-              Explore work <ArrowUpRight className="h-3 w-3" />
-            </GoldButton></Link>
-            <Link to="/world"><QuietButton data-testid="hero-explore-world">
-              Explore world
-            </QuietButton></Link>
+    <div data-testid="dashboard-page" className="space-y-12">
+      <section className="lux-hero relative overflow-hidden rounded-[2rem] p-6 sm:p-10">
+        <p className="eyebrow">Alexanders.life</p>
+        <h1 data-testid="dashboard-greeting" className="display mt-3 text-3xl text-slate-100 sm:text-5xl">
+          {greeting()}, <span className="gold-text">{name}</span>.
+        </h1>
+        <p className="mt-3 max-w-xl text-base text-slate-400 sm:text-lg">What are you looking for today?</p>
+        <div className="mt-7"><ModeTiles /></div>
+        {data?.stats && (
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <Stat label="Connections" value={data.stats.connections} to="/connections" testId="stat-connections" />
+            <Stat label="Requests waiting" value={data.stats.pending_requests} to="/connections?tab=requests" testId="stat-requests" />
+            <Stat label="Matches" value={data.stats.matches} to="/connections?tab=matches" testId="stat-matches" />
+            <Stat label="Profile views this week" value={data.stats.profile_views_week} to="/profile" testId="stat-views" />
           </div>
-        </section>
+        )}
+      </section>
 
-        <section className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <Panel className="rounded-2xl" testId="dashboard-career-card">
-            <SectionHeading eyebrow="Your career" title={career.title || "Untitled citizen"}
-              action={<Link to="/skills" className="mono text-[10px] uppercase tracking-[0.16em] text-gold-light hover:text-gold-deep">All skills</Link>} />
-            <div className="mb-5 rounded-xl border border-gold/20 bg-gold/[0.05] p-4">
-              <div className="flex items-baseline justify-between">
-                <span className="mono text-[10px] uppercase tracking-[0.16em] text-slate-500">
-                  Level {career.career_level ?? 1}
-                </span>
-                <span className="mono text-[11px] text-gold-deep">
-                  {(career.total_xp ?? 0).toLocaleString()} XP
-                </span>
-              </div>
-              <div className="progress-track mt-2 h-1.5 overflow-hidden rounded-full">
-                <div className="progress-fill h-full rounded-full"
-                  style={{ width: `${Math.min(100, Math.round(((career.total_xp || 0) % 500) / 5))}%` }} />
-              </div>
-            </div>
-            <div className="space-y-4">
-              {(career.skills || []).slice(0, 4).map((skill) => (
-                <SkillProgress key={skill.skill_code} skill={skill} compact />
-              ))}
-              {!(career.skills || []).length && (
-                <p className="text-xs text-slate-500">
-                  Complete work or learning to develop your first skills.
-                </p>
-              )}
-            </div>
-          </Panel>
+      {error && <ErrorState message={error} onRetry={load} />}
+      {!data && !error && <InlineLoader label="Finding people for you…" />}
 
-          <Panel className="rounded-2xl" testId="dashboard-work-card">
-            <SectionHeading eyebrow="Your work" title="Digital work"
-              action={<Briefcase className="h-4 w-4 text-gold" aria-hidden="true" />} />
-            <div className="grid grid-cols-2 gap-3">
-              <StatTile label="Active" value={work.summary?.active_count ?? 0} testId="work-active" />
-              <StatTile label="Applications" value={work.summary?.application_count ?? 0} />
-              <StatTile label="Completed" value={work.summary?.completed_count ?? 0} />
-              <StatTile label="Earned" accent
-                value={`${formatAlexCompact(work.summary?.lifetime_earnings)}`} hint="ALEX" />
-            </div>
-            <p className="mono mt-4 text-[10px] uppercase tracking-[0.16em] text-slate-500">
-              {work.open_listings ?? 0} opportunities open in Alexander
-            </p>
-            <Link to="/work" className="mt-4 inline-block">
-              <QuietButton data-testid="dashboard-work-cta">Explore work</QuietButton>
-            </Link>
-          </Panel>
+      {data && (
+        <>
+          <CompletenessCard completeness={data.completeness} />
 
-          <Panel className="rounded-2xl" testId="dashboard-creator-card">
-            <SectionHeading eyebrow="Your creations" title="Creator economy"
-              action={<Sparkles className="h-4 w-4 text-gold" aria-hidden="true" />} />
-            <div className="grid grid-cols-2 gap-3">
-              <StatTile label="Products" value={creation.products ?? 0} />
-              <StatTile label="Published" value={creation.published ?? 0} />
-              <StatTile label="Sales" value={creation.sales ?? 0} />
-              <StatTile label="Creator ALEX" accent
-                value={formatAlexCompact(creation.creator_earnings)} />
-            </div>
-            <Link to="/products" className="mt-4 inline-block">
-              <QuietButton data-testid="dashboard-create-cta">Create something</QuietButton>
-            </Link>
-          </Panel>
-        </section>
-
-        {business && (
-          <section>
-            <Panel className="rounded-2xl" testId="dashboard-business-card">
-              <SectionHeading eyebrow="Your enterprise" title="Digital business"
-                action={(
-                  <Link to="/business/mine"
-                    className="mono text-[10px] uppercase tracking-[0.16em] text-gold-light">
-                    My companies
-                  </Link>
-                )} />
-              {(business.owned || []).length === 0 ? (
-                <div className="rounded-xl border border-gold/20 bg-gold/[0.05] p-6 text-center">
-                  <h3 className="display text-lg text-slate-100">Start Your First Empire</h3>
-                  <p className="mx-auto mt-2 max-w-md text-sm text-slate-400">
-                    You work, you earn and you create. Found a business and let other citizens
-                    build it with you.
-                  </p>
-                  <Link to="/business/new" className="mt-4 inline-block">
-                    <QuietButton data-testid="dashboard-business-cta">Create a business</QuietButton>
-                  </Link>
+          <section data-testid="people-for-you">
+            <SectionTitle title="People for you" subtitle="Based on shared interests, intentions and where you are — never on money."
+              action={<Link to="/discover" className="inline-flex items-center gap-1 text-sm font-semibold text-gold-deep">Discover more <ArrowRight className="h-4 w-4" /></Link>} />
+            <PeopleGrid people={data.people_for_you} testId="people-for-you-grid"
+              empty={
+                <div className="rounded-3xl border border-dashed border-gold/40 bg-[#ffffff] p-8 text-center">
+                  <p className="text-base font-semibold text-slate-100">Your people are on their way.</p>
+                  <p className="mt-1 text-sm text-slate-500">Add interests and what you’re looking for so we can introduce you to the right people.</p>
+                  <Link to="/profile" className="mt-4 inline-flex rounded-full bg-gold px-5 py-2.5 text-sm font-semibold text-obsidian">Complete my profile</Link>
                 </div>
-              ) : (
-                <>
-                  <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-                    <StatTile label="Businesses" value={business.summary?.owned_count ?? 0} />
-                    <StatTile label="Treasury" accent
-                      value={formatAlexCompact(business.summary?.treasury_total)} />
-                    <StatTile label="Team" value={business.summary?.employees ?? 0} />
-                    <StatTile label="Hiring" value={business.summary?.open_opportunities ?? 0} />
-                  </div>
-                  <ul className="mt-4 space-y-2">
-                    {business.owned.map((company) => (
-                      <li key={company.business_id}>
-                        <Link to={`/business/${company.business_id}/manage`}
-                          className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-white/[0.02] px-4 py-3 transition-colors hover:border-gold/30">
-                          <span className="min-w-0">
-                            <span className="block truncate text-sm text-slate-200">{company.name}</span>
-                            <span className="mono block truncate text-[10px] uppercase tracking-[0.16em] text-slate-500">
-                              L{company.level} · {company.level_label} · {company.employees} team
-                            </span>
-                          </span>
-                          <span className="mono shrink-0 text-[11px] text-gold-deep">
-                            {company.reputation}/100
-                          </span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                  {(business.recent_activity || []).length > 0 && (
-                    <ul className="mt-4 space-y-1.5">
-                      {business.recent_activity.slice(0, 3).map((event) => (
-                        <li key={event.event_id} className="truncate text-xs text-slate-500">
-                          {event.business_name} · {event.message}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </>
-              )}
-            </Panel>
+              } />
           </section>
-        )}
 
-        <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <Panel className="rounded-2xl" testId="dashboard-world-card">
-            <SectionHeading eyebrow="Your world" title={world.city || "Unplaced"} />
-            <ul className="space-y-3 text-sm">
-              <li className="flex items-center justify-between gap-3 border-b border-white/[0.07] pb-2.5">
-                <span className="flex items-center gap-2 text-slate-500">
-                  <MapPin className="h-3.5 w-3.5 text-gold" aria-hidden="true" /> Current city
-                </span>
-                <span className="text-slate-200">{world.city || "—"}</span>
-              </li>
-              <li className="flex items-center justify-between gap-3 border-b border-white/[0.07] pb-2.5">
-                <span className="flex items-center gap-2 text-slate-500">
-                  <Home className="h-3.5 w-3.5 text-gold" aria-hidden="true" /> Digital home
-                </span>
-                <span className="text-slate-200">{world.home || "None yet"}</span>
-              </li>
-              <li className="flex items-center justify-between gap-3">
-                <span className="flex items-center gap-2 text-slate-500">
-                  <Compass className="h-3.5 w-3.5 text-gold" aria-hidden="true" /> Cities visited
-                </span>
-                <span className="mono text-slate-200">{world.cities_visited ?? 0}</span>
-              </li>
-            </ul>
-            <div className="mt-5 flex gap-3">
-              <Link to="/world"><QuietButton>Travel</QuietButton></Link>
-              <Link to="/market"><QuietButton>Marketplace</QuietButton></Link>
-            </div>
-          </Panel>
+          <div className="grid gap-8 xl:grid-cols-2">
+            <section data-testid="new-connections">
+              <SectionTitle title="New connections" action={<Link to="/connections" className="text-sm font-semibold text-gold-deep">All connections</Link>} />
+              {data.new_connections.length ? (
+                <ul className="grid grid-cols-3 gap-3 sm:grid-cols-6 xl:grid-cols-3">
+                  {data.new_connections.map((p) => (
+                    <li key={p.alexander_id}>
+                      <Link to={`/person/${p.alexander_id}`} className="block">
+                        <div className="aspect-square overflow-hidden rounded-2xl"><PersonPhoto src={p.avatar_url} alt={p.alexander_id} /></div>
+                        <p className="mt-1.5 truncate text-[12px] font-medium text-slate-200">{p.alexander_id}</p>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="rounded-2xl bg-[#ffffff] p-5 text-sm text-slate-500">When someone accepts your request, they’ll appear here.</p>}
+            </section>
 
-          <Panel className="rounded-2xl" testId="dashboard-portfolio-card">
-            <SectionHeading eyebrow="Your wealth" title="Digital portfolio" />
-            <p className="mono text-2xl font-semibold text-gold-deep" data-testid="dashboard-portfolio-value">
-              {formatAlex(portfolio?.estimated_current_value)} <span className="text-sm">ALEX</span>
-            </p>
-            <p className="mt-1 text-[11px] text-slate-500">
-              {portfolio?.total_assets ?? 0} assets held inside the Alexander world
-            </p>
-            <div className="mt-5 grid grid-cols-2 gap-3">
-              <StatTile label="Available" value={wallet ? formatAlexCompact(wallet.available ?? wallet.balance) : "—"} />
-              <StatTile label="Locked" value={wallet ? formatAlexCompact(wallet.locked ?? 0) : "—"}
-                hint="Escrow and holds" />
-            </div>
-            <Link to="/wallet" className="mt-4 inline-block"><QuietButton>Open wallet</QuietButton></Link>
-          </Panel>
-        </section>
-      </div>
-
-      {/* ---------------- Zone 3: signals (collapses below on tablet/mobile) ---------------- */}
-      <aside className="min-w-0 space-y-6" data-testid="dashboard-right-panel">
-        {challenges.length > 0 && (
-          <div className="space-y-3">
-            <p className="eyebrow">Today in Alexander</p>
-            {challenges.map((challenge) => (
-              <ChallengeCard key={challenge.challenge_code} challenge={challenge}
-                onClaim={claim} busy={claiming === challenge.challenge_code} />
-            ))}
+            <section data-testid="active-conversations">
+              <SectionTitle title="Active conversations" action={<Link to="/messages" className="text-sm font-semibold text-gold-deep">Messages</Link>} />
+              {data.active_conversations.length ? (
+                <ul className="divide-y divide-[#1a1509]/[0.06] overflow-hidden rounded-3xl border border-[#1a1509]/[0.07] bg-[#ffffff]">
+                  {data.active_conversations.map((c) => (
+                    <li key={c.conversation_id}>
+                      <Link to={`/messages?conversation=${c.conversation_id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-[#faf7f1]">
+                        <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full"><PersonPhoto src={c.citizen?.avatar_url} alt={c.citizen?.alexander_id} rounded="rounded-full" /></div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-slate-100">{c.citizen?.alexander_id}</p>
+                          <p className="truncate text-[13px] text-slate-500">{c.last_message_mine ? "You: " : ""}{c.last_message_preview}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-[11px] text-slate-500">{formatRelative(c.last_message_at)}</p>
+                          {c.unread > 0 && <span className="mt-1 inline-grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1.5 text-[10px] font-semibold text-obsidian">{c.unread}</span>}
+                        </div>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="flex items-center gap-3 rounded-2xl bg-[#ffffff] p-5 text-sm text-slate-500">
+                  <MessageCircle className="h-5 w-5 text-gold-deep" /> Connect with someone, then start a conversation.
+                </div>
+              )}
+            </section>
           </div>
-        )}
 
-        <Panel className="rounded-2xl" testId="dashboard-society-card">
-          <SectionHeading eyebrow="Your society" title="Citizens"
-            action={<Users className="h-4 w-4 text-gold" aria-hidden="true" />} />
-          <div className="mb-4 grid grid-cols-3 gap-2 text-center">
-            <div>
-              <p className="mono text-base font-semibold text-slate-100">{society.counts?.connections ?? 0}</p>
-              <p className="eyebrow mt-1">Links</p>
-            </div>
-            <div>
-              <p className="mono text-base font-semibold text-slate-100">{society.unread_messages ?? 0}</p>
-              <p className="eyebrow mt-1">Unread</p>
-            </div>
-            <div>
-              <p className="mono text-base font-semibold text-slate-100">{society.city_population ?? 0}</p>
-              <p className="eyebrow mt-1">In city</p>
-            </div>
-          </div>
-          <ul className="space-y-1">
-            {(society.nearby || []).slice(0, 4).map((citizen) => (
-              <li key={citizen.alexander_id}><CitizenRow citizen={citizen} /></li>
-            ))}
-          </ul>
-          {!(society.nearby || []).length && (
-            <p className="text-[11px] text-slate-500">No citizens are publicly visible nearby.</p>
-          )}
-          <Link to="/citizens" className="mt-4 inline-block"><QuietButton>Discover citizens</QuietButton></Link>
-        </Panel>
+          <section data-testid="upcoming-experiences">
+            <SectionTitle title="Upcoming experiences" subtitle="Don't just match — do something together."
+              action={<button type="button" onClick={() => setCreating(true)} data-testid="dashboard-create-experience"
+                className="inline-flex items-center gap-1.5 rounded-full bg-gold px-4 py-2 text-sm font-semibold text-obsidian"><Sparkles className="h-4 w-4" /> Plan one</button>} />
+            {data.experience_invitations.length > 0 && (
+              <p className="mb-3 rounded-2xl bg-gold/[0.1] px-4 py-3 text-sm text-gold-deep">
+                You have {data.experience_invitations.length} experience invitation{data.experience_invitations.length > 1 ? "s" : ""}. <Link to="/experiences?tab=invitations" className="font-semibold underline">Review</Link>
+              </p>
+            )}
+            {data.upcoming_experiences.length ? (
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                {data.upcoming_experiences.map((e) => <ExperienceCard key={e.experience_id} experience={e} />)}
+              </div>
+            ) : <p className="rounded-2xl bg-[#ffffff] p-5 text-sm text-slate-500">Nothing planned yet. <Link to="/experiences" className="font-semibold text-gold-deep">Browse experiences</Link> or plan your own.</p>}
+          </section>
 
-        <Panel className="rounded-2xl" testId="dashboard-activity-card">
-          <SectionHeading eyebrow="Activity" title="The world moves" />
-          {activity.length ? (
-            <ul className="space-y-3" data-testid="dashboard-activity-list">
-              {activity.map((item) => (
-                <li key={item.activity_id} className="border-b border-white/[0.07] pb-2.5 last:border-0">
-                  <p className="text-[13px] leading-snug text-slate-300">
-                    <Link to={`/citizen/${item.actor?.alexander_id}`}
-                      className="mono text-gold-light hover:underline">
-                      {item.actor?.alexander_id}
-                    </Link>{" "}
-                    {item.message}
-                  </p>
-                  <p className="mono mt-1 text-[10px] uppercase tracking-[0.14em] text-slate-600">
-                    {formatRelative(item.created_at)}
-                  </p>
-                </li>
+          <section data-testid="explore-your-world">
+            <SectionTitle title="Explore your world" subtitle="Cities are where people meet."
+              action={<Link to="/world" className="text-sm font-semibold text-gold-deep">Open the world</Link>} />
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+              {data.world.map((c) => (
+                <Link key={c.city_id} to={`/world/city/${c.city_id}`} data-testid={`world-city-${c.city_code}`}
+                  className="group relative aspect-[3/4] overflow-hidden rounded-3xl">
+                  <img src={cityImage(c.city_code)} alt={c.name} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" loading="lazy" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[rgba(20,14,4,0.8)] to-transparent" />
+                  <div className="absolute inset-x-0 bottom-0 p-4 text-[#ffffff]">
+                    <p className="text-base font-semibold">{c.name}</p>
+                    <p className="text-[12px] opacity-90">{c.people_active} {c.people_active === 1 ? "person" : "people"} here{c.experiences ? ` · ${c.experiences} experiences` : ""}</p>
+                  </div>
+                </Link>
               ))}
-            </ul>
-          ) : (
-            <p className="text-[11px] text-slate-500">
-              Follow citizens to watch their digital lives unfold.
-            </p>
-          )}
-        </Panel>
+            </div>
+          </section>
 
-        <p className="text-[10px] leading-relaxed text-slate-600" data-testid="dashboard-disclaimer">
-          {data?.disclaimer}
-        </p>
-      </aside>
+          <section data-testid="your-digital-life" className="rounded-3xl border border-[#1a1509]/[0.07] bg-[#ffffff] p-6">
+            <SectionTitle title="Your digital life" subtitle="Your digital life is bigger when you share it." />
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              <Link to="/my-home" className="rounded-2xl bg-[#faf7f1] p-4 hover:bg-[#f4efe5]"><MapPin className="h-5 w-5 text-gold-deep" /><p className="mt-2 text-sm font-semibold text-slate-100">{data.digital_life.current_city || "Choose a city"}</p><p className="text-[12px] text-slate-500">Where you are</p></Link>
+              <Link to="/my-home" className="rounded-2xl bg-[#faf7f1] p-4 hover:bg-[#f4efe5]"><HomeIcon className="h-5 w-5 text-gold-deep" /><p className="mt-2 text-sm font-semibold text-slate-100">{data.digital_life.has_home ? "Home set" : "No home yet"}</p><p className="text-[12px] text-slate-500">My Life</p></Link>
+              <Link to="/work" className="rounded-2xl bg-[#faf7f1] p-4 hover:bg-[#f4efe5]"><Briefcase className="h-5 w-5 text-gold-deep" /><p className="mt-2 text-sm font-semibold text-slate-100">Work & collaborate</p><p className="text-[12px] text-slate-500">Meet people through work</p></Link>
+              <Link to="/business" className="rounded-2xl bg-[#faf7f1] p-4 hover:bg-[#f4efe5]"><Building2 className="h-5 w-5 text-gold-deep" /><p className="mt-2 text-sm font-semibold text-slate-100">{data.digital_life.businesses ? `${data.digital_life.businesses} business${data.digital_life.businesses > 1 ? "es" : ""}` : "Build something"}</p><p className="text-[12px] text-slate-500">Business</p></Link>
+            </div>
+          </section>
+        </>
+      )}
+
+      <CreateExperienceDialog open={creating} onOpenChange={setCreating} onCreated={load} />
     </div>
   );
 }
