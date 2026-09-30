@@ -433,3 +433,8 @@ premium-free reveal rules, scheduled completion of past experiences.
 - `NAV_ACCENT` in constants/navigation.js: Discover (sky) + Connections (blue) active/hover in header, side nav, mobile nav/tabs.
 - Dating UI (interest button, match pill, dating gate/CTA, matches card, profile dating, Matched badge, hero heart) moved from Tailwind rose to `date` tokens. Error/safety reds unchanged.
 - Not tested (user forbade tests/screenshots/builds).
+
+## Environment enabled (2026-06)
+- backend/.env: MONGO_URL (local), DB_NAME=test_database, CORS_ORIGINS, JWT_SECRET (randomly generated), EMERGENT_LLM_KEY (platform key, for Object Storage). frontend/.env: REACT_APP_BACKEND_URL (workspace preview URL), WDS_SOCKET_PORT. Both gitignored.
+- Backend boots; "Object storage initialized" logged; storage_available=true. Upload flow itself not yet exercised end-to-end.
+- Homepage imagery swap to AI portraits: deferred by user.
