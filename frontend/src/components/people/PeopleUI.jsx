@@ -59,6 +59,12 @@ export const PersonPhoto = ({ src, alt, className, rounded = "rounded-2xl" }) =>
   );
 };
 
+export const DemoTag = ({ testId, className }) => (
+  <span data-testid={testId} className={cn("rounded-full bg-[#ffffff]/95 px-2.5 py-1 text-[11px] font-semibold text-slate-400", className)}>
+    Demo member
+  </span>
+);
+
 export const CompatibilityPill = ({ compatibility, className }) => {
   if (!compatibility?.label) return null;
   return (
@@ -180,6 +186,7 @@ export const PersonCard = ({ person, onChanged, onRemove, mode = "ALL", testId }
           className="transition-transform duration-700 group-hover:scale-[1.03]" />
         <div className="absolute inset-0 bg-gradient-to-t from-[rgba(20,14,4,0.78)] via-[rgba(20,14,4,0.1)] to-transparent" />
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+          {local.is_demo && <DemoTag testId={`person-demo-tag-${local.alexander_id}`} />}
           <CompatibilityPill compatibility={c} />
           {local.dating_state?.matched && (
             <span className="rounded-full bg-date-deep px-2.5 py-1 text-[11px] font-semibold text-[#ffffff]">It’s a match</span>

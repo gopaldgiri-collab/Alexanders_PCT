@@ -16,6 +16,7 @@ from app.db import client, ensure_indexes  # noqa: E402
 from app.migrations import run_all as run_migrations  # noqa: E402
 from app.world_seed import seed_world_assets  # noqa: E402
 from app.world_geography_seed import seed_world_geography  # noqa: E402
+from app.demo_members_seed import seed_demo_members  # noqa: E402
 from app.routers import (  # noqa: E402
     admin, assets, auth, avatar, business, marketplace, onboarding, people, platform, profile,
     social, wallet, work, world,
@@ -109,6 +110,7 @@ async def startup():
     await run_migrations()
     await seed_world_assets()
     await seed_world_geography()
+    await seed_demo_members()
     try:
         storage_service.init_storage()
         logger.info("Object storage initialized")

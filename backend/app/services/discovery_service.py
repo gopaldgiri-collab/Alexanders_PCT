@@ -51,7 +51,7 @@ async def person_card(target_user_id: str, viewer: matching_service.PersonContex
     settings = await citizen_service.read_settings(target_user_id)
     visibility = await citizen_service.viewer_visibility(target_user_id, viewer_user_id, settings)
     identity = await db.alexander_identities.find_one({"user_id": target_user_id},
-                                                      {"alexander_id": 1, "created_at": 1})
+                                                      {"alexander_id": 1, "created_at": 1, "is_demo": 1})
     if not identity:
         return None
     avatar = await db.avatars.find_one({"user_id": target_user_id}, {"image_url": 1})
@@ -59,6 +59,7 @@ async def person_card(target_user_id: str, viewer: matching_service.PersonContex
     card = {
         "alexander_id": identity["alexander_id"],
         "avatar_url": (avatar or {}).get("image_url"),
+        "is_demo": bool(identity.get("is_demo")),
         "visibility": visibility,
         "relationship": await social_service.relationship_state(viewer_user_id, target_user_id),
         "dating_state": await dating_service.dating_state(viewer_user_id, target_user_id),

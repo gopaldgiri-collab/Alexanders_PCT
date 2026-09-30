@@ -142,6 +142,7 @@ async def person_profile(alexander_id: str, user: User = Depends(people_user)):
         await profile_service.record_view(user.id, target_user_id)
     return {
         **base,
+        "is_demo": bool(identity.get("is_demo")),
         "people": fields,
         "dating": dating,
         "dating_state": await dating_service.dating_state(user.id, target_user_id),

@@ -9,7 +9,7 @@ import { api, apiMessage } from "@/lib/api";
 import { ErrorState, LoadingScreen } from "@/components/alexander/States";
 import { ReportDialog } from "@/components/alexander/ReportDialog";
 import {
-  Chip, CompletenessCard, ConnectButton, InterestButton, PersonPhoto, usePersonActions,
+  Chip, CompletenessCard, ConnectButton, DemoTag, InterestButton, PersonPhoto, usePersonActions,
 } from "@/components/people/PeopleUI";
 import { CreateExperienceDialog, DateIdeas, ExperienceCard, InviteToExperienceDialog, ideaPrefill } from "@/components/people/ExperienceUI";
 import { JourneyRail } from "@/components/people/JourneyRail";
@@ -100,6 +100,12 @@ export default function PersonProfile() {
             {people.headline && <p className="mt-4 text-lg text-slate-200">{people.headline}</p>}
           </div>
 
+          {p.is_demo && (
+            <p data-testid="person-demo-note" className="flex items-center gap-2 rounded-2xl bg-[#f4efe5] px-4 py-3 text-[13px] text-slate-400">
+              <DemoTag className="border border-[#1a1509]/10" />
+              This is a demo profile to help you explore Alexanders.life. Connecting and messaging are turned off.
+            </p>
+          )}
           {!isSelf && (
             <div className="flex flex-wrap items-center gap-2" data-testid="person-actions">
               <ConnectButton person={p} actions={actions} className="flex-none" />
@@ -109,10 +115,10 @@ export default function PersonProfile() {
                   <MessageCircle className="h-4 w-4" /> Message
                 </button>
               )}
-              <button type="button" onClick={() => setInviting(true)} data-testid="person-invite-experience"
+              {!p.is_demo && <button type="button" onClick={() => setInviting(true)} data-testid="person-invite-experience"
                 className="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/[0.08] px-4 py-2.5 text-[13px] font-semibold text-gold-deep">
                 <CalendarPlus className="h-4 w-4" /> Do something together
-              </button>
+              </button>}
               <ReportDialog alexanderId={p.alexander_id}
                 trigger={<button type="button" data-testid="person-report" className="grid h-10 w-10 place-items-center rounded-full border border-[#1a1509]/10 text-slate-500" title="Report"><Flag className="h-4 w-4" /></button>} />
               <button type="button" onClick={block} data-testid="person-block" title="Block" className="grid h-10 w-10 place-items-center rounded-full border border-[#1a1509]/10 text-slate-500"><Ban className="h-4 w-4" /></button>
