@@ -9,6 +9,7 @@ import {
 } from "@/components/people/PeopleUI";
 import { CreateExperienceDialog, ExperienceCard } from "@/components/people/ExperienceUI";
 import { DailyQuestionCard } from "@/components/people/ProfileDepth";
+import { InviteCard } from "@/components/people/InviteCard";
 import { cityImage, greeting } from "@/constants/people";
 import { formatRelative } from "@/lib/format";
 
@@ -188,6 +189,7 @@ export default function Dashboard() {
                 <p className="mt-2 text-[12px] text-slate-500">{data.daily.theme.interests.join(" · ")}{data.daily.theme.people ? ` · ${data.daily.theme.people} people share these` : ""}</p>
               </Link>
             )}
+            <InviteCard />
             <section data-testid="home-conversations" className="hidden xl:block">
               <SectionTitle title="Your conversations" action={<Link to="/messages" className="text-sm font-semibold text-gold-deep">All</Link>} />
               {data.active_conversations.length ? (

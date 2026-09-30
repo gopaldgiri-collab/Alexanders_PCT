@@ -43,6 +43,7 @@ export const SECONDARY_NAV = [
   { id: "work", label: "Work", path: "/work" },
   { id: "business", label: "Business", path: "/business" },
   { id: "wallet", label: "Wallet", path: "/wallet" },
+  { id: "invite", label: "Invite friends", path: "/invite" },
   { id: "settings", label: "Settings", path: "/settings" },
 ];
 
@@ -80,6 +81,7 @@ export const SIDEBAR_SECTIONS = [
     label: "Account",
     items: [
       { id: "notifications", label: "Notifications", path: "/notifications" },
+      { id: "invite", label: "Invite friends", path: "/invite" },
       { id: "settings", label: "Settings", path: "/settings" },
     ],
   },

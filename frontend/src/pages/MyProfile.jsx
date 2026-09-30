@@ -7,6 +7,7 @@ import { ErrorState, LoadingScreen } from "@/components/alexander/States";
 import { ChipPicker, CompletenessCard, PersonPhoto } from "@/components/people/PeopleUI";
 import { PhotoGalleryManager } from "@/components/people/PhotoGallery";
 import { PromptsEditor, QuickAnswersEditor, TagInput, TagPicker } from "@/components/people/ProfileDepth";
+import { ShareButtons } from "@/components/people/InviteCard";
 import { LOOKING_FOR } from "@/constants/people";
 import { cn } from "@/lib/utils";
 
@@ -98,6 +99,7 @@ export default function MyProfile() {
         <Link to={`/person/${me.alexander_id}`} data-testid="profile-preview-link"
           className="inline-flex items-center gap-2 rounded-full border border-[#1a1509]/10 bg-[#ffffff] px-4 py-2.5 text-sm font-semibold text-slate-200"><Eye className="h-4 w-4" /> See how others see me</Link>
       </header>
+      <ProfileShare alexanderId={me.alexander_id} />
 
       <CompletenessCard completeness={me.completeness} />
 
@@ -200,5 +202,25 @@ export default function MyProfile() {
 
       <p className="text-center text-[12px] text-slate-500">Control who sees your age, location, messages and invitations in <Link to="/settings" className="font-semibold text-gold-deep">Privacy settings</Link>.</p>
     </div>
+  );
+}
+
+/** Share my public profile — only offered when the profile is actually public. */
+function ProfileShare({ alexanderId }) {
+  const [state, setState] = useState("loading");
+  useEffect(() => {
+    api.get(`/public/profile/${alexanderId}`).then(() => setState("public")).catch(() => setState("private"));
+  }, [alexanderId]);
+  if (state === "loading") return null;
+  if (state === "private") {
+    return <p data-testid="profile-share-unavailable" className="rounded-2xl bg-[#ffffff] px-4 py-3 text-[12px] text-slate-500">Profile sharing is off because your profile isn't public. You can change this in Privacy settings.</p>;
+  }
+  const url = `${window.location.origin}/api/public/share/profile/${alexanderId}`;
+  return (
+    <section data-testid="profile-share" className="rounded-3xl border border-gold/25 bg-[#ffffff] p-5">
+      <p className="text-sm font-semibold text-slate-100">Share my profile</p>
+      <p className="mt-1 text-[12px] text-slate-500">The preview shows your Alexander identity, headline, public interests and public photo — never dating details. Shared profiles are not indexed by search engines.</p>
+      <ShareButtons url={url} title={`${alexanderId} on Alexanders.life`} text={`Meet ${alexanderId} on Alexanders.life`} testId="profile-share" className="mt-3" />
+    </section>
   );
 }

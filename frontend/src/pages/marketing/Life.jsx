@@ -1,4 +1,5 @@
 import React from "react";
+import { RelatedLinks } from "@/pages/marketing/SeoPages";
 import { PublicShell } from "@/components/marketing/PublicShell";
 import {
   ClosingCta, DisclaimerNote, LuxCard, PrimaryCta, Section, SectionIntro, Shot,
@@ -9,14 +10,14 @@ import { ALEX_DISCLAIMER, LIFE_CARDS, MARKETING_IMAGES } from "@/constants/marke
 export default function Life() {
   return (
     <PublicShell seo={{
-      title: "Your Life — Alexanders.life",
+      title: "Build Your Digital Life — Homes, Travel & Work | Alexanders.life",
       description:
         "A home, a city, people, a career, a business, a collection, a reputation and a legacy. Live the digital life you imagined inside Alexanders.life.",
       image: MARKETING_IMAGES.villa,
       path: "/life",
     }}>
       <Section className="pt-14">
-        <SectionIntro eyebrow="Your life"
+        <SectionIntro level={1} eyebrow="Your life"
           title="Your digital life is bigger when you share it."
           lead="Homes, travel, work, businesses, experiences and the things you own — all of it better with the people you meet on Alexanders.life." />
         <Reveal className="mt-14">
@@ -57,6 +58,7 @@ export default function Life() {
         </div>
       </Section>
 
+      <Section className="!py-8"><RelatedLinks from="/life" /></Section>
       <ClosingCta headline="Your real life has limits." subline="This one doesn't."
         supporting="Choose a home, choose a city, choose who you become." />
       <Section className="!py-0 pb-16"><DisclaimerNote>{ALEX_DISCLAIMER}</DisclaimerNote></Section>

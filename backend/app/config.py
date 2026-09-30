@@ -653,16 +653,22 @@ INTEREST_CATALOG = {
                "Anime", "Marvel"],
     "Music": ["Music", "Bollywood music", "Pop", "Rock", "Hip-hop", "Classical music", "EDM",
               "Indie", "Jazz", "Punjabi music", "Marathi music", "K-pop", "Live concerts"],
-    "Sports": ["Cricket", "Football", "Tennis", "Basketball", "F1", "Badminton", "Running",
-               "Gym", "Swimming", "Cycling", "Hiking", "Surfing", "Yoga"],
+    "Sports": ["Cricket", "Football", "Tennis", "Basketball", "F1", "Badminton", "Swimming",
+               "Cycling", "Surfing", "Table tennis", "Golf"],
+    "Fitness": ["Fitness", "Gym", "Running", "Yoga", "Wellness", "Pilates", "Martial arts",
+                "Hiking", "Dance"],
     "Travel": ["Travel", "Beaches", "Mountains", "Backpacking", "Luxury travel", "Road trips",
                "Solo travel", "City breaks", "Adventure", "Food travel"],
     "Food": ["Food", "Indian food", "Italian food", "Japanese food", "Korean food", "Street food",
              "Fine dining", "Coffee", "Chai", "Desserts", "Cooking"],
-    "Lifestyle": ["Fitness", "Entrepreneurship", "Startups", "Technology", "Art", "Photography",
-                  "Fashion", "Gaming", "Reading", "Nightlife", "Nature", "Design", "Theatre",
-                  "Dance", "Wellness", "Business", "Science", "Languages", "Investing",
-                  "Board games", "Cars", "Pets", "Volunteering", "Festivals"],
+    "Technology": ["Technology", "Science", "AI", "Coding", "Gadgets", "Space"],
+    "Art": ["Art", "Design", "Theatre", "Painting", "Museums", "Architecture"],
+    "Gaming": ["Gaming", "Board games", "Esports", "Console games", "Mobile games"],
+    "Photography": ["Photography", "Street photography", "Travel photography", "Film photography",
+                    "Videography"],
+    "Business": ["Business", "Entrepreneurship", "Startups", "Investing", "Marketing", "Networking"],
+    "Lifestyle": ["Fashion", "Reading", "Nightlife", "Nature", "Languages", "Cars", "Pets",
+                  "Volunteering", "Festivals"],
 }
 INTEREST_CATEGORY_OF = {i.lower(): g for g, items in INTEREST_CATALOG.items() for i in items}
 ALL_INTERESTS = [i for group in INTEREST_CATALOG.values() for i in group]
@@ -885,7 +891,7 @@ PROFILE_PROMPTS = {
 DAILY_ANSWER_MAX_LENGTH = 80
 DAILY_QUESTIONS = [
     {"key": "BEACH_OR_MOUNTAINS", "question": "Beach or mountains?", "choices": ["Beach", "Mountains", "Both"]},
-    {"key": "DREAM_COUNTRY", "question": "What's your dream country to visit?", "choices": ["Japan", "Italy", "Switzerland", "Iceland", "New Zealand", "Peru"]},
+    {"key": "DREAM_COUNTRY", "question": "Your dream destination?", "choices": ["Japan", "Italy", "Switzerland", "Iceland", "New Zealand", "Peru"]},
     {"key": "REWATCH_MOVIE", "question": "Which kind of movie can you watch again and again?", "choices": ["Comedy", "Romance", "Action", "Sci-fi", "Thriller", "Animated"]},
     {"key": "PRO_SPORT", "question": "What sport would you play professionally?", "choices": ["Cricket", "Football", "Tennis", "F1", "Basketball", "Badminton"]},
     {"key": "FOREVER_FOOD", "question": "What food could you eat forever?", "choices": ["Biryani", "Pizza", "Sushi", "Street food", "Pasta", "Tacos"]},
@@ -898,6 +904,12 @@ DAILY_QUESTIONS = [
     {"key": "CONCERT_OR_MATCH", "question": "Live concert or live match?", "choices": ["Concert", "Match", "Both"]},
     {"key": "BOOK_OR_FILM", "question": "Read the book or watch the film?", "choices": ["Book first", "Film first", "Just the film"]},
     {"key": "FIRST_MEETUP", "question": "Best first meetup?", "choices": ["Coffee", "A walk", "Dinner", "An activity", "A museum"]},
+    # Light, free-text conversation starters (no choices) — never assessments.
+    {"key": "FAVOURITE_MOVIE", "question": "Favourite movie?", "choices": []},
+    {"key": "FAVOURITE_SPORT", "question": "Favourite sport?", "choices": ["Cricket", "Football", "Tennis", "Badminton", "F1", "Running"]},
+    {"key": "FAVOURITE_BOOK", "question": "Favourite book?", "choices": []},
+    {"key": "BEST_CITY_VISITED", "question": "Best city you've visited?", "choices": []},
+    {"key": "PERFECT_SUNDAY", "question": "What would your perfect Sunday look like?", "choices": ["Slow brunch", "Outdoors", "Sport", "Book & coffee", "Exploring the city", "Family time"]},
 ]
 
 # Weekly discovery themes (rotate by ISO week). Descriptive only.

@@ -8,12 +8,13 @@ import {
 import { Reveal } from "@/components/marketing/Motion";
 import { ALEX_DISCLAIMER, MARKETING_IMAGES, SEO_INTERESTS } from "@/constants/marketing";
 import { api } from "@/lib/api";
+import { RelatedLinks } from "@/pages/marketing/SeoPages";
 import { ACCENT, CITY_IMAGES, PEOPLE_IMAGES, SAMPLE_PEOPLE } from "@/constants/people";
 import { cn } from "@/lib/utils";
 
 export const HOME_SEO = {
   title: "Alexanders.life — Meet. Connect. Date. Live.",
-  description: "Alexanders.life is a social discovery platform for meeting people, making friends, dating, discovering experiences and exploring a digital world together.",
+  description: "Meet interesting people, make friends, find someone special, discover experiences and explore your world on Alexanders.life.",
   path: "/",
   structuredData: {
     "@context": "https://schema.org",
@@ -26,11 +27,13 @@ export const HOME_SEO = {
 
 const FIND_YOUR_PEOPLE = [
   { icon: Users, title: "Meet people", copy: "Discover people through books, films, sport, food, travel and the cities you love.", to: "/meet-people", accent: ACCENT.discover },
-  { icon: Handshake, title: "Make friends", copy: "Friendship is first-class — no dating profile needed.", to: "/make-friends", accent: ACCENT.connect },
+  { icon: Handshake, title: "Make friends", copy: "Friendship is first-class — no dating profile needed.", to: "/friendship", accent: ACCENT.connect },
   { icon: Heart, title: "Date", copy: "Opt-in, 18+ and intentional. Mutual interest opens the conversation.", to: "/dating", accent: ACCENT.date },
-  { icon: CalendarDays, title: "Explore experiences", copy: "Coffee, a match, a movie, a hike — do something together.", to: "/experiences", accent: ACCENT.gold },
-  { icon: Plane, title: "Travel partners", copy: "Meet people who've been where you want to go — or are going too.", to: "/travel-friends", accent: ACCENT.discover },
-  { icon: Target, title: "Activity partners", copy: "Sports, study, gaming, creative and event partners near you.", to: "/activity-partners", accent: ACCENT.connect },
+  { icon: CalendarDays, title: "Discover experiences", copy: "Coffee, a match, a movie, a hike — do something together.", to: "/experiences", accent: ACCENT.gold },
+  { icon: Target, title: "Find activity partners", copy: "Sports, study, gaming, creative and event partners near you.", to: "/activity-partners", accent: ACCENT.connect },
+  { icon: Plane, title: "Travel friends", copy: "Meet people who've been where you want to go — or are going too.", to: "/travel-friends", accent: ACCENT.discover },
+  { icon: MapPin, title: "Explore cities", copy: "People and experiences in Mumbai, Pune, Dubai, London and more.", to: "/people/mumbai", accent: ACCENT.discover },
+  { icon: Crown, title: "Build your digital life", copy: "Travel between cities, find a home, work and build together.", to: "/life", accent: ACCENT.gold },
 ];
 const SAFETY = [
   { icon: Lock, title: "18+ only", copy: "Date of birth is required and never shown — only your age, if you choose." },
@@ -125,6 +128,7 @@ export default function MarketingHome() {
       <Section tone="tint">
         <SectionIntro align="center" eyebrow="More than a match" title="Meet people. Find your world."
           lead="Alexanders.life is a social discovery platform for meeting people, making friends, dating, discovering experiences and exploring a digital world together — through interests, lifestyle, cities and genuine conversations." />
+        <RelatedLinks from="/" className="mt-8 justify-center" testId="home-related-links" />
       </Section>
 
       {/* Four ways */}
@@ -147,10 +151,10 @@ export default function MarketingHome() {
       {/* Find your people */}
       <Section>
         <SectionIntro eyebrow="Find your people" title="Whatever you're looking for." lead="Dating is one reason to join. Friends, travel partners, sports partners and experiences are just as important." />
-        <div className="mt-8 grid grid-cols-2 gap-3 sm:mt-10 sm:gap-4 lg:grid-cols-3" data-testid="home-find-your-people">
+        <div className="mt-8 grid grid-cols-2 gap-3 sm:mt-10 sm:gap-4 lg:grid-cols-4" data-testid="home-find-your-people">
           {FIND_YOUR_PEOPLE.map(({ icon: Icon, title, copy, to, accent }, i) => (
             <Reveal key={title} delay={i * 50}>
-              <Link to={to} className={cn("flex h-full flex-col gap-3 rounded-3xl border bg-surface p-4 transition-colors sm:flex-row sm:gap-4 sm:p-5", accent.border, accent.hover)} data-testid={`home-find-${to.slice(1)}`}>
+              <Link to={to} className={cn("flex h-full flex-col gap-3 rounded-3xl border bg-surface p-4 transition-colors sm:flex-row sm:gap-4 sm:p-5", accent.border, accent.hover)} data-testid={`home-find-${to.slice(1).replace("/", "-")}`}>
                 <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-2xl", accent.chip)}><Icon className="h-5 w-5" /></span>
                 <span><span className="block text-base font-semibold text-slate-100">{title}</span><span className="mt-1 hidden text-sm leading-relaxed text-slate-400 sm:block">{copy}</span></span>
               </Link>

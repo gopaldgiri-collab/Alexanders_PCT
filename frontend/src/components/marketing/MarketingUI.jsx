@@ -63,17 +63,20 @@ export const Section = ({ id, children, className, tone = "plain", wide = false 
   </section>
 );
 
-export const SectionIntro = ({ eyebrow, title, lead, align = "left", className, titleClassName }) => (
+export const SectionIntro = ({ eyebrow, title, lead, align = "left", className, titleClassName, level = 2 }) => {
+  const H = level === 1 ? "h1" : "h2";
+  return (
   <Reveal className={cn("max-w-3xl", align === "center" && "mx-auto text-center", className)}>
     {eyebrow && <p className="eyebrow mb-5">{eyebrow}</p>}
     {title && (
-      <h2 className={cn("display text-3xl leading-[1.05] text-slate-100 sm:text-4xl lg:text-5xl", titleClassName)}>
+      <H className={cn("display text-3xl leading-[1.05] text-slate-100 sm:text-4xl lg:text-5xl", titleClassName)}>
         {title}
-      </h2>
+      </H>
     )}
     {lead && <p className="mt-6 text-base leading-relaxed text-slate-400 sm:text-lg">{lead}</p>}
   </Reveal>
-);
+  );
+};
 
 /** A soft white card, matching the game's card language. */
 export const LuxCard = ({ children, className, testId, tone = "white" }) => (

@@ -123,6 +123,11 @@ async def complete(user_id: str, ip=None) -> dict:
         await audit_service.record(
             audit_service.ONBOARDING_COMPLETED, actor_user_id=user_id, ip=ip
         )
+        try:
+            from . import invite_service
+            await invite_service.on_onboarded(user_id)
+        except Exception:  # pragma: no cover - growth tracking must never block onboarding
+            pass
 
     return {
         "onboarding": await get_onboarding(user_id),

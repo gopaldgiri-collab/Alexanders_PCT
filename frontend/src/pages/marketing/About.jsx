@@ -16,14 +16,14 @@ const BELIEFS = [
 export default function About() {
   return (
     <PublicShell seo={{
-      title: "About — Alexanders.life",
+      title: "About Alexanders.life — A Social Discovery World",
       description:
-        "Alexanders.life was built around one idea: what if people could experience the freedom, ambition and possibilities of extreme wealth without needing to be extremely wealthy in real life?",
+        "Alexanders.life is a social discovery platform for meeting people, making friends, dating, discovering experiences and exploring a digital world together.",
       image: MARKETING_IMAGES.penthouse,
       path: "/about",
     }}>
       <Section className="pt-14">
-        <SectionIntro eyebrow="About" title="Why Alexanders?"
+        <SectionIntro level={1} eyebrow="About" title="Why Alexanders?"
           lead="Alexanders.life was created around a simple idea: meeting people should feel human again. Meet interesting people, make friends, find someone special — and give them something to do together in a shared digital world." />
         <Reveal delay={120} className="mt-10 max-w-3xl">
           <p className="text-base leading-relaxed text-slate-400">

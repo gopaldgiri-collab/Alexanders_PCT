@@ -86,3 +86,6 @@ android-sdk/
 credentials.json
 *.key
 .credentials
+
+# Frontend production build output (pre-rendered locally for verification)
+/frontend/build

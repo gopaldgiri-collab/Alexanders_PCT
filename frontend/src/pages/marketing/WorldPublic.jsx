@@ -1,4 +1,5 @@
 import React from "react";
+import { RelatedLinks } from "@/pages/marketing/SeoPages";
 import { PublicShell } from "@/components/marketing/PublicShell";
 import {
   ClosingCta, DisclaimerNote, LuxCard, PrimaryCta, Section, SectionIntro, Shot,
@@ -11,7 +12,7 @@ import {
 export default function WorldPublic() {
   return (
     <PublicShell seo={{
-      title: "The World — Alexanders.life",
+      title: "Explore the Alexander World — Cities, Places & Travel | Alexanders.life",
       description:
         "Countries, cities, districts, places and buildings. Travel the Alexander world, choose where you live and own an address in the cities everyone knows.",
       image: MARKETING_IMAGES.globe,
@@ -20,7 +21,7 @@ export default function WorldPublic() {
       <Section className="pt-14">
         <div className="grid gap-12 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-7">
-            <SectionIntro eyebrow="The world"
+            <SectionIntro level={1} eyebrow="The world"
               title="Explore the world together."
               lead="Pune, Mumbai, Dubai, London, New York and more — cities full of people to meet, places to go and experiences to share. Visit, live, host and explore together." />
           </div>
@@ -85,6 +86,7 @@ export default function WorldPublic() {
         </Reveal>
       </Section>
 
+      <Section className="!py-8"><RelatedLinks from="/world" /></Section>
       <ClosingCta headline="The map is already drawn." subline="Your address is not."
         supporting="Choose a city, choose a home, and start living somewhere new." />
       <Section className="!py-0 pb-16"><DisclaimerNote>{ALEX_DISCLAIMER}</DisclaimerNote></Section>

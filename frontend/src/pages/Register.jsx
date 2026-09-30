@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AuthLayout } from "@/components/alexander/AuthLayout";
 import { FormError } from "@/components/alexander/FormError";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
 import { apiMessage } from "@/lib/api";
+import { storeInvite, storedInvite, trackInvite } from "@/lib/invite";
 
 export default function Register() {
   const { register } = useAuth();
@@ -17,6 +18,14 @@ export default function Register() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [adult, setAdult] = useState(false);
+  const [params] = useSearchParams();
+  const [invited, setInvited] = useState(false);
+
+  useEffect(() => {
+    // Arrived via a personal invite: remember it through sign-up and count "signup started" once.
+    const code = params.get("invite") ? storeInvite(params.get("invite")) : storedInvite();
+    if (code) { setInvited(true); trackInvite(code, "SIGNUP_STARTED"); }
+  }, [params]);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -50,7 +59,7 @@ export default function Register() {
     <AuthLayout
       eyebrow="Join Alexanders · 18+"
       title="Meet your people."
-      subtitle="Your email stays private. Next, you'll create your Alexander — your identity on Alexanders.life."
+      subtitle={`${invited ? "You've been invited — welcome! " : ""}Your email stays private. Next, you'll create your Alexander — your identity on Alexanders.life.`}
       footer={
         <>
           Already an Alexander?{" "}

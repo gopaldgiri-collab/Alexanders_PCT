@@ -58,10 +58,10 @@ async def answer(user_id: str, text: str, show_on_profile: bool = True) -> dict:
     return await question_state(user_id)
 
 
-async def _distribution(day: str) -> list[dict]:
+async def _distribution(day: str, key: str) -> list[dict]:
     """Aggregate counts only — never who answered what."""
     rows = [r async for r in db.daily_answers.aggregate([
-        {"$match": {"day": day}},
+        {"$match": {"day": day, "question_key": key}},
         {"$group": {"_id": {"$toLower": "$answer"}, "count": {"$sum": 1}}},
         {"$sort": {"count": -1}}, {"$limit": 8},
     ])]
@@ -70,12 +70,14 @@ async def _distribution(day: str) -> list[dict]:
 
 async def question_state(user_id: str) -> dict:
     base = public_question()
-    mine = await db.daily_answers.find_one({"user_id": user_id, "day": base["day"]})
+    mine = await db.daily_answers.find_one({"user_id": user_id, "day": base["day"],
+                                            "question_key": base["key"]})
     base.update({
         "my_answer": (mine or {}).get("answer"),
         "show_on_profile": (mine or {}).get("show_on_profile", True),
-        "answers_today": await db.daily_answers.count_documents({"day": base["day"]}),
-        "distribution": await _distribution(base["day"]) if mine else [],
+        "answers_today": await db.daily_answers.count_documents({"day": base["day"],
+                                                                 "question_key": base["key"]}),
+        "distribution": await _distribution(base["day"], base["key"]) if mine else [],
     })
     return base
 

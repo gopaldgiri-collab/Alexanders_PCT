@@ -13,7 +13,7 @@ const PAGE_ACCENT = { discover: ACCENT.discover, dating: ACCENT.date, friendship
 
 const PAGES = {
   discover: {
-    seo: { title: "Discover People — Alexanders.life", description: "Find people who match your interests, lifestyle and intentions on Alexanders.life.", path: "/discover" },
+    seo: { title: "Discover People by Interests, City & Intentions — Alexanders.life", description: "Discover people who share your interests, lifestyle and intentions — in your city, nearby or anywhere — with the reasons you might click shown on every profile.", path: "/discover" },
     eyebrow: "Discover", title: "Discover people who get you.",
     lead: "Recommended for you, new people, people in your city, similar interests and people you may know — with the reasons shown, always.",
     image: PEOPLE_IMAGES.friendsTable, showPeople: true,
@@ -36,7 +36,7 @@ const PAGES = {
     ],
   },
   friendship: {
-    seo: { title: "Make Friends on Alexanders.life", description: "Find friends, hobby partners, travel buddies and activity partners who share your interests.", path: "/friendship" },
+    seo: { title: "Friendship on Alexanders.life — Friends Who Share Your Interests", description: "Find friends, hobby partners, travel buddies and activity partners who share your interests.", path: "/friendship" },
     eyebrow: "Connect", title: "Make meaningful friendships.",
     lead: "Not looking for romance? Alexanders.life is just as much for friends, travel buddies, hobby partners and people to build things with.",
     image: PEOPLE_IMAGES.friends, showPeople: true,
@@ -100,7 +100,7 @@ export default function MarketingFeaturePage({ page }) {
           </div>
         </Section>
       )}
-      <ExploreLinks />
+      <ExploreLinks from={c.seo.path} />
       <ClosingCta />
     </PublicShell>
   );

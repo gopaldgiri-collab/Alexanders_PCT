@@ -10,13 +10,13 @@ import { ALEX_DISCLAIMER, MARKETING_IMAGES } from "@/constants/marketing";
 export default function Contact() {
   return (
     <PublicShell seo={{
-      title: "Contact — Alexanders.life",
+      title: "Contact Alexanders.life — Help, Safety & Feedback",
       description: "How to reach the Alexanders.life team, and where to go for help inside the world.",
       image: MARKETING_IMAGES.boardroom,
       path: "/contact",
     }}>
       <Section className="pt-14">
-        <SectionIntro eyebrow="Contact" title="Say something."
+        <SectionIntro level={1} eyebrow="Contact" title="Say something."
           lead="A public contact channel has not been published yet. This page is a placeholder until it is." />
         <Reveal delay={120} className="mt-12 grid gap-4 sm:grid-cols-2 lg:max-w-4xl">
           <div className="rounded-2xl border border-gold/20 bg-surface p-7">

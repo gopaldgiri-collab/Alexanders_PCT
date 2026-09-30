@@ -16,7 +16,9 @@ from .. import config
 from ..db import db
 from ..errors import ApiError
 from ..models import utcnow_iso
-from ..services import daily_service, location_service
+from ..models import InviteVisitorRequest
+from ..security import rate_limit
+from ..services import citizen_service, daily_service, invite_service, location_service, profile_service
 
 router = APIRouter(prefix="/public", tags=["public"])
 
@@ -244,3 +246,94 @@ async def share_interest(slug: str, request: Request):
     return _share_html(request, title=f"{name} Lovers on Alexanders.life",
                        description=f"Meet people who love {name.lower()} — friends, activity partners and more.",
                        image=DEFAULT_IMAGE, path=f"/interests/{slug.lower()}")
+
+
+# ---------------------------------------------------------------------------
+# Personal invites (public side). No private data; counts only for the owner.
+# ---------------------------------------------------------------------------
+
+async def _public_inviter(user_id: str) -> dict | None:
+    """Inviter's Alexander identity only if their profile is public and active."""
+    user = await db.users.find_one({"_id": user_id}, {"status": 1, "onboarding_status": 1, "is_demo": 1})
+    if not user or user.get("status") != "ACTIVE" or user.get("onboarding_status") != "COMPLETED" \
+            or user.get("is_demo"):
+        return None
+    settings = await citizen_service.read_settings(user_id)
+    if citizen_service.effective_visibility(settings) != "PUBLIC":
+        return None
+    identity = await db.alexander_identities.find_one({"user_id": user_id}, {"alexander_id": 1})
+    return {"alexander_id": identity["alexander_id"]} if identity else None
+
+
+@router.get("/invites/{code}")
+async def public_invite(code: str):
+    invite = await invite_service.find(code)
+    if not invite:
+        return {"valid": False}
+    return {"valid": True, "code": invite["code"], "inviter": await _public_inviter(invite["user_id"])}
+
+
+@router.post("/invites/{code}/open")
+async def invite_opened(code: str, payload: InviteVisitorRequest, request: Request):
+    rate_limit(f"invite-open:{request.client.host if request.client else 'x'}", limit=60, window_seconds=600)
+    return {"ok": await invite_service.track_visitor_event(code, "OPENED", payload.visitor)}
+
+
+@router.post("/invites/{code}/signup-started")
+async def invite_signup_started(code: str, payload: InviteVisitorRequest, request: Request):
+    rate_limit(f"invite-start:{request.client.host if request.client else 'x'}", limit=60, window_seconds=600)
+    return {"ok": await invite_service.track_visitor_event(code, "SIGNUP_STARTED", payload.visitor)}
+
+
+# ---------------------------------------------------------------------------
+# Profile share preview — only for PUBLIC profiles, never indexed, no dating data.
+# ---------------------------------------------------------------------------
+
+async def _shareable_profile(alexander_id: str) -> dict | None:
+    identity = await db.alexander_identities.find_one({"alexander_id": alexander_id})
+    if not identity or identity.get("is_demo"):
+        return None
+    user_id = identity["user_id"]
+    user = await db.users.find_one({"_id": user_id}, {"status": 1})
+    if not user or user.get("status") != "ACTIVE":
+        return None
+    settings = await citizen_service.read_settings(user_id)
+    if citizen_service.effective_visibility(settings) != "PUBLIC" or not settings.discoverable:
+        return None
+    profile = await profile_service.raw_profile(user_id)
+    photos = await profile_service.visible_photos(user_id, None)
+    avatar = await db.avatars.find_one({"user_id": user_id}, {"image_url": 1})
+    return {
+        "alexander_id": identity["alexander_id"],
+        "headline": profile.get("headline"),
+        "interests": (profile.get("interests") or [])[:6],
+        "photo": photos[0] if photos else (avatar or {}).get("image_url"),
+    }
+
+
+@router.get("/profile/{alexander_id}")
+async def public_profile_preview(alexander_id: str):
+    p = await _shareable_profile(alexander_id)
+    if not p:
+        raise ApiError(404, "PROFILE_NOT_SHAREABLE", "This profile isn't public.")
+    return p
+
+
+@router.get("/share/profile/{alexander_id}", response_class=HTMLResponse)
+async def share_profile(alexander_id: str, request: Request):
+    p = await _shareable_profile(alexander_id)
+    if not p:
+        raise ApiError(404, "PROFILE_NOT_SHAREABLE", "This profile isn't public.")
+    origin = f"{request.headers.get('x-forwarded-proto', request.url.scheme)}://" \
+             f"{request.headers.get('x-forwarded-host', request.headers.get('host', ''))}"
+    image = p["photo"] or DEFAULT_IMAGE
+    if image.startswith("/"):
+        image = origin + image
+    desc = (p["headline"] or "Meet me on Alexanders.life")
+    if p["interests"]:
+        desc += " · Into " + ", ".join(p["interests"][:5])
+    resp = _share_html(request, title=f"{p['alexander_id']} on Alexanders.life", description=desc,
+                       image=image, path=f"/person/{p['alexander_id']}")
+    body = resp.body.decode().replace("<meta charset=\"utf-8\">",
+                                      "<meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex, nofollow\">", 1)
+    return HTMLResponse(body, headers={"X-Robots-Tag": "noindex, nofollow"})

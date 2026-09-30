@@ -19,7 +19,7 @@ from app.world_geography_seed import seed_world_geography  # noqa: E402
 from app.demo_members_seed import enrich_demo_members, seed_demo_members  # noqa: E402
 from app.routers import (  # noqa: E402
     admin, assets, auth, avatar, business, marketplace, onboarding, people, platform, profile,
-    public, social, wallet, work, world,
+    invites, public, social, wallet, work, world,
 )
 from app.services import storage_service  # noqa: E402
 
@@ -68,6 +68,7 @@ api_router.include_router(people.experiences_router)
 api_router.include_router(people.chat_router)
 api_router.include_router(avatar.router)
 api_router.include_router(public.router)
+api_router.include_router(invites.router)
 api_router.include_router(people.safety_admin_router)
 api_router.include_router(admin.router)
 api_router.include_router(platform.router)

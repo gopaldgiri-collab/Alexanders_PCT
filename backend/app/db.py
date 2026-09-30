@@ -301,6 +301,12 @@ async def ensure_indexes():
 
     await db.login_attempts.create_index("identifier", unique=True)
 
+    # Personal invites (additive).
+    await db.invites.create_index("code", unique=True)
+    await db.invites.create_index("user_id", unique=True)
+    await db.invite_events.create_index([("code", 1), ("event", 1)])
+    await db.invite_events.create_index([("code", 1), ("event", 1), ("visitor", 1)])
+    await db.invite_events.create_index([("invitee_user_id", 1), ("event", 1)])
     # Daily question answers (additive): one per person per day.
     await db.daily_answers.create_index([("user_id", 1), ("day", 1)], unique=True)
     await db.daily_answers.create_index([("day", 1), ("answer", 1)])

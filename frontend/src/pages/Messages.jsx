@@ -131,6 +131,9 @@ export default function Messages() {
         }
       }
     })();
+    // Intentionally keyed only to the URL params: re-running on every render of the
+    // callbacks/params object would re-open the thread in a loop.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conversationParam, citizenParam]);
 
   useEffect(() => {

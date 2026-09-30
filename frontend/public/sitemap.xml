@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://alexanders.life/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
-  <url><loc>https://alexanders.life/meet-people</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://alexanders.life/how-it-works</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://alexanders.life/discover</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://alexanders.life/dating</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://alexanders.life/friendship</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://alexanders.life/experiences</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://alexanders.life/world</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://alexanders.life/life</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://alexanders.life/about</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://alexanders.life/faq</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://alexanders.life/contact</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://alexanders.life/meet-people</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://alexanders.life/make-friends</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://alexanders.life/travel-friends</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://alexanders.life/activity-partners</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://alexanders.life/social-discovery</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://alexanders.life/discover</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://alexanders.life/experiences</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://alexanders.life/world</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://alexanders.life/life</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://alexanders.life/how-it-works</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://alexanders.life/about</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://alexanders.life/faq</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://alexanders.life/contact</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://alexanders.life/people/pune</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
   <url><loc>https://alexanders.life/people/mumbai</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
   <url><loc>https://alexanders.life/people/dubai</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>

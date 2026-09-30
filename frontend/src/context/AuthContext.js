@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { claimPendingInvite } from "@/lib/invite";
 import { api } from "@/lib/api";
 
 const AuthContext = createContext(null);
@@ -49,6 +50,7 @@ export function AuthProvider({ children }) {
 
   const register = useCallback(async (email, password) => {
     const { data } = await api.post("/auth/register", { email, password });
+    await claimPendingInvite();
     setSession(data);
     setLoading(false);
     return data;
@@ -56,6 +58,7 @@ export function AuthProvider({ children }) {
 
   const exchangeGoogleSession = useCallback(async (sessionId) => {
     const { data } = await api.post("/auth/google/session", { session_id: sessionId });
+    await claimPendingInvite();
     setSession(data);
     setLoading(false);
     return data;

@@ -13,9 +13,9 @@ export default function Faq() {
 
   return (
     <PublicShell seo={{
-      title: "FAQ — Alexanders.life",
+      title: "Alexanders.life FAQ — Dating, Friendship, Safety & Privacy",
       description:
-        "Answers about Alexanders.life: what it is, who an Alexander is, how much ALEX you start with, what you can own, work, build and sell — and why none of it is real money.",
+        "Answers about Alexanders.life: how Discover and dating work, friendship, 18+ rules, location privacy, blocking, reporting, Experiences and your Alexander identity.",
       image: MARKETING_IMAGES.heroCity,
       path: "/faq",
       structuredData: {
@@ -29,7 +29,7 @@ export default function Faq() {
       },
     }}>
       <Section className="pt-14">
-        <SectionIntro eyebrow="FAQ" title="Questions worth asking."
+        <SectionIntro level={1} eyebrow="FAQ" title="Questions worth asking."
           lead="Everything a new citizen usually wants to know before stepping through the gates." />
 
         <div className="mt-12 max-w-3xl" data-testid="faq-list">

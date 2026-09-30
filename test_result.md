@@ -269,3 +269,9 @@ frontend:
     working: "NA"
     file: "frontend/src/pages/marketing/SeoPages.jsx, Home.jsx, constants/marketing.js"
     needs_retesting: true
+
+## SEO + Growth pass (2026-09) — needs smoke testing
+  - Build-time pre-render (frontend/scripts/prerender.js, hooked in `yarn build`): 36 public pages, unique head tags, canonical https://alexanders.life
+  - Personal invites: GET /api/invites/me, POST /api/invites/claim, public GET /api/public/invites/{code}, POST .../open, .../signup-started; /join/:code page; /invite page; Home invite card
+  - Profile share (public profiles only): GET /api/public/profile/{aid}, /api/public/share/profile/{aid} (noindex)
+  - Photo upload one-time real verification (existing endpoints /api/avatar upload + /api/people/me/photos)

@@ -9,14 +9,14 @@ import { ALEX_DISCLAIMER, HOW_IT_WORKS_STEPS, MARKETING_IMAGES } from "@/constan
 export default function HowItWorks() {
   return (
     <PublicShell seo={{
-      title: "How It Works — Alexanders.life",
+      title: "How Alexanders.life Works — Discover, Connect, Chat & Meet",
       description:
-        "Create your Alexander, build your profile, choose what you want, discover people, connect, chat, do something together and live your digital life.",
+        "How Alexanders.life works: create your Alexander identity, discover people through shared interests and cities, connect, chat and plan experiences together.",
       image: MARKETING_IMAGES.penthouse,
       path: "/how-it-works",
     }}>
       <Section className="pt-14">
-        <SectionIntro eyebrow="How it works"
+        <SectionIntro level={1} eyebrow="How it works"
           title="From your first hello to a shared life."
           lead="Create your Alexander → build your profile → choose what you want → discover people → connect → chat → meet → experience → build relationships → live your digital life." />
         <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

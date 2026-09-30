@@ -1820,3 +1820,31 @@ class ModerationActionRequest(BaseModel):
     action: str = Field(pattern="^(WARN|SUSPEND_USER|RESTORE_USER|HIDE_DATING_PROFILE|REMOVE_EXPERIENCE|NO_ACTION)$")
     note: Optional[str] = Field(default=None, max_length=500)
     resolve: bool = False
+
+
+# ---------------------------------------------------------------------------
+# Personal invites (growth measurement only — no rewards, no ALEX economy impact)
+# ---------------------------------------------------------------------------
+class Invite(BaseDocument):
+    """One personal invite code per member. The code is random — never derived from ids/email."""
+
+    user_id: str
+    code: str
+
+
+class InviteEvent(BaseDocument):
+    """GENERATED | OPENED | SIGNUP_STARTED | SIGNUP_COMPLETED | ONBOARDED."""
+
+    code: str
+    inviter_user_id: str
+    event: str
+    visitor: Optional[str] = None       # random client token (dedupe), not personal data
+    invitee_user_id: Optional[str] = None
+
+
+class InviteVisitorRequest(BaseModel):
+    visitor: str = Field(min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+
+
+class InviteClaimRequest(BaseModel):
+    code: str = Field(min_length=6, max_length=16)

@@ -11,6 +11,7 @@ import { useAuth } from "@/context/AuthContext";
 import { api } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { SITE_URL } from "@/lib/seo";
 
 const BACKEND = process.env.REACT_APP_BACKEND_URL;
 const faqSubset = (qs) => FAQS.filter((f) => qs.includes(f.q));
@@ -24,8 +25,44 @@ function share(url, title) {
 
 /* ------------------------------ Shared blocks ------------------------------ */
 
-export const ExploreLinks = ({ title = "Explore Alexanders.life", testId = "explore-links" }) => (
+const L = {
+  meet: ["Meet people", "/meet-people"], discover: ["Discover people", "/discover"], dating: ["Dating", "/dating"],
+  friendship: ["Friendship", "/friendship"], friends: ["Make friends", "/make-friends"], experiences: ["Experiences", "/experiences"],
+  world: ["Explore the world", "/world"], life: ["Your digital life", "/life"], activity: ["Activity partners", "/activity-partners"],
+  travel: ["Travel friends", "/travel-friends"], social: ["Social discovery", "/social-discovery"], safety: ["Safety & privacy FAQ", "/faq"],
+  how: ["How it works", "/how-it-works"], pune: ["People in Pune", "/people/pune"], mumbai: ["People in Mumbai", "/people/mumbai"],
+  dubai: ["People in Dubai", "/people/dubai"], london: ["People in London", "/people/london"],
+  dmumbai: ["Dating in Mumbai", "/dating/mumbai"], dpune: ["Dating in Pune", "/dating/pune"], ddubai: ["Dating in Dubai", "/dating/dubai"], dlondon: ["Dating in London", "/dating/london"],
+};
+/** Product hierarchy for people and search engines: where to go next from each page. */
+export const RELATED = {
+  "/": ["meet", "discover", "dating", "friendship", "experiences", "world"],
+  "/discover": ["meet", "dating", "friendship", "experiences", "mumbai", "pune"],
+  "/dating": ["meet", "experiences", "dmumbai", "dpune", "ddubai", "dlondon", "safety"],
+  "/friendship": ["discover", "activity", "experiences", "friends", "pune", "london"],
+  "/experiences": ["discover", "world", "activity", "travel", "friendship"],
+  "/world": ["experiences", "travel", "life", "discover"],
+  "/life": ["world", "experiences", "how", "discover"],
+  "/meet-people": ["discover", "dating", "friendship", "experiences", "world"],
+  "/make-friends": ["friendship", "activity", "experiences", "mumbai", "dubai"],
+  "/travel-friends": ["world", "experiences", "friendship", "dubai", "london"],
+  "/activity-partners": ["friendship", "experiences", "discover", "pune", "mumbai"],
+  "/social-discovery": ["discover", "dating", "friendship", "experiences", "world", "life"],
+};
+export const RelatedLinks = ({ from, className, testId = "related-links" }) => {
+  const keys = RELATED[from] || (from?.startsWith("/dating/") ? ["dating", "meet", "experiences", "safety"] : from?.startsWith("/people/") ? ["meet", "friendship", "dating", "experiences"] : null);
+  if (!keys) return null;
+  return (
+    <nav aria-label="Continue exploring" className={cn("flex flex-wrap items-center gap-2", className)} data-testid={testId}>
+      <span className="mr-1 text-[12px] font-semibold uppercase tracking-[0.16em] text-slate-500">Continue exploring</span>
+      {keys.map((k) => <Link key={k} to={L[k][1]} className="rounded-full border border-gold/30 bg-surface px-4 py-2 text-[13px] font-medium text-slate-200 hover:border-gold">{L[k][0]} →</Link>)}
+    </nav>
+  );
+};
+
+export const ExploreLinks = ({ title = "Explore Alexanders.life", testId = "explore-links", from }) => (
   <Section tone="tint">
+    {from && <RelatedLinks from={from} className="mb-10" />}
     <SectionIntro eyebrow="Explore" title={title} />
     <div className="mt-8 grid gap-8 md:grid-cols-3" data-testid={testId}>
       <div>
@@ -133,7 +170,7 @@ export function SeoLanding({ page }) {
         </div>
       </Section>
       <FaqBlock items={faqs} />
-      <ExploreLinks />
+      <ExploreLinks from={`/${page}`} />
       <ClosingCta />
     </PublicShell>
   );
@@ -171,9 +208,9 @@ export function CityHub({ dating = false }) {
       : `Meet people in ${name}: friends, dating, travel and activity partners, and experiences. ${copy.line || ""}`,
     path: `/${dating ? "dating" : "people"}/${slug}`, image: CITY_IMAGES[data?.world_code] || PEOPLE_IMAGES.friends,
     structuredData: { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Alexanders.life", item: `${window.location.origin}/` },
-      { "@type": "ListItem", position: 2, name: dating ? "Dating" : "People", item: `${window.location.origin}/${dating ? "dating" : "meet-people"}` },
-      { "@type": "ListItem", position: 3, name, item: `${window.location.origin}/${dating ? "dating" : "people"}/${slug}` }] },
+      { "@type": "ListItem", position: 1, name: "Alexanders.life", item: `${SITE_URL}/` },
+      { "@type": "ListItem", position: 2, name: dating ? "Dating" : "People", item: `${SITE_URL}/${dating ? "dating" : "meet-people"}` },
+      { "@type": "ListItem", position: 3, name, item: `${SITE_URL}/${dating ? "dating" : "people"}/${slug}` }] },
   }), [dating, name, slug, copy.line, data?.world_code]);
   if (missing) return <Navigate to="/meet-people" replace />;
   return (
@@ -231,7 +268,7 @@ export function CityHub({ dating = false }) {
         </Section>
       )}
       <Section className="!py-6"><p className="flex items-center gap-2 text-[12px] text-slate-500"><ShieldCheck className="h-4 w-4 text-gold-deep" />{data?.privacy_note || "Only community-level information is shown."}</p></Section>
-      <ExploreLinks />
+      <ExploreLinks from={`/${dating ? "dating" : "people"}/${slug}`} />
       <ClosingCta />
     </PublicShell>
   );

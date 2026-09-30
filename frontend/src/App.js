@@ -54,6 +54,8 @@ import MyProfile from "@/pages/MyProfile";
 import { Experiences, ExperienceDetail } from "@/pages/Experiences";
 import MarketingFeaturePage from "@/pages/marketing/FeaturePage";
 import { CityHub, InterestHub, PublicExperience, SeoLanding } from "@/pages/marketing/SeoPages";
+import Join from "@/pages/marketing/Join";
+import Invite from "@/pages/Invite";
 import AdminSafety from "@/pages/AdminSafety";
 import { SocialProvider } from "@/context/SocialContext";
 import { NAV_MODULES } from "@/constants/navigation";
@@ -129,6 +131,7 @@ function AppRoutes() {
       <Route path="/dating/:city" element={<CityHub dating />} />
       <Route path="/interests/:slug" element={<InterestHub />} />
       <Route path="/e/:experienceId" element={<PublicExperience />} />
+      <Route path="/join/:code" element={<Join />} />
       <Route path="/contact" element={<MarketingContact />} />
       <Route path="/terms" element={<MarketingLegal page="terms" />} />
       <Route path="/privacy" element={<MarketingLegal page="privacy" />} />
@@ -140,6 +143,7 @@ function AppRoutes() {
       <Route path="/onboarding" element={<RequireAuth><OnboardingRoute /></RequireAuth>} />
       <Route path="/dashboard" element={<RequireAuth><RequireOnboarded><Dashboard /></RequireOnboarded></RequireAuth>} />
       <Route path="/profile" element={<RequireAuth><RequireOnboarded><MyProfile /></RequireOnboarded></RequireAuth>} />
+      <Route path="/invite" element={<RequireAuth><RequireOnboarded><Invite /></RequireOnboarded></RequireAuth>} />
       <Route path="/profile/identity" element={<RequireAuth><RequireOnboarded><Profile /></RequireOnboarded></RequireAuth>} />
       <Route path="/discover" element={<PublicOrApp marketing={<MarketingFeaturePage page="discover" />}><Discover /></PublicOrApp>} />
       <Route path="/dating" element={<PublicOrApp marketing={<MarketingFeaturePage page="dating" />}><Navigate to="/discover?mode=DATE" replace /></PublicOrApp>} />
