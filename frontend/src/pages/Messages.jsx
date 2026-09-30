@@ -282,7 +282,7 @@ export default function Messages() {
               {context?.common_interests?.length > 0 && (
                 <div data-testid="thread-shared-interests" className="border-b border-[#1a1509]/[0.06] bg-[#faf7f1] px-5 py-3 text-[13px] text-slate-300">
                   <Sparkles className="mr-1 inline h-4 w-4 text-gold-deep" />You both like <span className="font-semibold">{context.common_interests.slice(0, 3).join(", ")}</span>
-                  {context.matched && <span className="ml-2 rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700">Matched</span>}
+                  {context.matched && <span className="ml-2 rounded-full bg-date-pale px-2 py-0.5 text-[11px] font-semibold text-date-deep">Matched</span>}
                 </div>
               )}
 

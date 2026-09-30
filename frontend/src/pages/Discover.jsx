@@ -153,15 +153,15 @@ export default function Discover() {
       )}
 
       {datingGate && (
-        <div data-testid="dating-gate" className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-rose-200 bg-gradient-to-r from-rose-50 to-[#ffffff] p-5">
+        <div data-testid="dating-gate" className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-date/35 bg-[#ffffff] p-5">
           <div className="flex items-center gap-3">
-            <Heart className="h-6 w-6 text-rose-600" />
+            <Heart className="h-6 w-6 text-date-deep" />
             <div>
               <p className="font-semibold text-slate-100">Turn on your dating profile to see dating profiles</p>
               <p className="text-sm text-slate-500">Dating is opt-in and 18+. Only other members who opted in can see yours.</p>
             </div>
           </div>
-          <Link to="/profile?section=dating" className="rounded-full bg-rose-600 px-5 py-2.5 text-sm font-semibold text-[#ffffff]">Set up dating profile</Link>
+          <Link to="/profile?section=dating" className="rounded-full bg-date-deep px-5 py-2.5 text-sm font-semibold text-[#ffffff] transition-opacity hover:opacity-90">Set up dating profile</Link>
         </div>
       )}
 

@@ -25,6 +25,14 @@ export const NAV_MODULES = [
     description: "Reserved — social experiences cover this today." },
 ];
 
+/** Subtle semantic nav states; unlisted items keep the gold default. */
+export const NAV_ACCENT = {
+  discover: { active: "bg-discover-pale text-discover-deep", hover: "hover:text-discover-deep",
+    tab: "text-discover-deep", bar: "shadow-[inset_2px_0_0_0_#9CCFE3]" },
+  connections: { active: "bg-connect-pale text-connect-deep", hover: "hover:text-connect-deep",
+    tab: "text-connect-deep", bar: "shadow-[inset_2px_0_0_0_#8FB8D8]" },
+};
+
 export const PRIMARY_NAV_IDS = ["home", "discover", "connections", "messages", "experiences",
   "world", "profile"];
 export const PRIMARY_NAV = NAV_MODULES.filter((m) => PRIMARY_NAV_IDS.includes(m.id));

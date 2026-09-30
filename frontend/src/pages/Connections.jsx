@@ -119,15 +119,15 @@ export default function Connections() {
 
       {tab === "matches" && (
         !matches ? (
-          <div className="rounded-3xl border border-rose-200 bg-rose-50/60 p-6 text-center">
-            <Heart className="mx-auto h-7 w-7 text-rose-600" />
+          <div className="rounded-3xl border border-date/35 bg-[#ffffff] p-6 text-center">
+            <Heart className="mx-auto h-7 w-7 text-date-deep" />
             <p className="mt-2 font-semibold text-slate-100">Matches appear when interest is mutual</p>
-            <Link to="/profile?section=dating" className="mt-3 inline-flex rounded-full bg-rose-600 px-5 py-2 text-sm font-semibold text-[#ffffff]">Set up dating</Link>
+            <Link to="/profile?section=dating" className="mt-3 inline-flex rounded-full bg-date-deep px-5 py-2 text-sm font-semibold text-[#ffffff]">Set up dating</Link>
           </div>
         ) : (
           <div className="space-y-4">
             {matches.interest_received > 0 && (
-              <p className="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-700">{matches.interest_received} {matches.interest_received === 1 ? "person is" : "people are"} interested in you. Keep exploring Date mode — it could be mutual.</p>
+              <p className="rounded-2xl bg-date-pale px-4 py-3 text-sm text-date-deep">{matches.interest_received} {matches.interest_received === 1 ? "person is" : "people are"} interested in you. Keep exploring Date mode — it could be mutual.</p>
             )}
             <PeopleGrid people={matches.items} mode="DATE" onRemove={false} testId="matches-grid"
               empty={<Empty text="No matches yet. Show interest in people you'd like to meet." cta="Explore Date mode" to="/discover?mode=DATE" />} />

@@ -32,6 +32,22 @@ module.exports = {
                     pale: "#e7d6a8",
                     muted: "#a9852c",
                 },
+                /* Semantic social accents — used sparingly next to gold. */
+                date: {
+                    DEFAULT: "rgb(var(--date) / <alpha-value>)",
+                    deep: "rgb(var(--date-deep) / <alpha-value>)",
+                    pale: "rgb(var(--date-pale) / <alpha-value>)",
+                },
+                connect: {
+                    DEFAULT: "rgb(var(--connect) / <alpha-value>)",
+                    deep: "rgb(var(--connect-deep) / <alpha-value>)",
+                    pale: "rgb(var(--connect-pale) / <alpha-value>)",
+                },
+                discover: {
+                    DEFAULT: "rgb(var(--discover) / <alpha-value>)",
+                    deep: "rgb(var(--discover-deep) / <alpha-value>)",
+                    pale: "rgb(var(--discover-pale) / <alpha-value>)",
+                },
                 /* The whole application already styles with `slate-*` and `white/xx`.
                    Remapping them here converts every existing screen to the light
                    system in one place instead of touching hundreds of classes:

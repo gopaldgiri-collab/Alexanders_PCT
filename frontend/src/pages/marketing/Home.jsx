@@ -6,7 +6,8 @@ import {
 } from "@/components/marketing/MarketingUI";
 import { Reveal } from "@/components/marketing/Motion";
 import { ALEX_DISCLAIMER, MARKETING_IMAGES } from "@/constants/marketing";
-import { CITY_IMAGES, PEOPLE_IMAGES, SAMPLE_PEOPLE } from "@/constants/people";
+import { ACCENT, CITY_IMAGES, PEOPLE_IMAGES, SAMPLE_PEOPLE } from "@/constants/people";
+import { cn } from "@/lib/utils";
 
 export const HOME_SEO = {
   title: "Alexanders.life — Meet. Connect. Date. Live.",
@@ -15,10 +16,10 @@ export const HOME_SEO = {
 };
 
 const FOUR_WAYS = [
-  { icon: Heart, label: "DATE", line: "Find someone special.", copy: "Intentional dating built on interests, values and real conversation — never an endless swipe." },
-  { icon: Handshake, label: "CONNECT", line: "Make meaningful friendships.", copy: "Friends, travel buddies, hobby partners and people to build things with." },
-  { icon: Compass, label: "DISCOVER", line: "Meet interesting people and explore.", copy: "People, cities, experiences and communities — discovered through what you love." },
-  { icon: Crown, label: "LIVE", line: "Build your digital life together.", copy: "Travel, homes, work and businesses in a shared digital world." },
+  { icon: Heart, label: "DATE", accent: ACCENT.date, line: "Find someone special.", copy: "Intentional dating built on interests, values and real conversation — never an endless swipe." },
+  { icon: Handshake, label: "CONNECT", accent: ACCENT.connect, line: "Make meaningful friendships.", copy: "Friends, travel buddies, hobby partners and people to build things with." },
+  { icon: Compass, label: "DISCOVER", accent: ACCENT.discover, line: "Meet interesting people and explore.", copy: "People, cities, experiences and communities — discovered through what you love." },
+  { icon: Crown, label: "LIVE", accent: ACCENT.gold, line: "Build your digital life together.", copy: "Travel, homes, work and businesses in a shared digital world." },
 ];
 const JOURNEY = ["Discover", "Connect", "Chat", "Meet", "Experience", "Build relationships"];
 const CITIES = [
@@ -73,7 +74,7 @@ export default function MarketingHome() {
               <Shot src={PEOPLE_IMAGES.sunsetDate} alt="Two people on a sunset dinner date" ratio="aspect-[3/4]" priority className="rounded-3xl" />
             </div>
             <div className="absolute -bottom-6 left-6 flex items-center gap-3 rounded-2xl border border-gold/25 bg-surface px-4 py-3 shadow-xl">
-              <Heart className="h-5 w-5 fill-rose-500 text-rose-500" />
+              <Heart className="h-5 w-5 fill-date text-date-deep" />
               <div><p className="text-sm font-semibold text-slate-100">It’s a match</p><p className="text-[12px] text-slate-500">You both like travel & music</p></div>
             </div>
           </Reveal>
@@ -90,12 +91,12 @@ export default function MarketingHome() {
       <Section>
         <SectionIntro eyebrow="Four ways to experience Alexanders" title="Date. Connect. Discover. Live." />
         <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {FOUR_WAYS.map(({ icon: Icon, label, line, copy }, i) => (
+          {FOUR_WAYS.map(({ icon: Icon, label, line, copy, accent }, i) => (
             <Reveal key={label} delay={i * 70}>
-              <LuxCard testId={`home-mode-${label.toLowerCase()}`} className="h-full rounded-3xl">
-                <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gold/[0.12] text-gold-deep"><Icon className="h-5 w-5" /></span>
+              <LuxCard testId={`home-mode-${label.toLowerCase()}`} className={cn("h-full rounded-3xl transition-colors", accent.border, accent.hover)}>
+                <span className={cn("grid h-11 w-11 place-items-center rounded-2xl", accent.chip)}><Icon className="h-5 w-5" /></span>
                 <p className="mt-5 text-sm font-bold tracking-[0.2em] text-slate-100">{label}</p>
-                <p className="mt-1 text-base font-semibold text-gold-deep">{line}</p>
+                <p className={cn("mt-1 text-base font-semibold", accent.text)}>{line}</p>
                 <p className="mt-3 text-sm leading-relaxed text-slate-400">{copy}</p>
               </LuxCard>
             </Reveal>

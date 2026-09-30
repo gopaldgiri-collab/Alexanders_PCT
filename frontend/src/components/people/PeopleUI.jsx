@@ -149,7 +149,7 @@ export const InterestButton = ({ person, actions, compact = false }) => {
       title={matched ? "It's a match" : on ? "You're interested" : "I'm interested"}
       className={cn("inline-flex items-center justify-center gap-1.5 rounded-full border text-[13px] font-semibold transition-all",
         compact ? "h-10 w-10" : "px-4 py-2.5",
-        on ? "border-rose-300 bg-rose-50 text-rose-700" : "border-[#1a1509]/10 bg-[#ffffff] text-slate-300 hover:border-rose-300 hover:text-rose-700")}>
+        on ? "border-date/60 bg-date-pale text-date-deep" : "border-[#1a1509]/10 bg-[#ffffff] text-slate-300 hover:border-date/60 hover:text-date-deep")}>
       <Heart className={cn("h-4 w-4", on && "fill-current")} />
       {!compact && (matched ? "Matched" : on ? "Interested" : "Interested?")}
     </button>
@@ -182,7 +182,7 @@ export const PersonCard = ({ person, onChanged, onRemove, mode = "ALL", testId }
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
           <CompatibilityPill compatibility={c} />
           {local.dating_state?.matched && (
-            <span className="rounded-full bg-rose-600 px-2.5 py-1 text-[11px] font-semibold text-[#ffffff]">It’s a match</span>
+            <span className="rounded-full bg-date-deep px-2.5 py-1 text-[11px] font-semibold text-[#ffffff]">It’s a match</span>
           )}
         </div>
         {local.presence === "ONLINE" && (
@@ -265,13 +265,13 @@ export const ModeTiles = ({ active, onSelect, compact = false }) => {
   const navigate = useNavigate();
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="mode-tiles">
-      {MODES.map(({ id, label, icon: Icon, path, line, tone }) => (
+      {MODES.map(({ id, label, icon: Icon, path, line, accent }) => (
         <button key={id} type="button" data-testid={`mode-tile-${id.toLowerCase()}`}
           onClick={() => (onSelect && id !== "LIVE" ? onSelect(id) : navigate(path))}
-          className={cn("group relative overflow-hidden rounded-3xl border bg-gradient-to-br text-left transition-all duration-300 hover:-translate-y-0.5",
-            tone, compact ? "p-4" : "p-5 sm:p-6",
-            active === id ? "border-gold shadow-[0_20px_40px_-26px_rgba(143,107,22,0.8)]" : "border-[#1a1509]/[0.07] hover:border-gold/40")}>
-          <span className="grid h-10 w-10 place-items-center rounded-2xl bg-[#ffffff] text-gold-deep shadow-sm">
+          className={cn("group relative overflow-hidden rounded-3xl border bg-[#ffffff] text-left transition-all duration-300 hover:-translate-y-0.5",
+            compact ? "p-4" : "p-5 sm:p-6",
+            active === id ? cn(accent.active, "shadow-[0_20px_40px_-28px_rgba(26,21,9,0.45)]") : cn("border-[#1a1509]/[0.07]", accent.hover))}>
+          <span className={cn("grid h-10 w-10 place-items-center rounded-2xl", accent.chip)}>
             <Icon className="h-5 w-5" />
           </span>
           <p className="mt-4 text-sm font-bold uppercase tracking-[0.18em] text-slate-100">{label}</p>

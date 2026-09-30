@@ -1,6 +1,6 @@
 import React from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { SIDEBAR_SECTIONS } from "@/constants/navigation";
+import { NAV_ACCENT, SIDEBAR_SECTIONS } from "@/constants/navigation";
 import { cn } from "@/lib/utils";
 
 /**
@@ -29,8 +29,10 @@ export const SideNav = ({ counts = {} }) => {
                       className={cn(
                         "group flex items-center justify-between rounded-lg px-3 py-2 text-sm transition-all duration-200",
                         active
-                          ? "bg-gold/[0.14] font-medium text-gold-light shadow-[inset_2px_0_0_0_#c8a24a]"
-                          : "text-slate-400 hover:bg-white/[0.04] hover:text-slate-200"
+                          ? cn("font-medium", NAV_ACCENT[item.id]
+                            ? cn(NAV_ACCENT[item.id].active, NAV_ACCENT[item.id].bar)
+                            : "bg-gold/[0.14] text-gold-light shadow-[inset_2px_0_0_0_#c8a24a]")
+                          : cn("text-slate-400 hover:bg-white/[0.04]", NAV_ACCENT[item.id]?.hover || "hover:text-slate-200")
                       )}>
                       <span className="truncate">{item.label}</span>
                       {count > 0 && (

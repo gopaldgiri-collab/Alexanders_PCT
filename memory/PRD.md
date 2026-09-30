@@ -426,3 +426,10 @@ premium-free reveal rules, scheduled completion of past experiences.
 - Public copy: remaining empire/billionaire lines repositioned (footer, Life, Economy, Business,
   Properties); `/welcome` legacy landing now redirects to `/`.
 - Static checks only (lint + app import, 263 routes, webpack compiled). No tests run by request.
+
+## Visual refinement (2026-06) — semantic social accents
+- Tokens: `date` (rose #E8A0AD/#C96F80), `connect` (blue #8FB8D8/#477A9E), `discover` (sky #9CCFE3) as CSS vars in index.css + Tailwind colors (with pale tints). Gold stays brand/Live/World.
+- `ACCENT` map in constants/people.js drives MODES tiles, Home "Four ways" cards, FeaturePage eyebrow/cards.
+- `NAV_ACCENT` in constants/navigation.js: Discover (sky) + Connections (blue) active/hover in header, side nav, mobile nav/tabs.
+- Dating UI (interest button, match pill, dating gate/CTA, matches card, profile dating, Matched badge, hero heart) moved from Tailwind rose to `date` tokens. Error/safety reds unchanged.
+- Not tested (user forbade tests/screenshots/builds).

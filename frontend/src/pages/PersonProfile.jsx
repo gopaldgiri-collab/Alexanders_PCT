@@ -178,7 +178,7 @@ export default function PersonProfile() {
               {p.dating.ideal_connection && <p className="text-slate-200"><span className="font-semibold">My ideal connection: </span>{p.dating.ideal_connection}</p>}
               {p.dating.relationship_preferences?.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{p.dating.relationship_preferences.map((x) => <Chip key={x}>{x}</Chip>)}</div>}
               {p.dating.activities?.length > 0 && <p className="mt-3 text-sm text-slate-400">Let’s: {p.dating.activities.join(" · ")}</p>}
-              {p.dating.boundaries && <p className="mt-3 rounded-2xl bg-[#faf7f1] px-4 py-3 text-sm text-slate-300"><Heart className="mr-1 inline h-4 w-4 text-rose-500" />My boundaries: {p.dating.boundaries}</p>}
+              {p.dating.boundaries && <p className="mt-3 rounded-2xl bg-[#faf7f1] px-4 py-3 text-sm text-slate-300"><Heart className="mr-1 inline h-4 w-4 text-date-deep" />My boundaries: {p.dating.boundaries}</p>}
             </Block>
           )}
           {(people.languages?.length > 0 || people.education || people.travel_interests?.length > 0) && (

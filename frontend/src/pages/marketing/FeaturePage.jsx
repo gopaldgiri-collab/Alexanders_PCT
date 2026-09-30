@@ -4,8 +4,11 @@ import {
   ClosingCta, LuxCard, PrimaryCta, SecondaryCta, Section, SectionIntro, Shot,
 } from "@/components/marketing/MarketingUI";
 import { Reveal } from "@/components/marketing/Motion";
-import { PEOPLE_IMAGES, SAMPLE_PEOPLE } from "@/constants/people";
+import { ACCENT, PEOPLE_IMAGES, SAMPLE_PEOPLE } from "@/constants/people";
 import { SampleProfileCard } from "@/pages/marketing/Home";
+import { cn } from "@/lib/utils";
+
+const PAGE_ACCENT = { discover: ACCENT.discover, dating: ACCENT.date, friendship: ACCENT.connect, experiences: ACCENT.gold };
 
 const PAGES = {
   discover: {
@@ -58,12 +61,15 @@ const PAGES = {
 
 export default function MarketingFeaturePage({ page }) {
   const c = PAGES[page];
+  const accent = PAGE_ACCENT[page];
   return (
     <PublicShell seo={c.seo}>
       <section className="px-4 pb-16 pt-10 sm:px-6 lg:px-12 lg:pt-16">
         <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-2">
           <Reveal>
-            <p className="eyebrow">{c.eyebrow}</p>
+            <p data-testid={`feature-${page}-eyebrow`} className={cn("eyebrow inline-flex items-center gap-2", accent.text)}>
+              <span className={cn("h-1.5 w-1.5 rounded-full", accent.bar)} />{c.eyebrow}
+            </p>
             <h1 data-testid={`feature-${page}-title`} className="display mt-5 text-4xl leading-[1.02] text-slate-100 sm:text-6xl">{c.title}</h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-400">{c.lead}</p>
             <div className="mt-8 flex flex-wrap gap-4">
@@ -78,7 +84,9 @@ export default function MarketingFeaturePage({ page }) {
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {c.points.map(([title, copy], i) => (
             <Reveal key={title} delay={i * 70}>
-              <LuxCard className="h-full rounded-3xl"><h3 className="text-base font-semibold text-slate-100">{title}</h3><p className="mt-2 text-sm leading-relaxed text-slate-400">{copy}</p></LuxCard>
+              <LuxCard className={cn("h-full rounded-3xl transition-colors", accent.border, accent.hover)}>
+                <span className={cn("mb-4 block h-1 w-8 rounded-full", accent.bar)} />
+                <h3 className="text-base font-semibold text-slate-100">{title}</h3><p className="mt-2 text-sm leading-relaxed text-slate-400">{copy}</p></LuxCard>
             </Reveal>
           ))}
         </div>

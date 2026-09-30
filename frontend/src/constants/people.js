@@ -29,16 +29,28 @@ export const CITY_IMAGES = {
 };
 export const cityImage = (code) => CITY_IMAGES[code] || CITY_IMAGES.DEFAULT;
 
+/** Semantic accents: gold = brand/Live, rose = Date, blue = Connect, sky = Discover. */
+export const ACCENT = {
+  gold: { chip: "bg-gold/[0.12] text-gold-deep", text: "text-gold-deep", bar: "bg-gold",
+    border: "border-gold/25", hover: "hover:border-gold/50", active: "border-gold" },
+  date: { chip: "bg-date-pale text-date-deep", text: "text-date-deep", bar: "bg-date",
+    border: "border-date/35", hover: "hover:border-date/60", active: "border-date-deep/60" },
+  connect: { chip: "bg-connect-pale text-connect-deep", text: "text-connect-deep", bar: "bg-connect",
+    border: "border-connect/35", hover: "hover:border-connect/60", active: "border-connect-deep/60" },
+  discover: { chip: "bg-discover-pale text-discover-deep", text: "text-discover-deep", bar: "bg-discover",
+    border: "border-discover/40", hover: "hover:border-discover/70", active: "border-discover-deep/60" },
+};
+
 /** The four ways to experience Alexanders.life. */
 export const MODES = [
   { id: "DATE", label: "Date", icon: Heart, path: "/discover?mode=DATE",
-    line: "Find someone special.", tone: "from-rose-100/70 to-white" },
+    line: "Find someone special.", accent: ACCENT.date },
   { id: "CONNECT", label: "Connect", icon: Handshake, path: "/discover?mode=CONNECT",
-    line: "Make meaningful friendships.", tone: "from-amber-100/70 to-white" },
+    line: "Make meaningful friendships.", accent: ACCENT.connect },
   { id: "DISCOVER", label: "Discover", icon: Compass, path: "/discover?mode=DISCOVER",
-    line: "Meet interesting people and explore.", tone: "from-sky-100/70 to-white" },
+    line: "Meet interesting people and explore.", accent: ACCENT.discover },
   { id: "LIVE", label: "Live", icon: Crown, path: "/world",
-    line: "Build your digital life together.", tone: "from-[#f3e7c7] to-white" },
+    line: "Build your digital life together.", accent: ACCENT.gold },
 ];
 
 export const LOOKING_FOR = [

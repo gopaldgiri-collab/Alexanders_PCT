@@ -139,7 +139,7 @@ export default function MyProfile() {
         </div>
       </Card>
 
-      <Card id="dating" title={<span className="flex items-center gap-2"><Heart className="h-5 w-5 text-rose-600" /> Dating profile</span>}
+      <Card id="dating" title={<span className="flex items-center gap-2"><Heart className="h-5 w-5 text-date-deep" /> Dating profile</span>}
         hint="Opt-in and 18+. Only members who also use dating (or your connections, if you choose) can see it."
         onSave={() => saveDating()} busy={busy === "dating"}>
         <label className="flex items-center justify-between gap-4 rounded-2xl bg-[#faf7f1] px-4 py-3">
@@ -176,7 +176,7 @@ export default function MyProfile() {
               onChange={(e) => { const next = [...starters]; next[i] = e.target.value; setD("conversation_starters")(next); }} maxLength={140} data-testid={`dating-starter-${i}`} />
           ))}</div>
         <textarea className={cn(input, "min-h-[60px]")} placeholder="My boundaries (e.g. I like to chat for a while before meeting)" value={dating.boundaries || ""} onChange={setD("boundaries")} maxLength={280} data-testid="dating-boundaries" />
-        {!dating.age_confirmed && <p className="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-700">Add your date of birth in “About me” before turning on dating.</p>}
+        {!dating.age_confirmed && <p className="rounded-2xl bg-date-pale px-4 py-3 text-sm text-date-deep">Add your date of birth in “About me” before turning on dating.</p>}
       </Card>
 
       <p className="text-center text-[12px] text-slate-500">Control who sees your age, location, messages and invitations in <Link to="/settings" className="font-semibold text-gold-deep">Privacy settings</Link>.</p>

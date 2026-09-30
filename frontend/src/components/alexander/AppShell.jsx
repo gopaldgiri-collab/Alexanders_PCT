@@ -8,7 +8,7 @@ import { Logo } from "@/components/alexander/Logo";
 import { AvatarOrb } from "@/components/alexander/AvatarOrb";
 import { NotificationBell } from "@/components/alexander/NotificationBell";
 import { SideNav } from "@/components/alexander/SideNav";
-import { PRIMARY_NAV, SECONDARY_NAV } from "@/constants/navigation";
+import { NAV_ACCENT, PRIMARY_NAV, SECONDARY_NAV } from "@/constants/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { useSocial } from "@/context/SocialContext";
 import {
@@ -16,10 +16,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
-const linkClass = ({ isActive }) =>
+const linkClass = (id) => ({ isActive }) =>
   cn(
     "relative rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors",
-    isActive ? "bg-gold/[0.14] text-gold-deep" : "text-slate-400 hover:text-slate-100"
+    isActive ? NAV_ACCENT[id]?.active || "bg-gold/[0.14] text-gold-deep"
+      : cn("text-slate-400", NAV_ACCENT[id]?.hover || "hover:text-slate-100")
   );
 
 const MOBILE_TABS = [
@@ -61,7 +62,7 @@ export const AppShell = ({ children }) => {
 
           <nav aria-label="Primary" className="hidden flex-1 items-center gap-1 lg:flex xl:hidden">
             {PRIMARY_NAV.map((m) => (
-              <NavLink key={m.id} to={m.path} className={linkClass} data-testid={`nav-link-${m.id}`}>
+              <NavLink key={m.id} to={m.path} className={linkClass(m.id)} data-testid={`nav-link-${m.id}`}>
                 <span className="relative">
                   {m.label}
                   <Badge count={navCounts[m.id]} className="absolute -right-3.5 -top-2" />
@@ -138,7 +139,7 @@ export const AppShell = ({ children }) => {
               {PRIMARY_NAV.map((m) => (
                 <li key={m.id}>
                   <NavLink to={m.path} data-testid={`mobile-nav-link-${m.id}`} onClick={() => setOpen(false)}
-                    className={({ isActive }) => cn("flex items-center justify-between rounded-lg px-2 py-2.5 text-[15px]", isActive ? "bg-gold/[0.12] font-medium text-gold-deep" : "text-slate-200")}>
+                    className={({ isActive }) => cn("flex items-center justify-between rounded-lg px-2 py-2.5 text-[15px]", isActive ? cn("font-medium", NAV_ACCENT[m.id]?.active || "bg-gold/[0.12] text-gold-deep") : "text-slate-200")}>
                     {m.label}
                     <Badge count={navCounts[m.id]} />
                   </NavLink>
@@ -179,7 +180,7 @@ export const AppShell = ({ children }) => {
           {MOBILE_TABS.map(({ id, label, path, icon: Icon }) => (
             <li key={id}>
               <NavLink to={path} data-testid={`mobile-tab-${id}`}
-                className={({ isActive }) => cn("relative flex flex-col items-center gap-1 py-2.5 text-[10px] font-medium", isActive ? "text-gold-deep" : "text-slate-500")}>
+                className={({ isActive }) => cn("relative flex flex-col items-center gap-1 py-2.5 text-[10px] font-medium", isActive ? NAV_ACCENT[id]?.tab || "text-gold-deep" : "text-slate-500")}>
                 <Icon className="h-5 w-5" />
                 {label}
                 <Badge count={navCounts[id]} className="absolute right-[26%] top-1.5" />
