@@ -5,6 +5,7 @@ import { Logo } from "@/components/alexander/Logo";
 import { FormError } from "@/components/alexander/FormError";
 import { LoadingScreen } from "@/components/alexander/States";
 import { ChipPicker, PersonPhoto } from "@/components/people/PeopleUI";
+import { TagPicker } from "@/components/people/ProfileDepth";
 import { LOOKING_FOR } from "@/constants/people";
 import { api, apiMessage, resolveMedia } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -194,10 +195,7 @@ export default function Onboarding() {
             <div className="space-y-5">
               <div><p className="eyebrow">Step 4</p><h2 className="display mt-2 text-2xl text-slate-100">Choose your interests</h2>
                 <p className="mt-1 text-sm text-slate-500">Pick at least 3 — this is how we introduce you to people you’ll click with.</p></div>
-              {options?.interest_groups.map((g) => (
-                <div key={g.group}><p className="eyebrow mb-2">{g.group}</p>
-                  <ChipPicker testId={`onboarding-interests-${g.group.toLowerCase()}`} options={g.items} value={form.interests} onChange={set("interests")} max={15} /></div>
-              ))}
+              {options && <TagPicker testId="onboarding-interests" groups={options.interest_groups} value={form.interests} onChange={set("interests")} max={options.limits?.interests || 25} />}
             </div>
           )}
 

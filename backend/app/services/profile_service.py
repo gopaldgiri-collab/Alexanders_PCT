@@ -12,7 +12,7 @@ from .. import config
 from ..db import db
 from ..errors import invalid_request
 from ..models import NotificationType, ProfileVisibility, utcnow_iso
-from . import audit_service, citizen_service, notification_service, social_service
+from . import audit_service, citizen_service, location_service, notification_service, social_service
 
 logger = logging.getLogger("alexander.people")
 
@@ -92,7 +92,8 @@ async def raw_profile(user_id: str) -> dict:
 
 COMPLETENESS_ITEMS = [
     ("photo", 15, "Add a profile photo", "/profile?section=photo"),
-    ("intro", 15, "Write a short introduction", "/profile?section=about"),
+    ("intro", 10, "Write a short introduction", "/profile?section=about"),
+    ("prompts", 5, "Answer at least 2 profile prompts", "/profile?section=prompts"),
     ("interests", 15, "Add at least 3 interests", "/profile?section=interests"),
     ("looking_for", 10, "Tell people what you're looking for", "/profile?section=intent"),
     ("age", 10, "Add your date of birth", "/profile?section=about"),
@@ -118,6 +119,8 @@ def completeness_from(profile: dict, avatar: dict | None) -> dict:
         "lifestyle": bool(profile.get("lifestyle_tags")),
         "personality": bool(profile.get("personality")),
         "work": bool(profile.get("occupation") or profile.get("education")),
+        "prompts": len([x for x in profile.get("prompts") or [] if x.get("answer")])
+        >= config.PROFILE_PROMPTS_MIN,
     }
     percent = sum(weight for key, weight, _, _ in COMPLETENESS_ITEMS if done[key])
     missing = [{"key": key, "label": label, "weight": weight, "path": path}
@@ -181,11 +184,24 @@ def options() -> dict:
         "relationship_preferences": config.RELATIONSHIP_PREFERENCE_OPTIONS,
         "experience_categories": [{"value": k, **v}
                                   for k, v in config.EXPERIENCE_CATEGORIES.items()],
+        "quick_questions": [{"key": k, "question": q,
+                             "choices": config.QUICK_QUESTION_CHOICES.get(k, [])}
+                            for k, q in config.QUICK_QUESTIONS.items()],
+        "prompts": [{"key": k, "prompt": v} for k, v in config.PROFILE_PROMPTS.items()],
+        "location_directory": location_service.directory(),
+        "distance_km_options": config.DISTANCE_KM_OPTIONS,
+        "experience_groups": [{"value": k, "label": v["label"]}
+                              for k, v in config.EXPERIENCE_DISCOVERY_GROUPS.items()],
         "minimum_age": config.MINIMUM_AGE,
         "limits": {"intro": config.PEOPLE_INTRO_MAX_LENGTH,
                    "text": config.PEOPLE_TEXT_MAX_LENGTH,
                    "headline": config.DIGITAL_TITLE_MAX_LENGTH,
-                   "interests": config.PEOPLE_INTERESTS_MAX},
+                   "interests": config.PEOPLE_INTERESTS_MAX,
+                   "quick_answers": config.QUICK_ANSWERS_MAX,
+                   "quick_answer": config.QUICK_ANSWER_MAX_LENGTH,
+                   "prompts_min": config.PROFILE_PROMPTS_MIN,
+                   "prompts_max": config.PROFILE_PROMPTS_MAX,
+                   "prompt": config.PROFILE_PROMPT_MAX_LENGTH},
     }
 
 
@@ -215,6 +231,13 @@ async def my_profile(user_id: str) -> dict:
         "occupation": profile.get("occupation"),
         "education": profile.get("education"),
         "travel_interests": profile.get("travel_interests") or [],
+        "quick_answers": quick_answer_views(profile),
+        "prompts": prompt_views(profile),
+        "home_region": profile.get("home_region"),
+        "nationality": profile.get("nationality"),
+        "places_lived": profile.get("places_lived") or [],
+        "places_visited": profile.get("places_visited") or [],
+        "want_to_visit": profile.get("want_to_visit") or [],
         "dating_enabled": bool(dating.get("enabled")),
         "dating_intent": dating.get("intent"),
         "privacy": {
@@ -266,11 +289,27 @@ async def update_profile(user_id: str, payload, ip: str | None = None) -> dict:
     if payload.interests is not None:
         updates["interests"] = clean_list(payload.interests, None, config.PEOPLE_INTERESTS_MAX, 30)
     if payload.looking_for is not None:
-        updates["looking_for"] = clean_list(payload.looking_for, LIST_FIELDS["looking_for"], 5)
+        updates["looking_for"] = clean_list(payload.looking_for, LIST_FIELDS["looking_for"], 8)
     if payload.lifestyle_tags is not None:
         updates["lifestyle_tags"] = clean_list(payload.lifestyle_tags, config.LIFESTYLE_OPTIONS, 8)
     if payload.travel_interests is not None:
         updates["travel_interests"] = clean_list(payload.travel_interests, None, 10, 40)
+    for field in ("home_region", "nationality"):
+        value = getattr(payload, field)
+        if value is not None:
+            updates[field] = clean_text(value, 60)
+    for field in ("places_lived", "places_visited", "want_to_visit"):
+        value = getattr(payload, field)
+        if value is not None:
+            updates[field] = clean_list(value, None, 10, 40)
+    if payload.quick_answers is not None:
+        updates["quick_answers"] = _clean_answers(
+            payload.quick_answers, config.QUICK_QUESTIONS, config.QUICK_ANSWERS_MAX,
+            config.QUICK_ANSWER_MAX_LENGTH)
+    if payload.prompts is not None:
+        updates["prompts"] = _clean_answers(
+            payload.prompts, config.PROFILE_PROMPTS, config.PROFILE_PROMPTS_MAX,
+            config.PROFILE_PROMPT_MAX_LENGTH)
 
     if updates:
         updates["updated_at"] = utcnow_iso()
@@ -311,7 +350,45 @@ async def visible_people_fields(target_user_id: str, viewer_user_id: str | None,
         "occupation": profile.get("occupation"),
         "education": profile.get("education"),
         "travel_interests": profile.get("travel_interests") or [],
+        "quick_answers": quick_answer_views(profile),
+        "prompts": prompt_views(profile),
+        # General geography only (region/city names) — never coordinates.
+        "region": profile.get("home_region") if (settings.show_location or is_self) else None,
+        "nationality": profile.get("nationality"),
+        "places_lived": profile.get("places_lived") or [],
+        "places_visited": profile.get("places_visited") or [],
+        "want_to_visit": profile.get("want_to_visit") or [],
     }
+
+
+def _clean_answers(items, catalog: dict, maximum: int, text_max: int) -> list[dict]:
+    """[{key, answer}] restricted to known keys, one answer per key, bounded."""
+    out, seen = [], set()
+    for item in items or []:
+        if not isinstance(item, dict):
+            continue
+        key = str(item.get("key") or "").upper()
+        answer = clean_text(item.get("answer") if isinstance(item.get("answer"), str) else None,
+                            text_max)
+        if key not in catalog or key in seen or not answer:
+            continue
+        seen.add(key)
+        out.append({"key": key, "answer": answer})
+        if len(out) >= maximum:
+            break
+    return out
+
+
+def quick_answer_views(profile: dict) -> list[dict]:
+    return [{"key": a["key"], "question": config.QUICK_QUESTIONS.get(a["key"]),
+             "answer": a.get("answer")}
+            for a in profile.get("quick_answers") or [] if a.get("key") in config.QUICK_QUESTIONS]
+
+
+def prompt_views(profile: dict) -> list[dict]:
+    return [{"key": a["key"], "prompt": config.PROFILE_PROMPTS.get(a["key"]),
+             "answer": a.get("answer")}
+            for a in profile.get("prompts") or [] if a.get("key") in config.PROFILE_PROMPTS]
 
 
 async def record_view(viewer_user_id: str, target_user_id: str):

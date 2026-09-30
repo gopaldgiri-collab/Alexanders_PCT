@@ -53,6 +53,7 @@ import PersonProfile from "@/pages/PersonProfile";
 import MyProfile from "@/pages/MyProfile";
 import { Experiences, ExperienceDetail } from "@/pages/Experiences";
 import MarketingFeaturePage from "@/pages/marketing/FeaturePage";
+import { CityHub, InterestHub, PublicExperience, SeoLanding } from "@/pages/marketing/SeoPages";
 import AdminSafety from "@/pages/AdminSafety";
 import { SocialProvider } from "@/context/SocialContext";
 import { NAV_MODULES } from "@/constants/navigation";
@@ -119,6 +120,15 @@ function AppRoutes() {
       <Route path="/life" element={<MarketingLife />} />
       <Route path="/about" element={<MarketingAbout />} />
       <Route path="/faq" element={<MarketingFaq />} />
+      <Route path="/meet-people" element={<SeoLanding page="meet-people" />} />
+      <Route path="/make-friends" element={<SeoLanding page="make-friends" />} />
+      <Route path="/travel-friends" element={<SeoLanding page="travel-friends" />} />
+      <Route path="/activity-partners" element={<SeoLanding page="activity-partners" />} />
+      <Route path="/social-discovery" element={<SeoLanding page="social-discovery" />} />
+      <Route path="/people/:city" element={<CityHub />} />
+      <Route path="/dating/:city" element={<CityHub dating />} />
+      <Route path="/interests/:slug" element={<InterestHub />} />
+      <Route path="/e/:experienceId" element={<PublicExperience />} />
       <Route path="/contact" element={<MarketingContact />} />
       <Route path="/terms" element={<MarketingLegal page="terms" />} />
       <Route path="/privacy" element={<MarketingLegal page="privacy" />} />

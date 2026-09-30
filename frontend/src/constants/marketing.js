@@ -47,7 +47,38 @@ export const PUBLIC_NAV = [
   { label: "How It Works", path: "/how-it-works" },
 ];
 
+export const SEO_CITIES = [
+  { slug: "pune", name: "Pune" }, { slug: "mumbai", name: "Mumbai" },
+  { slug: "dubai", name: "Dubai" }, { slug: "london", name: "London" },
+];
+export const SEO_INTERESTS = [
+  { slug: "cricket", name: "Cricket" }, { slug: "travel", name: "Travel" }, { slug: "coffee", name: "Coffee" },
+  { slug: "books", name: "Books" }, { slug: "movies", name: "Movies" }, { slug: "music", name: "Music" },
+  { slug: "football", name: "Football" }, { slug: "photography", name: "Photography" }, { slug: "food", name: "Food" },
+  { slug: "fitness", name: "Fitness" }, { slug: "gaming", name: "Gaming" }, { slug: "running", name: "Running" },
+];
+
 export const FOOTER_SECTIONS = [
+  {
+    title: "Find your people",
+    links: [
+      { label: "Meet People", path: "/meet-people" },
+      { label: "Make Friends", path: "/make-friends" },
+      { label: "Travel Friends", path: "/travel-friends" },
+      { label: "Activity Partners", path: "/activity-partners" },
+      { label: "Social Discovery", path: "/social-discovery" },
+    ],
+  },
+  {
+    title: "Cities",
+    links: [
+      { label: "People in Pune", path: "/people/pune" },
+      { label: "People in Mumbai", path: "/people/mumbai" },
+      { label: "People in Dubai", path: "/people/dubai" },
+      { label: "People in London", path: "/people/london" },
+      { label: "Dating in Mumbai", path: "/dating/mumbai" },
+    ],
+  },
   {
     title: "Meet",
     links: [
@@ -192,16 +223,21 @@ export const BUSINESS_JOURNEY = [
 ];
 
 export const FAQS = [
-  { q: "What is Alexanders.life?", a: "A social discovery platform where people meet, make friends, date, explore experiences and build relationships — inside a shared digital world." },
-  { q: "Is it a dating app?", a: "Dating is one of four ways to use Alexanders.life, alongside friendship, discovery and your digital life. Dating is opt-in and only visible to other members who opted in." },
-  { q: "Who can join?", a: "Adults aged 18 and over. Your date of birth is required and stays private — only your age is shown, and you can hide it." },
-  { q: "Who is an Alexander?", a: "Everyone receives a unique Alexander identity, such as Alexander_G_21. It's your platform identity — you never have to reveal your real name." },
-  { q: "How are people recommended?", a: "Through transparent signals: shared interests, what you're both looking for, broad location, age preferences, lifestyle, languages and mutual connections. We always show why." },
-  { q: "Is my location shared?", a: "Never precisely. At most your city and country — and only if you allow it." },
-  { q: "What are experiences?", a: "Things to do together: coffee, dinner, a movie, a drive, a city to explore or a digital activity. Create one, join one, or invite a connection." },
-  { q: "How do I stay safe?", a: "You control who can message you, send requests and invite you. You can block or report anyone for harassment, spam, scams, impersonation or unwanted contact — blocks apply everywhere." },
-  { q: "What is the digital life part?", a: "Underneath the social layer is the Alexander world: travel, homes, work, businesses and digital assets you can own and share with others." },
-  { q: "Is ALEX real money?", a: "No. ALEX is an in-world digital currency used only inside Alexanders.life. There are no deposits, no withdrawals and no cryptocurrency." },
+  { q: "What is Alexanders.life?", a: "Alexanders.life is a social discovery platform for meeting people, making friends, dating, discovering experiences and exploring a digital world together. You join with an Alexander identity, share what you love and what you're looking for, and meet people through shared interests, cities and experiences." },
+  { q: "Is Alexanders.life a dating app?", a: "Dating is one important part, but not the only one. You can use Alexanders.life for friendship, travel partners, sports and activity partners, networking, communities and experiences — with or without dating. Dating is opt-in and only visible to other adults who opted in." },
+  { q: "Can I use Alexanders.life for friendship?", a: "Yes. Choose Friendship (or activity, travel, sports, study, creative, gaming or event partners) as what you're looking for, and Connect mode shows people open to the same thing. No dating profile is needed." },
+  { q: "Is Alexanders.life free to join?", a: "Yes, joining is free. Create your Alexander identity, build your profile and start discovering people." },
+  { q: "Is Alexanders.life 18+?", a: "Yes. Alexanders.life is only for people aged 18 and over. Your date of birth is required during onboarding and is never shown — only your age, and only if you choose to show it." },
+  { q: "How does Discover work?", a: "Discover suggests people based on real signals you've both shared: interests, what you're looking for, broad location, languages, lifestyle, profile answers and mutual connections. Every suggestion shows why — for example \"you both like cricket and travel\". It is rules-based, not a prediction of compatibility." },
+  { q: "How does dating work?", a: "Turn on your dating profile, say what you're here for and who you'd like to meet. You can show interest in people whose dating profile fits your preferences — when it's mutual, it's a match and you can start a conversation, with starters based on what you share." },
+  { q: "Can I choose my location?", a: "Yes. You add a general city, region and country. You can discover people in your city, nearby (approximate, city to city), your country, a chosen country or city — or anywhere." },
+  { q: "Can I hide my location?", a: "Yes. Turn off \"Show my location\" in Privacy settings. Your precise address or real-time position is never collected or shown — only the general city you choose, and only if you allow it." },
+  { q: "How do I block someone?", a: "Open their profile or conversation and tap Block. They can no longer find you, message you, invite you or see your profile, and any pending interest or invitations are removed." },
+  { q: "How do I report someone?", a: "Tap the flag icon on a profile, message or experience and choose a reason. Reports go to our safety team, who can warn, suspend or remove content. Reporting is confidential." },
+  { q: "What are Experiences?", a: "Experiences are plans you do together — coffee, dinner, a match, a movie, a hike, a city walk, a game night or a trip. Join public experiences, invite your connections, or create one and let people looking for company join." },
+  { q: "What is an Alexander identity?", a: "Your Alexander identity (for example Alexander_R_28) is how people know you on Alexanders.life. Your email and private details are never shown publicly, and you decide what your profile shares." },
+  { q: "Are the demo members real people?", a: "No. A few Starter Members are clearly labelled \"Demo member\" to help you explore. They are fictional, and connecting, messaging and invitations are turned off for them." },
+  { q: "Is ALEX real money?", a: "No. ALEX is a fictional in-world currency for the digital life layer (homes, travel, work, businesses). It has no real-world value and cannot be bought, sold or withdrawn." },
 ];
 
 export const ALEX_DISCLAIMER =

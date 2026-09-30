@@ -625,23 +625,46 @@ PEOPLE_INTRO_MAX_LENGTH = 400
 PEOPLE_TEXT_MAX_LENGTH = 280
 PEOPLE_SHORT_TEXT_MAX_LENGTH = 80
 PEOPLE_LIST_MAX = 12
-PEOPLE_INTERESTS_MAX = 15
+PEOPLE_INTERESTS_MAX = 25
 
+# Partner intents — people choose what they want; nobody appears everywhere by default.
 LOOKING_FOR_OPTIONS = {
     "DATING": "Dating",
     "FRIENDSHIP": "Friendship",
     "MEETING_PEOPLE": "Meeting people",
     "NETWORKING": "Networking",
     "ACTIVITIES": "Activity partners",
+    "TRAVEL": "Travel partners",
+    "SPORTS": "Sports partners",
+    "STUDY": "Study partners",
+    "CREATIVE": "Creative partners",
+    "GAMING": "Gaming partners",
+    "EVENTS": "Event partners",
 }
 
+# Deeper, category-based interests. Items are unique across the catalog so a single
+# `interests` list keeps working for matching, filters, starters and city stats.
+# The first item of Books / Movies / Music is the broad umbrella interest.
 INTEREST_CATALOG = {
-    "Lifestyle": ["Travel", "Food", "Coffee", "Fitness", "Yoga", "Fashion", "Wellness", "Nightlife"],
-    "Culture": ["Music", "Movies", "Books", "Art", "Photography", "Theatre", "History", "Design"],
-    "Active": ["Football", "Cricket", "Tennis", "Running", "Hiking", "Cycling", "Swimming", "Surfing"],
-    "Mind": ["Technology", "Startups", "Business", "Science", "Philosophy", "Languages", "Investing"],
-    "Play": ["Gaming", "Board games", "Anime", "Dance", "Cooking", "Cars", "Pets", "Volunteering"],
+    "Books": ["Books", "Fiction", "Business books", "Self-help", "Romance novels", "Mystery",
+              "Biography", "Tech books", "History", "Philosophy", "Comics", "Poetry"],
+    "Movies": ["Movies", "Bollywood films", "Hollywood films", "Korean dramas", "Action films",
+               "Comedy films", "Romance films", "Thrillers", "Sci-fi", "Documentaries", "Drama",
+               "Anime", "Marvel"],
+    "Music": ["Music", "Bollywood music", "Pop", "Rock", "Hip-hop", "Classical music", "EDM",
+              "Indie", "Jazz", "Punjabi music", "Marathi music", "K-pop", "Live concerts"],
+    "Sports": ["Cricket", "Football", "Tennis", "Basketball", "F1", "Badminton", "Running",
+               "Gym", "Swimming", "Cycling", "Hiking", "Surfing", "Yoga"],
+    "Travel": ["Travel", "Beaches", "Mountains", "Backpacking", "Luxury travel", "Road trips",
+               "Solo travel", "City breaks", "Adventure", "Food travel"],
+    "Food": ["Food", "Indian food", "Italian food", "Japanese food", "Korean food", "Street food",
+             "Fine dining", "Coffee", "Chai", "Desserts", "Cooking"],
+    "Lifestyle": ["Fitness", "Entrepreneurship", "Startups", "Technology", "Art", "Photography",
+                  "Fashion", "Gaming", "Reading", "Nightlife", "Nature", "Design", "Theatre",
+                  "Dance", "Wellness", "Business", "Science", "Languages", "Investing",
+                  "Board games", "Cars", "Pets", "Volunteering", "Festivals"],
 }
+INTEREST_CATEGORY_OF = {i.lower(): g for g, items in INTEREST_CATALOG.items() for i in items}
 ALL_INTERESTS = [i for group in INTEREST_CATALOG.values() for i in group]
 
 LIFESTYLE_OPTIONS = [
@@ -681,6 +704,28 @@ EXPERIENCE_CATEGORIES = {
     "DIGITAL_ACTIVITY": {"label": "Digital activity", "icon": "gamepad", "group": "DIGITAL"},
     "EVENT": {"label": "Event", "icon": "ticket", "group": "SOCIAL"},
     "CREATIVE": {"label": "Creative activity", "icon": "palette", "group": "CULTURE"},
+    # Additive categories for richer experience discovery.
+    "SPORTS": {"label": "Sports", "icon": "trophy", "group": "ACTIVE"},
+    "FITNESS": {"label": "Fitness", "icon": "dumbbell", "group": "ACTIVE"},
+    "OUTDOOR": {"label": "Outdoor", "icon": "mountain", "group": "ACTIVE"},
+    "LEARNING": {"label": "Learning", "icon": "book", "group": "CULTURE"},
+    "SOCIAL": {"label": "Social meetup", "icon": "users", "group": "SOCIAL"},
+}
+
+# Discovery groups shown to people (maps the 12 public categories onto the keys above).
+EXPERIENCE_DISCOVERY_GROUPS = {
+    "FOOD": {"label": "Food", "categories": ["DINNER"], "interests": ["Food", "Street food", "Fine dining", "Cooking", "Indian food", "Italian food", "Japanese food", "Desserts"]},
+    "COFFEE": {"label": "Coffee", "categories": ["COFFEE"], "interests": ["Coffee", "Chai", "Books", "Startups"]},
+    "SPORTS": {"label": "Sports", "categories": ["SPORTS", "EVENT"], "interests": ["Cricket", "Football", "Tennis", "Basketball", "F1", "Badminton"]},
+    "MOVIES": {"label": "Movies", "categories": ["MOVIE"], "interests": ["Movies", "Bollywood films", "Hollywood films", "Korean dramas", "Sci-fi", "Marvel", "Anime"]},
+    "MUSIC": {"label": "Music", "categories": ["MUSIC"], "interests": ["Music", "Live concerts", "Jazz", "Indie", "EDM", "Bollywood music", "K-pop"]},
+    "TRAVEL": {"label": "Travel", "categories": ["TRAVEL", "DRIVE", "CITY_EXPLORE"], "interests": ["Travel", "Road trips", "Backpacking", "City breaks", "Beaches", "Mountains"]},
+    "FITNESS": {"label": "Fitness", "categories": ["FITNESS"], "interests": ["Fitness", "Gym", "Running", "Yoga", "Cycling", "Swimming"]},
+    "ART": {"label": "Art", "categories": ["CREATIVE"], "interests": ["Art", "Photography", "Design", "Theatre", "Dance"]},
+    "GAMING": {"label": "Gaming", "categories": ["DIGITAL_ACTIVITY"], "interests": ["Gaming", "Board games", "Anime"]},
+    "LEARNING": {"label": "Learning", "categories": ["LEARNING"], "interests": ["Languages", "Science", "Reading", "Tech books", "Philosophy"]},
+    "OUTDOOR": {"label": "Outdoor", "categories": ["OUTDOOR"], "interests": ["Hiking", "Nature", "Mountains", "Adventure", "Surfing"]},
+    "SOCIAL": {"label": "Social", "categories": ["SOCIAL", "EVENT"], "interests": ["Nightlife", "Festivals", "Volunteering"]},
 }
 EXPERIENCE_VISIBILITY_OPTIONS = ["PUBLIC", "CONNECTIONS", "INVITE_ONLY"]
 EXPERIENCE_INVITE_PERMISSION_OPTIONS = ["ANYONE", "CONNECTIONS_ONLY", "NOBODY"]
@@ -790,4 +835,119 @@ SAFETY_REPORT_CATEGORIES = {
     "IMPERSONATION": "Fake / impersonation", "INAPPROPRIATE_CONTENT": "Inappropriate content",
     "UNWANTED_CONTACT": "Unwanted contact", "SUSPICIOUS_BEHAVIOR": "Suspicious behavior",
     "UNDERAGE": "Possibly under 18", "OTHER": "Other",
+}
+
+
+# ---------------------------------------------------------------------------
+# Profile depth — "Get to know me", prompts, daily questions (rules-based, not AI)
+# ---------------------------------------------------------------------------
+QUICK_ANSWERS_MAX = 6
+QUICK_ANSWER_MAX_LENGTH = 120
+QUICK_QUESTIONS = {
+    "BOOK_CHANGED_ME": "What book changed the way you think?",
+    "COMFORT_MOVIE": "Your comfort movie?",
+    "FAVOURITE_SPORT": "Your favourite sport?",
+    "DREAM_DESTINATION": "Your dream destination?",
+    "COFFEE_OR_CHAI": "Coffee or chai?",
+    "MOUNTAINS_OR_BEACH": "Mountains or beach?",
+    "MORNING_OR_NIGHT": "Early morning or late night?",
+    "IDEAL_SUNDAY": "Your ideal Sunday?",
+    "PLACE_TO_VISIT": "One place you want to visit?",
+    "SKILL_WISH": "One skill you wish you had?",
+    "FAVOURITE_ACTOR": "Favourite actor?",
+    "FAVOURITE_MOVIE": "Favourite movie?",
+    "FAVOURITE_SPORTSPERSON": "Favourite sportsperson?",
+    "BEST_FOOD": "Best food you've ever had?",
+    "TALK_FOR_HOURS": "What's something you could talk about for hours?",
+}
+# Questions with a small set of quick choices (free text still allowed).
+QUICK_QUESTION_CHOICES = {
+    "COFFEE_OR_CHAI": ["Coffee", "Chai", "Both", "Neither"],
+    "MOUNTAINS_OR_BEACH": ["Mountains", "Beach", "Both"],
+    "MORNING_OR_NIGHT": ["Early morning", "Late night", "Depends on the day"],
+}
+
+PROFILE_PROMPTS_MIN = 2
+PROFILE_PROMPTS_MAX = 5
+PROFILE_PROMPT_MAX_LENGTH = 200
+PROFILE_PROMPTS = {
+    "PERFECT_DAY": "A perfect day for me is…",
+    "MAKE_ME_LAUGH": "The quickest way to make me laugh is…",
+    "CANT_LIVE_WITHOUT": "I could never live without…",
+    "FRIENDS_DESCRIBE": "My friends would describe me as…",
+    "LETS_TALK_ABOUT": "Let's talk about…",
+    "NEXT_ADVENTURE": "My next adventure is…",
+    "WANT_TO_LEARN": "Something I want to learn…",
+    "UNPOPULAR_OPINION": "My unpopular opinion…",
+}
+
+# Light, non-sensitive daily questions. Never political, religious or demographic.
+DAILY_ANSWER_MAX_LENGTH = 80
+DAILY_QUESTIONS = [
+    {"key": "BEACH_OR_MOUNTAINS", "question": "Beach or mountains?", "choices": ["Beach", "Mountains", "Both"]},
+    {"key": "DREAM_COUNTRY", "question": "What's your dream country to visit?", "choices": ["Japan", "Italy", "Switzerland", "Iceland", "New Zealand", "Peru"]},
+    {"key": "REWATCH_MOVIE", "question": "Which kind of movie can you watch again and again?", "choices": ["Comedy", "Romance", "Action", "Sci-fi", "Thriller", "Animated"]},
+    {"key": "PRO_SPORT", "question": "What sport would you play professionally?", "choices": ["Cricket", "Football", "Tennis", "F1", "Basketball", "Badminton"]},
+    {"key": "FOREVER_FOOD", "question": "What food could you eat forever?", "choices": ["Biryani", "Pizza", "Sushi", "Street food", "Pasta", "Tacos"]},
+    {"key": "MOVE_TOMORROW", "question": "Which city would you move to tomorrow?", "choices": ["Mumbai", "Pune", "Dubai", "London", "New York", "Tokyo"]},
+    {"key": "COFFEE_OR_CHAI", "question": "Coffee or chai?", "choices": ["Coffee", "Chai", "Both"]},
+    {"key": "WEEKEND_STYLE", "question": "Your ideal weekend?", "choices": ["Outdoors", "Brunch with friends", "At home with a book", "Road trip", "Out all night"]},
+    {"key": "SUPERPOWER_SKILL", "question": "One skill you'd learn instantly?", "choices": ["A new language", "An instrument", "Cooking", "Painting", "Dancing", "Coding"]},
+    {"key": "MORNING_OR_NIGHT", "question": "Early bird or night owl?", "choices": ["Early bird", "Night owl"]},
+    {"key": "TRAVEL_STYLE", "question": "How do you like to travel?", "choices": ["Backpacking", "Luxury", "Road trips", "Solo", "With friends"]},
+    {"key": "CONCERT_OR_MATCH", "question": "Live concert or live match?", "choices": ["Concert", "Match", "Both"]},
+    {"key": "BOOK_OR_FILM", "question": "Read the book or watch the film?", "choices": ["Book first", "Film first", "Just the film"]},
+    {"key": "FIRST_MEETUP", "question": "Best first meetup?", "choices": ["Coffee", "A walk", "Dinner", "An activity", "A museum"]},
+]
+
+# Weekly discovery themes (rotate by ISO week). Descriptive only.
+WEEKLY_THEMES = [
+    {"key": "COFFEE_WEEK", "title": "Coffee week", "copy": "Find someone for a relaxed coffee conversation.", "interests": ["Coffee", "Chai", "Books"], "group": "COFFEE"},
+    {"key": "SPORTS_WEEK", "title": "Sports week", "copy": "Meet people for a match, a run or a game.", "interests": ["Cricket", "Football", "Running", "Tennis", "Badminton"], "group": "SPORTS"},
+    {"key": "FOOD_WEEK", "title": "Food week", "copy": "Street food, fine dining or cooking together.", "interests": ["Food", "Street food", "Cooking", "Fine dining"], "group": "FOOD"},
+    {"key": "TRAVEL_WEEK", "title": "Travel week", "copy": "Find travel friends and swap favourite places.", "interests": ["Travel", "Backpacking", "Road trips", "Solo travel"], "group": "TRAVEL"},
+    {"key": "CULTURE_WEEK", "title": "Movies & music week", "copy": "People who love the same films and sounds.", "interests": ["Movies", "Music", "Live concerts", "Bollywood films"], "group": "MOVIES"},
+    {"key": "BOOKS_WEEK", "title": "Books week", "copy": "Readers, book clubs and long conversations.", "interests": ["Books", "Fiction", "Reading", "Philosophy"], "group": "LEARNING"},
+]
+
+# ---------------------------------------------------------------------------
+# Approximate location directory (city-level centres only — never a user's position)
+# ---------------------------------------------------------------------------
+LOCATION_DIRECTORY = [
+    {"country": "India", "aliases": ["in", "bharat"], "regions": [
+        {"region": "Maharashtra", "cities": [["Mumbai", 19.08, 72.88, ["bombay", "bandra", "navi mumbai", "thane"]], ["Pune", 18.52, 73.86, []], ["Nagpur", 21.15, 79.09, []], ["Nashik", 20.0, 73.79, []]]},
+        {"region": "Karnataka", "cities": [["Bengaluru", 12.97, 77.59, ["bangalore"]], ["Mysuru", 12.3, 76.64, ["mysore"]]]},
+        {"region": "Delhi NCR", "cities": [["New Delhi", 28.61, 77.21, ["delhi"]], ["Gurugram", 28.46, 77.03, ["gurgaon"]], ["Noida", 28.54, 77.39, []]]},
+        {"region": "Tamil Nadu", "cities": [["Chennai", 13.08, 80.27, ["madras"]]]},
+        {"region": "Telangana", "cities": [["Hyderabad", 17.39, 78.49, []]]},
+        {"region": "West Bengal", "cities": [["Kolkata", 22.57, 88.36, ["calcutta"]]]},
+        {"region": "Goa", "cities": [["Goa", 15.5, 73.83, ["panaji", "panjim"]]]},
+        {"region": "Gujarat", "cities": [["Ahmedabad", 23.02, 72.57, []]]},
+        {"region": "Rajasthan", "cities": [["Jaipur", 26.91, 75.79, []]]},
+    ]},
+    {"country": "UAE", "aliases": ["united arab emirates", "ae", "emirates"], "regions": [
+        {"region": "Dubai", "cities": [["Dubai", 25.2, 55.27, []]]},
+        {"region": "Abu Dhabi", "cities": [["Abu Dhabi", 24.45, 54.38, []]]},
+        {"region": "Sharjah", "cities": [["Sharjah", 25.35, 55.42, []]]},
+    ]},
+    {"country": "UK", "aliases": ["united kingdom", "england", "great britain", "gb"], "regions": [
+        {"region": "England", "cities": [["London", 51.51, -0.13, []], ["Manchester", 53.48, -2.24, []], ["Birmingham", 52.49, -1.89, []]]},
+        {"region": "Scotland", "cities": [["Edinburgh", 55.95, -3.19, []]]},
+    ]},
+    {"country": "USA", "aliases": ["united states", "us", "america"], "regions": [
+        {"region": "New York", "cities": [["New York", 40.71, -74.01, ["nyc", "brooklyn", "manhattan"]]]},
+        {"region": "California", "cities": [["San Francisco", 37.77, -122.42, ["sf"]], ["Los Angeles", 34.05, -118.24, ["la"]]]},
+    ]},
+    {"country": "Singapore", "aliases": ["sg"], "regions": [{"region": "Singapore", "cities": [["Singapore", 1.35, 103.82, []]]}]},
+    {"country": "France", "aliases": ["fr"], "regions": [{"region": "Île-de-France", "cities": [["Paris", 48.86, 2.35, []]]}]},
+    {"country": "Japan", "aliases": ["jp"], "regions": [{"region": "Tokyo", "cities": [["Tokyo", 35.68, 139.69, []]]}]},
+]
+DISTANCE_KM_OPTIONS = [25, 50, 100]
+
+# Public city hubs (SEO pages). Only cities with enough genuine content are listed.
+PUBLIC_CITY_HUBS = {
+    "pune": {"name": "Pune", "country": "India", "region": "Maharashtra", "world_code": "PNQ"},
+    "mumbai": {"name": "Mumbai", "country": "India", "region": "Maharashtra", "world_code": "BOM"},
+    "dubai": {"name": "Dubai", "country": "UAE", "region": "Dubai", "world_code": "DXB"},
+    "london": {"name": "London", "country": "UK", "region": "England", "world_code": "LON"},
 }

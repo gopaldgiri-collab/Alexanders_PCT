@@ -6,6 +6,7 @@ import { api, apiMessage } from "@/lib/api";
 import { ErrorState, LoadingScreen } from "@/components/alexander/States";
 import { ChipPicker, CompletenessCard, PersonPhoto } from "@/components/people/PeopleUI";
 import { PhotoGalleryManager } from "@/components/people/PhotoGallery";
+import { PromptsEditor, QuickAnswersEditor, TagInput, TagPicker } from "@/components/people/ProfileDepth";
 import { LOOKING_FOR } from "@/constants/people";
 import { cn } from "@/lib/utils";
 
@@ -81,7 +82,6 @@ export default function MyProfile() {
     } catch (err) { toast.error(apiMessage(err)); } finally { setBusy(""); }
   };
 
-  const allInterests = options.interest_groups.flatMap((g) => g.items);
   const starters = [...(dating.conversation_starters || []), "", "", ""].slice(0, 3);
 
   return (
@@ -106,14 +106,20 @@ export default function MyProfile() {
         <p className="text-[12px] text-slate-500">Prefer an avatar or want to edit your identity details? <Link to="/profile/identity" className="font-semibold text-gold-deep">Identity & avatar settings</Link></p>
       </Card>
 
-      <Card id="about" title="About me" onSave={() => save("about", ["headline", "intro", "birth_date", "home_city", "home_country", "languages"])} busy={busy === "about"}>
+      <Card id="about" title="About me" onSave={() => save("about", ["headline", "intro", "birth_date", "home_city", "home_region", "home_country", "nationality", "languages"])} busy={busy === "about"}>
         <input className={input} placeholder="Headline" value={me.headline || ""} onChange={set("headline")} maxLength={60} data-testid="profile-headline" />
         <textarea className={cn(input, "min-h-[120px]")} placeholder="Introduce yourself" value={me.intro || ""} onChange={set("intro")} maxLength={400} data-testid="profile-intro" />
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <label className="text-[12px] text-slate-500">Date of birth (private)<input type="date" className={input} value={me.birth_date || ""} onChange={set("birth_date")} data-testid="profile-birth-date" /></label>
-          <label className="text-[12px] text-slate-500">City<input className={input} value={me.home_city || ""} onChange={set("home_city")} maxLength={60} data-testid="profile-city" /></label>
-          <label className="text-[12px] text-slate-500">Country<input className={input} value={me.home_country || ""} onChange={set("home_country")} maxLength={60} data-testid="profile-country" /></label>
+          <label className="text-[12px] text-slate-500">City<input className={input} list="profile-city-list" value={me.home_city || ""} onChange={set("home_city")} maxLength={60} data-testid="profile-city" /></label>
+          <label className="text-[12px] text-slate-500">State / region<input className={input} list="profile-region-list" value={me.home_region || ""} onChange={set("home_region")} maxLength={60} data-testid="profile-region" /></label>
+          <label className="text-[12px] text-slate-500">Country<input className={input} list="profile-country-list" value={me.home_country || ""} onChange={set("home_country")} maxLength={60} data-testid="profile-country" /></label>
+          <label className="text-[12px] text-slate-500">Nationality (optional)<input className={input} value={me.nationality || ""} onChange={set("nationality")} maxLength={60} data-testid="profile-nationality" /></label>
         </div>
+        <datalist id="profile-country-list">{(options.location_directory || []).map((c) => <option key={c.country} value={c.country} />)}</datalist>
+        <datalist id="profile-region-list">{(options.location_directory || []).flatMap((c) => c.regions).map((r) => <option key={r.region} value={r.region} />)}</datalist>
+        <datalist id="profile-city-list">{(options.location_directory || []).flatMap((c) => c.regions.flatMap((r) => r.cities)).map((x) => <option key={x} value={x} />)}</datalist>
+        <p className="text-[12px] text-slate-500">General location only. We never use or show your precise location; distances are approximate, city to city.</p>
         <div><p className="mb-2 text-[12px] text-slate-500">Languages</p><ChipPicker testId="profile-languages" options={options.languages} value={me.languages} onChange={set("languages")} max={8} /></div>
       </Card>
 
@@ -122,9 +128,22 @@ export default function MyProfile() {
       </Card>
 
       <Card id="interests" title="My interests" hint="Pick what you genuinely love — it powers your recommendations." onSave={() => save("interests", ["interests", "travel_interests"])} busy={busy === "interests"}>
-        <ChipPicker testId="profile-interests" options={allInterests} value={me.interests} onChange={set("interests")} max={15} />
-        <label className="block text-[12px] text-slate-500">Places I’d love to travel (comma separated)
-          <input className={input} value={(me.travel_interests || []).join(", ")} onChange={(e) => set("travel_interests")(e.target.value.split(",").map((s) => s.trimStart()))} data-testid="profile-travel" /></label>
+        <TagPicker testId="profile-interests" groups={options.interest_groups} value={me.interests || []} onChange={set("interests")} max={options.limits?.interests || 25} />
+      </Card>
+
+      <Card id="prompts" title="Profile prompts" hint="Finish 2–5 sentences. They show on your profile and give people something to talk about." onSave={() => save("prompts", ["prompts"])} busy={busy === "prompts"}>
+        <PromptsEditor prompts={options.prompts || []} value={me.prompts || []} onChange={set("prompts")} min={options.limits?.prompts_min || 2} max={options.limits?.prompts_max || 5} maxLength={options.limits?.prompt || 200} />
+      </Card>
+
+      <Card id="get-to-know" title="Get to know me" hint="A few quick answers — coffee or chai, your comfort movie, your dream destination." onSave={() => save("get-to-know", ["quick_answers"])} busy={busy === "get-to-know"}>
+        <QuickAnswersEditor questions={options.quick_questions || []} value={me.quick_answers || []} onChange={set("quick_answers")} max={options.limits?.quick_answers || 6} maxLength={options.limits?.quick_answer || 120} />
+      </Card>
+
+      <Card id="places" title="My places" hint="Where you've lived, been and want to go — great for travel friends and conversations." onSave={() => save("places", ["travel_interests", "want_to_visit", "places_visited", "places_lived"])} busy={busy === "places"}>
+        <div><p className="mb-2 text-[12px] text-slate-500">Places I want to visit</p><TagInput testId="profile-want-to-visit" value={me.want_to_visit || []} onChange={set("want_to_visit")} placeholder="Japan, Ladakh, Iceland…" /></div>
+        <div><p className="mb-2 text-[12px] text-slate-500">Places I've visited</p><TagInput testId="profile-places-visited" value={me.places_visited || []} onChange={set("places_visited")} placeholder="Goa, Dubai, Paris…" /></div>
+        <div><p className="mb-2 text-[12px] text-slate-500">Places I've lived</p><TagInput testId="profile-places-lived" value={me.places_lived || []} onChange={set("places_lived")} placeholder="Pune, London…" /></div>
+        <div><p className="mb-2 text-[12px] text-slate-500">Travel styles & dream trips</p><TagInput testId="profile-travel" value={(me.travel_interests || []).filter(Boolean)} onChange={set("travel_interests")} placeholder="Backpacking, road trips…" /></div>
       </Card>
 
       <Card id="lifestyle" title="My personality & lifestyle" onSave={() => save("lifestyle", ["personality", "lifestyle_tags"])} busy={busy === "lifestyle"}>

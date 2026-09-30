@@ -10,12 +10,36 @@ from .. import config
 from ..db import db
 from ..models import ProfileVisibility, utcnow_iso
 from . import (
-    citizen_service, dating_service, matching_service, profile_service, social_service,
+    citizen_service, dating_service, location_service, matching_service, profile_service,
+    social_service,
 )
 
 MODES = ["ALL", "DATE", "CONNECT", "DISCOVER"]
-CONNECT_INTENTS = {"FRIENDSHIP", "NETWORKING", "ACTIVITIES", "MEETING_PEOPLE"}
-DISTANCE_OPTIONS = ["ANYWHERE", "SAME_COUNTRY", "SAME_CITY"]
+CONNECT_INTENTS = {"FRIENDSHIP", "NETWORKING", "ACTIVITIES", "MEETING_PEOPLE", "TRAVEL",
+                   "SPORTS", "STUDY", "CREATIVE", "GAMING", "EVENTS"}
+ACTIVITY_INTENTS = {"ACTIVITIES", "SPORTS", "EVENTS", "GAMING", "CREATIVE", "STUDY"}
+DISTANCE_OPTIONS = ["ANYWHERE", "SAME_COUNTRY", "SAME_CITY", "NEARBY",
+                    "WITHIN_25", "WITHIN_50", "WITHIN_100"]
+NEARBY_KM = 50
+
+
+def approx_km(viewer, target) -> float | None:
+    """City-centre to city-centre distance; None if either location is hidden/unknown."""
+    if not target.location_visible:
+        return None
+    return location_service.distance_km(viewer.geo, target.geo)
+
+
+def _same_city(viewer, target) -> bool:
+    same_home = target.location_visible and viewer.home_city and \
+        viewer.home_city == target.home_city
+    same_world = viewer.world_city_id and viewer.world_city_id == target.world_city_id
+    return bool(same_home or same_world)
+
+
+def _country(ctx) -> str | None:
+    c = location_service.canonical_country(ctx.home_country)
+    return c.lower() if c else None
 
 
 # ---------------------------------------------------------------------------
@@ -91,6 +115,9 @@ async def person_card(target_user_id: str, viewer: matching_service.PersonContex
     if dating:
         card["dating"] = {"intent": dating.get("intent"), "intent_label": dating.get("intent_label")}
     card["compatibility"] = matching_service.compare(viewer, target, mode)
+    card["distance_band"] = location_service.distance_band(approx_km(viewer, target))
+    if fields.get("prompts"):
+        card["prompt"] = fields["prompts"][0]
     return card
 
 
@@ -148,15 +175,36 @@ def _passes_filters(viewer, target, f: dict) -> bool:
                 _contains(p.get("home_country"), f["location"])):
             return False
     distance = f.get("distance") or "ANYWHERE"
-    if distance == "SAME_CITY":
-        same_home = target.location_visible and viewer.home_city and \
-            viewer.home_city == target.home_city
-        same_world = viewer.world_city_id and viewer.world_city_id == target.world_city_id
-        if not (same_home or same_world):
-            return False
+    if distance == "SAME_CITY" and not _same_city(viewer, target):
+        return False
     if distance == "SAME_COUNTRY":
-        if not (target.location_visible and viewer.home_country and
-                viewer.home_country == target.home_country):
+        if not (target.location_visible and _country(viewer) and
+                _country(viewer) == _country(target)):
+            return False
+    if distance == "NEARBY" or distance.startswith("WITHIN_"):
+        limit_km = NEARBY_KM if distance == "NEARBY" else int(distance.split("_")[1])
+        km = approx_km(viewer, target)
+        if not (_same_city(viewer, target) or (km is not None and km <= limit_km)):
+            return False
+    if f.get("country"):
+        wanted = (location_service.canonical_country(f["country"]) or "").lower()
+        if not (target.location_visible and _country(target) == wanted):
+            return False
+    if f.get("region"):
+        if not (target.location_visible and target.region and
+                target.region == f["region"].strip().lower()):
+            return False
+    if f.get("city"):
+        entry = location_service.resolve_city(f["city"])
+        wanted = (entry["city"] if entry else f["city"]).strip().lower()
+        target_city = ((target.geo or {}).get("city") or target.home_city or "").lower()
+        if not (target.location_visible and target_city == wanted):
+            return False
+    if f.get("destination"):
+        term = f["destination"].strip().lower()
+        wants = any(term in w for w in target.want_to_visit)
+        local = target.location_visible and target.home_city and term in target.home_city
+        if not (wants or local):
             return False
     for key, attr in (("interests", "interests"), ("lifestyle", "lifestyle"),
                       ("languages", "languages")):
@@ -238,12 +286,30 @@ async def sections(viewer_user_id: str, *, mode: str = "ALL",
 
     eligible = [uid for _, uid in ranked]
     recommended = [uid for score, uid in ranked if score > 0] or eligible
+    card_cache: dict = {}
+
+    async def build_cached(uids):
+        out = []
+        for uid in uids:
+            if len(out) >= size:
+                break
+            if uid not in card_cache:
+                card_cache[uid] = await person_card(uid, viewer, contexts[uid], mode)
+            if card_cache[uid]:
+                out.append(card_cache[uid])
+        return out
+
+    def shared_in(group: str):
+        items = {i.lower() for i in config.INTEREST_CATALOG.get(group, [])}
+        mine = viewer.interests & items
+        return sorted([u for u in eligible if mine & contexts[u].interests],
+                      key=lambda u: -len(mine & contexts[u].interests))
+
     new_people = sorted(eligible, key=lambda u: (contexts[u].last_seen_at or "",
                                                  contexts[u].joined_at or ""), reverse=True)
-    nearby = [u for u in eligible if (
-        contexts[u].location_visible and viewer.home_city and
-        viewer.home_city == contexts[u].home_city) or (
-        viewer.world_city_id and viewer.world_city_id == contexts[u].world_city_id)]
+    nearby = sorted([u for u in eligible if _same_city(viewer, contexts[u]) or (
+        (approx_km(viewer, contexts[u]) or 10 ** 6) <= NEARBY_KM)],
+        key=lambda u: approx_km(viewer, contexts[u]) or 0)
     similar = sorted([u for u in eligible if viewer.interests & contexts[u].interests],
                      key=lambda u: -len(viewer.interests & contexts[u].interests))
     may_know = sorted([u for u in eligible if viewer.connections & contexts[u].connections
@@ -260,6 +326,20 @@ async def sections(viewer_user_id: str, *, mode: str = "ALL",
             "nearby": await build(nearby),
             "similar_interests": await build(similar),
             "people_you_may_know": await build(may_know),
+            # "People like you" — each based on a real, visible signal.
+            "same_movies": await build_cached(shared_in("Movies")),
+            "same_books": await build_cached(shared_in("Books")),
+            "same_sports": await build_cached(shared_in("Sports")),
+            "want_to_travel": await build_cached([u for u in eligible if "TRAVEL" in contexts[u].looking_for or (
+                contexts[u].want_to_visit and viewer.want_to_visit & contexts[u].want_to_visit)]),
+            "friendship": await build_cached([u for u in eligible if "FRIENDSHIP" in contexts[u].looking_for]),
+            "activity_partners": await build_cached([u for u in eligible if ACTIVITY_INTENTS & contexts[u].looking_for]),
+            "exploring_your_city": await build_cached([u for u in eligible if viewer.world_city_id and
+                                                       contexts[u].world_city_id == viewer.world_city_id]),
+            "been_where_you_want": await build_cached([u for u in eligible if viewer.want_to_visit & contexts[u].places_visited]),
+            "similar_answers": await build_cached(sorted(
+                [u for u in eligible if any(contexts[u].answers.get(k) == a for k, a in viewer.answers.items())],
+                key=lambda u: -sum(contexts[u].answers.get(k) == a for k, a in viewer.answers.items()))),
         },
         "method": "Recommendations use shared interests, intentions, broad location, "
                   "age preferences, lifestyle, languages and mutual connections.",

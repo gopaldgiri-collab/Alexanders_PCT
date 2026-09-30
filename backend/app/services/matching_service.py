@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 
 from .. import config
 from ..db import db
-from . import citizen_service, profile_service, social_service
+from . import citizen_service, location_service, profile_service, social_service
 
 ROMANTIC_INTENTS = {"SERIOUS_RELATIONSHIP", "DATING", "MEETING_SOMEONE"}
 SOCIAL_INTENTS = {"FRIENDSHIP_FIRST", "CASUAL_SOCIAL"}
@@ -42,6 +42,13 @@ class PersonContext:
     profile: dict = field(default_factory=dict)
     last_seen_at: str | None = None
     joined_at: str | None = None
+    # Profile depth + approximate geography (city centre only).
+    region: str | None = None
+    geo: dict | None = None
+    places_visited: set = field(default_factory=set)
+    want_to_visit: set = field(default_factory=set)
+    answers: dict = field(default_factory=dict)
+    is_demo: bool = False
 
 
 def _lower(values) -> set:
@@ -57,7 +64,8 @@ async def load_context(user_id: str, *, identity: dict | None = None,
                                                                     "location_visibility": 1})
     dating = await db.dating_profiles.find_one({"user_id": user_id})
     identity = identity or await db.alexander_identities.find_one(
-        {"user_id": user_id}, {"alexander_id": 1, "created_at": 1})
+        {"user_id": user_id}, {"alexander_id": 1, "created_at": 1, "is_demo": 1})
+    resolved = location_service.resolve(profile)
     world_city = None
     if world and settings.show_current_city and \
             (world.get("location_visibility") or "PRIVATE") == "PUBLIC":
@@ -83,6 +91,15 @@ async def load_context(user_id: str, *, identity: dict | None = None,
         profile=profile,
         last_seen_at=profile.get("last_seen_at"),
         joined_at=(identity or {}).get("created_at"),
+        region=(resolved.get("region") or "").strip().lower() or None,
+        geo=resolved if resolved.get("lat") is not None else None,
+        places_visited=_lower((profile.get("places_visited") or []) +
+                              (profile.get("places_lived") or [])),
+        want_to_visit=_lower((profile.get("want_to_visit") or []) +
+                             (profile.get("travel_interests") or [])),
+        answers={a["key"]: a["answer"].strip().lower()
+                 for a in profile.get("quick_answers") or [] if a.get("answer")},
+        is_demo=bool((identity or {}).get("is_demo")),
     )
 
 
@@ -131,8 +148,11 @@ def dating_compatible(viewer: PersonContext, target: PersonContext,
 # Signals — each returns (fraction 0..1, human reason | None)
 # ---------------------------------------------------------------------------
 
+_CANONICAL = {i.lower(): i for items in config.INTEREST_CATALOG.values() for i in items}
+
+
 def _pretty(values) -> list[str]:
-    return sorted(v.title() if v.islower() else v for v in values)
+    return sorted(_CANONICAL.get(v, v.title() if v.islower() else v) for v in values)
 
 
 def signal_shared_interests(v: PersonContext, t: PersonContext, mode: str):
@@ -250,6 +270,7 @@ def compare(viewer: PersonContext, target: PersonContext, mode: str = "ALL") -> 
     return {
         "score": score,
         "label": label_for(score),
+        "in_common": in_common(viewer, target),
         "reasons": reasons[:4],
         "signals": signals,
         "common_interests": _pretty(common)[:6],
@@ -257,6 +278,33 @@ def compare(viewer: PersonContext, target: PersonContext, mode: str = "ALL") -> 
         "mutual_connections": len(viewer.connections & target.connections),
         "method": "transparent_signals_v1",
     }
+
+
+def in_common(viewer: PersonContext, target: PersonContext, limit: int = 5) -> list[dict]:
+    """Up to `limit` descriptive things two people share. Never a compatibility claim."""
+    out: list[dict] = []
+
+    def add(kind, label):
+        if label and all(x["label"].lower() != label.lower() for x in out):
+            out.append({"kind": kind, "label": label})
+
+    for interest in _pretty(viewer.interests & target.interests):
+        add("interest", interest)
+    if target.location_visible and viewer.home_city and viewer.home_city == target.home_city:
+        add("city", f"Both in {viewer.home_city.title()}")
+    for place in _pretty(viewer.want_to_visit & target.places_visited):
+        add("place", f"Has been to {place}")
+    for place in _pretty(viewer.want_to_visit & target.want_to_visit):
+        add("place", f"Both want to visit {place}")
+    for key, answer in viewer.answers.items():
+        if target.answers.get(key) == answer and len(answer) <= 40:
+            question = config.QUICK_QUESTIONS.get(key, "")
+            add("answer", f"{question.rstrip('?')}: {answer.title()}" if question else answer)
+    for lang in _pretty(viewer.languages & target.languages):
+        add("language", f"Speaks {lang}")
+    for tag in _pretty(viewer.lifestyle & target.lifestyle):
+        add("lifestyle", tag)
+    return out[:limit]
 
 
 # ---------------------------------------------------------------------------
@@ -282,12 +330,66 @@ STARTER_TEMPLATES = {
     "cooking": "What's your signature dish?",
     "languages": "Which language would you learn next?",
     "pets": "Tell me about your pet — or the one you'd love to have.",
+    "cricket": "Which cricket match do you remember most?",
+    "f1": "Who's your F1 driver this season — and why?",
+    "tennis": "Which tennis rivalry would you watch forever?",
+    "running": "What's the longest run you've ever done?",
+    "bollywood films": "Which Bollywood film can you quote line by line?",
+    "bollywood music": "Which Bollywood song is always on your playlist?",
+    "korean dramas": "Which K-drama would you recommend to a beginner?",
+    "marvel": "Which Marvel film is the best one — defend your pick!",
+    "sci-fi": "Which sci-fi world would you actually want to live in?",
+    "fiction": "Which novel would you recommend to anyone?",
+    "self-help": "What's one idea from a book that actually changed a habit?",
+    "biography": "Whose life story inspired you the most?",
+    "backpacking": "What's your best backpacking story?",
+    "road trips": "What's the best road trip you've ever taken?",
+    "beaches": "What's the most beautiful beach you've been to?",
+    "mountains": "Which mountain view do you still think about?",
+    "street food": "What's the best street food you've ever had — and where?",
+    "chai": "Where do you get the best cup of chai?",
+    "live concerts": "What's the best concert you've ever been to?",
+    "entrepreneurship": "What's a business idea you can't stop thinking about?",
+    "festivals": "Which festival do you look forward to most every year?",
+    "reading": "What are you reading at the moment?",
+    "nature": "Where do you go when you want to be close to nature?",
 }
 GENERIC_STARTERS = [
     "What does a perfect weekend look like for you?",
     "What's something you're excited about right now?",
     "Which city in the world would you love to explore next?",
 ]
+
+
+def explained_starters(viewer: PersonContext, target: PersonContext,
+                       extra: list[str] | None = None, limit: int = 4) -> list[dict]:
+    """[{text, because}] — simple rules over shared profile information (not AI)."""
+    out: list[dict] = []
+
+    def add(text, because):
+        if text and all(x["text"] != text for x in out):
+            out.append({"text": text, "because": because})
+
+    for interest in _pretty(viewer.interests & target.interests):
+        template = STARTER_TEMPLATES.get(interest.lower())
+        if template:
+            add(template, f"You both like {interest}")
+    prompts = (target.profile or {}).get("prompts") or []
+    for item in prompts[:2]:
+        label = config.PROFILE_PROMPTS.get(item.get("key"))
+        if label and item.get("answer"):
+            add(f"I saw “{label.rstrip('…')} {item['answer'][:60]}” — tell me more!",
+                "From their profile prompt")
+    for place in _pretty(viewer.want_to_visit & target.places_visited)[:1]:
+        add(f"You've been to {place}? What should I not miss there?",
+            f"You want to visit {place}")
+    for line in extra or []:
+        add(line, "Their own conversation starter")
+    for line in GENERIC_STARTERS:
+        if len(out) >= limit:
+            break
+        add(line, "A good opener")
+    return out[:limit]
 
 
 def conversation_starters(common_interests: list[str], extra: list[str] | None = None) -> list[str]:

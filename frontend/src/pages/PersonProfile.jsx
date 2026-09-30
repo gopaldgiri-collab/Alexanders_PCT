@@ -13,6 +13,7 @@ import {
 } from "@/components/people/PeopleUI";
 import { CreateExperienceDialog, DateIdeas, ExperienceCard, InviteToExperienceDialog, ideaPrefill } from "@/components/people/ExperienceUI";
 import { JourneyRail } from "@/components/people/JourneyRail";
+import { InCommon, PromptCards, QuickAnswerList } from "@/components/people/ProfileDepth";
 import { resolveMedia } from "@/lib/api";
 import { lookingForEmoji } from "@/constants/people";
 
@@ -93,7 +94,7 @@ export default function PersonProfile() {
               {p.verified?.length > 0 && <ShieldCheck className="h-6 w-6 text-gold" aria-label="Verified" />}
             </h1>
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-400">
-              {people.location && <span className="flex items-center gap-1"><MapPin className="h-4 w-4" />{people.location}</span>}
+              {people.location && <span className="flex items-center gap-1"><MapPin className="h-4 w-4" />{people.location}{people.region && !people.location.includes(people.region) ? ` · ${people.region}` : ""}{p.distance_band ? ` · ${p.distance_band}` : ""}</span>}
               {p.location?.city && <span className="flex items-center gap-1"><Sparkles className="h-4 w-4" />In Alexander: {p.location.city}</span>}
               {people.occupation && <span className="flex items-center gap-1"><Briefcase className="h-4 w-4" />{people.occupation}</span>}
             </div>
@@ -109,7 +110,7 @@ export default function PersonProfile() {
           {!isSelf && (
             <div className="flex flex-wrap items-center gap-2" data-testid="person-actions">
               <ConnectButton person={p} actions={actions} className="flex-none" />
-              {p.dating && <InterestButton person={p} actions={actions} />}
+              {p.dating && !p.is_demo && <InterestButton person={p} actions={actions} />}
               {p.relationship?.can_message && p.relationship?.connection_status !== "ACCEPTED" && (
                 <button type="button" onClick={actions.message} className="inline-flex items-center gap-1.5 rounded-full border border-[#1a1509]/10 px-4 py-2.5 text-[13px] font-semibold text-slate-200">
                   <MessageCircle className="h-4 w-4" /> Message
@@ -135,17 +136,22 @@ export default function PersonProfile() {
             <div data-testid="person-compatibility" className="rounded-3xl bg-gradient-to-br from-[#f7f0e0] to-[#ffffff] p-5">
               <p className="flex items-center gap-2 text-sm font-semibold text-gold-deep"><Sparkles className="h-4 w-4" /> {c.label || "What you share"}</p>
               <ul className="mt-2 space-y-1 text-sm text-slate-300">{c.reasons.map((r) => <li key={r}>• {r}</li>)}</ul>
-              {p.conversation_starters?.length > 0 && (
+              {(p.starters_explained?.length > 0 || p.conversation_starters?.length > 0) && (
                 <div className="mt-4">
                   <p className="text-[12px] font-semibold text-slate-400">Start a conversation</p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {p.conversation_starters.slice(0, 3).map((s) => (
-                      <button key={s} type="button" onClick={() => navigate(`/messages?citizen=${p.alexander_id}&starter=${encodeURIComponent(s)}`)}
-                        className="rounded-full border border-gold/30 bg-[#ffffff] px-3 py-1.5 text-left text-[12px] text-slate-200 hover:border-gold" data-testid="person-starter">
-                        “{s}”
-                      </button>
-                    ))}
+                  <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                    {(p.starters_explained?.length ? p.starters_explained : p.conversation_starters.map((t) => ({ text: t }))).slice(0, 3).map((st) => {
+                      const canChat = !p.is_demo && p.relationship?.can_message;
+                      const Tag = canChat ? "button" : "div";
+                      return (
+                        <Tag key={st.text} type={canChat ? "button" : undefined} onClick={canChat ? () => navigate(`/messages?citizen=${p.alexander_id}&starter=${encodeURIComponent(st.text)}`) : undefined}
+                          className={`rounded-2xl border border-gold/30 bg-[#ffffff] px-3 py-2 text-left text-[12px] text-slate-200 ${canChat ? "hover:border-gold" : ""}`} data-testid="person-starter">
+                          “{st.text}”{st.because && <span className="mt-0.5 block text-[11px] text-slate-500">{st.because}</span>}
+                        </Tag>
+                      );
+                    })}
                   </div>
+                  {!p.relationship?.can_message && !p.is_demo && <p className="mt-2 text-[11px] text-slate-500">Connect first — then use these to break the ice.</p>}
                 </div>
               )}
             </div>
@@ -159,6 +165,13 @@ export default function PersonProfile() {
         </Block>
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">
+          {!isSelf && c?.in_common?.length > 0 && <InCommon items={c.in_common} className="lg:col-span-2" testId="person-in-common" />}
+          {people.prompts?.length > 0 && <div className="lg:col-span-2"><PromptCards prompts={people.prompts} /></div>}
+          {(people.quick_answers?.length > 0 || p.daily_answer) && (
+            <Block title="Get to know me" testId="person-get-to-know">
+              <QuickAnswerList items={[...(people.quick_answers || []), ...(p.daily_answer ? [{ key: "DAILY", question: `${p.daily_answer.question} (this week)`, answer: p.daily_answer.answer }] : [])]} />
+            </Block>
+          )}
           {people.intro && <Block title="About me" testId="person-about"><p className="whitespace-pre-line leading-relaxed text-slate-200">{people.intro}</p></Block>}
           {people.interests?.length > 0 && (
             <Block title="I'm interested in" testId="person-interests">
@@ -187,12 +200,16 @@ export default function PersonProfile() {
               {p.dating.boundaries && <p className="mt-3 rounded-2xl bg-[#faf7f1] px-4 py-3 text-sm text-slate-300"><Heart className="mr-1 inline h-4 w-4 text-date-deep" />My boundaries: {p.dating.boundaries}</p>}
             </Block>
           )}
-          {(people.languages?.length > 0 || people.education || people.travel_interests?.length > 0) && (
+          {(people.languages?.length > 0 || people.education || people.travel_interests?.length > 0 || people.places_visited?.length > 0 || people.want_to_visit?.length > 0) && (
             <Block title="My world" testId="person-world">
               <div className="space-y-2 text-sm text-slate-300">
                 {people.languages?.length > 0 && <p className="flex items-center gap-2"><Languages className="h-4 w-4 text-gold-deep" />{people.languages.join(", ")}</p>}
                 {people.education && <p className="flex items-center gap-2"><GraduationCap className="h-4 w-4 text-gold-deep" />{people.education}</p>}
                 {people.travel_interests?.length > 0 && <p>✈️ Dreaming of {people.travel_interests.join(", ")}</p>}
+                {people.want_to_visit?.length > 0 && <p>🧭 Wants to visit {people.want_to_visit.join(", ")}</p>}
+                {people.places_visited?.length > 0 && <p>📍 Has been to {people.places_visited.join(", ")}</p>}
+                {people.places_lived?.length > 0 && <p>🏠 Has lived in {people.places_lived.join(", ")}</p>}
+                {people.nationality && <p>🌐 {people.nationality}</p>}
                 {p.lifestyle?.cities_visited > 0 && <p>🌆 Explored {p.lifestyle.cities_visited} cities in Alexander</p>}
                 {p.home && !p.home.private && p.home.name && <p>🏡 Lives at {p.home.name}{p.home.city ? `, ${p.home.city}` : ""}</p>}
               </div>

@@ -300,3 +300,7 @@ async def ensure_indexes():
     await db.password_reset_tokens.create_index("expires_at", expireAfterSeconds=0)
 
     await db.login_attempts.create_index("identifier", unique=True)
+
+    # Daily question answers (additive): one per person per day.
+    await db.daily_answers.create_index([("user_id", 1), ("day", 1)], unique=True)
+    await db.daily_answers.create_index([("day", 1), ("answer", 1)])

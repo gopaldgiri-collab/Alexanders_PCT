@@ -279,9 +279,9 @@ export default function Messages() {
                   {activeId && <ReportDialog alexanderId={activeId} />}
                 </div>
               </header>
-              {context?.common_interests?.length > 0 && (
+              {(context?.in_common?.length > 0 || context?.common_interests?.length > 0) && (
                 <div data-testid="thread-shared-interests" className="border-b border-[#1a1509]/[0.06] bg-[#faf7f1] px-5 py-3 text-[13px] text-slate-300">
-                  <Sparkles className="mr-1 inline h-4 w-4 text-gold-deep" />You both like <span className="font-semibold">{context.common_interests.slice(0, 3).join(", ")}</span>
+                  <Sparkles className="mr-1 inline h-4 w-4 text-gold-deep" />{context.in_common?.length > 1 ? `${context.in_common.length} things in common: ` : "You both like "}<span className="font-semibold">{context.in_common?.length > 1 ? context.in_common.slice(0, 4).map((x) => x.label).join(" · ") : context.common_interests.slice(0, 3).join(", ")}</span>
                   {context.matched && <span className="ml-2 rounded-full bg-date-pale px-2 py-0.5 text-[11px] font-semibold text-date-deep">Matched</span>}
                 </div>
               )}
@@ -352,12 +352,12 @@ export default function Messages() {
                   </p>
                 ) : (
                   <>
-                  {context?.conversation_starters?.length > 0 && messages.length < 4 && (
-                    <div className="mb-3 flex gap-2 overflow-x-auto pb-1" data-testid="thread-starters">
-                      {context.conversation_starters.map((line) => (
-                        <button key={line} type="button" onClick={() => setDraft(line)}
-                          className="whitespace-nowrap rounded-full border border-gold/30 bg-[#faf7f1] px-3 py-1.5 text-[12px] text-slate-300 hover:border-gold">
-                          “{line}”
+                  {(context?.starters_explained?.length > 0 || context?.conversation_starters?.length > 0) && messages.length < 4 && (
+                    <div className="mb-3 flex gap-2 overflow-x-auto pb-1 no-scrollbar" data-testid="thread-starters">
+                      {(context.starters_explained?.length ? context.starters_explained : context.conversation_starters.map((t) => ({ text: t }))).map((st) => (
+                        <button key={st.text} type="button" onClick={() => setDraft(st.text)} title={st.because || ""}
+                          className="shrink-0 rounded-2xl border border-gold/30 bg-[#faf7f1] px-3 py-1.5 text-left text-[12px] text-slate-300 hover:border-gold">
+                          <span className="block whitespace-nowrap">“{st.text}”</span>{st.because && <span className="block text-[10px] text-slate-500">{st.because}</span>}
                         </button>
                       ))}
                     </div>

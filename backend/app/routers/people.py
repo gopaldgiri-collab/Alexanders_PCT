@@ -10,14 +10,15 @@ from ..db import db
 from ..deps import client_ip, get_active_user, get_admin_user, get_onboarded_user
 from ..errors import citizen_not_found, feature_disabled
 from ..models import (
-    ConversationMuteRequest, CreateExperienceRequest, DatingProfileUpdateRequest,
+    ConversationMuteRequest, CreateExperienceRequest, DailyAnswerRequest, DatingProfileUpdateRequest,
     ExperienceInviteRequest, ExperienceModerationRequest, GroupMessageRequest, InterestRequest,
     MessageReactionRequest, ModerationActionRequest, PeopleProfileUpdateRequest, PhotoAddRequest,
     PhotoOrderRequest, ReportNoteRequest, ReportStatusUpdateRequest, User, pair_key,
 )
 from ..services import (
-    citizen_service, dating_service, discovery_service, experience_service, matching_service,
-    messaging_service, profile_service, safety_service, social_service,
+    citizen_service, daily_service, dating_service, discovery_service, experience_service,
+    location_service, matching_service, messaging_service, profile_service, safety_service,
+    social_service,
 )
 
 people_router = APIRouter(prefix="/people", tags=["people"])
@@ -149,6 +150,13 @@ async def person_profile(alexander_id: str, user: User = Depends(people_user)):
         "viewer_dating_enabled": bool(viewer_ctx.dating),
         "compatibility": comparison,
         "conversation_starters": starters,
+        "starters_explained": matching_service.explained_starters(
+            viewer_ctx, target_ctx, (dating or {}).get("conversation_starters"))
+        if comparison else [],
+        "daily_answer": await daily_service.recent_public_answer(target_user_id)
+        if visible else None,
+        "distance_band": location_service.distance_band(
+            discovery_service.approx_km(viewer_ctx, target_ctx)) if visible and not is_self else None,
         "experiences": await experience_service.hosted_by(target_user_id, user.id)
         if visible and config.FEATURE_FLAGS.get("SOCIAL_EXPERIENCES_ENABLED") else [],
         "verified": await profile_service.public_verified(target_user_id) if visible else [],
@@ -188,6 +196,10 @@ async def chat_context(alexander_id: str, user: User = Depends(people_user)):
         "common_interests": common,
         "conversation_starters": matching_service.conversation_starters(
             common, (dating or {}).get("conversation_starters")),
+        "starters_explained": matching_service.explained_starters(
+            viewer_ctx, await matching_service.load_context(target_user_id),
+            (dating or {}).get("conversation_starters")) if card and not card.get("private") else [],
+        "in_common": ((card or {}).get("compatibility") or {}).get("in_common") or [],
         "matched": await dating_service.is_matched(user.id, target_user_id),
         "can_invite": await experience_service.can_invite(user.id, target_user_id),
     }
@@ -198,12 +210,17 @@ async def chat_context(alexander_id: str, user: User = Depends(people_user)):
 # ---------------------------------------------------------------------------
 
 def _filters(looking_for, age_min, age_max, location, distance, interests, lifestyle,
-             intent, languages, travel, career, education, q) -> dict:
+             intent, languages, travel, career, education, q, country=None, region=None,
+             city=None, destination=None) -> dict:
+    if distance and distance.upper() not in discovery_service.DISTANCE_OPTIONS:
+        distance = None
     return {k: v for k, v in {
         "looking_for": looking_for, "age_min": age_min, "age_max": age_max,
-        "location": location, "distance": distance, "interests": interests,
+        "location": location, "distance": distance.upper() if distance else None,
+        "interests": interests,
         "lifestyle": lifestyle, "intent": intent, "languages": languages,
         "travel": travel, "career": career, "education": education, "q": q,
+        "country": country, "region": region, "city": city, "destination": destination,
     }.items() if v not in (None, "")}
 
 
@@ -229,12 +246,17 @@ async def discover_people(
     career: str | None = Query(None, max_length=60),
     education: str | None = Query(None, max_length=60),
     q: str | None = Query(None, max_length=60),
+    country: str | None = Query(None, max_length=60),
+    region: str | None = Query(None, max_length=60),
+    city: str | None = Query(None, max_length=60),
+    destination: str | None = Query(None, max_length=60),
     page: int = Query(1, ge=1),
     page_size: int = Query(config.DISCOVERY_PAGE_SIZE, ge=1, le=30),
     user: User = Depends(discovery_user),
 ):
     filters = _filters(looking_for, age_min, age_max, location, distance, interests, lifestyle,
-                       intent, languages, travel, career, education, q)
+                       intent, languages, travel, career, education, q, country, region, city,
+                       destination)
     return await discovery_service.people(user.id, mode=mode.upper(), filters=filters,
                                           page=page, page_size=page_size)
 
@@ -254,6 +276,34 @@ async def discover_nearby(user: User = Depends(discovery_user)):
 @discover_router.get("/world")
 async def discover_world(user: User = Depends(discovery_user)):
     return await discovery_service.world_social(user.id)
+
+
+@discover_router.get("/daily")
+async def discover_daily(user: User = Depends(discovery_user)):
+    """Today's small, finite set — people, question, experience, place, starter, theme."""
+    return await daily_service.daily(user.id)
+
+
+@discover_router.get("/daily/question")
+async def daily_question(user: User = Depends(discovery_user)):
+    return await daily_service.question_state(user.id)
+
+
+@discover_router.post("/daily/answer")
+async def daily_answer(payload: DailyAnswerRequest, user: User = Depends(discovery_user)):
+    return await daily_service.answer(user.id, payload.answer, payload.show_on_profile)
+
+
+@discover_router.get("/locations")
+async def discover_locations(user: User = Depends(discovery_user)):
+    """Country -> region -> city directory plus the viewer's own general location."""
+    profile = await profile_service.raw_profile(user.id)
+    mine = location_service.resolve(profile)
+    return {"directory": location_service.directory(),
+            "mine": {k: mine.get(k) for k in ("city", "region", "country")},
+            "distance_km_options": config.DISTANCE_KM_OPTIONS,
+            "note": "Distances are approximate, city-centre to city-centre. "
+                    "Precise location is never used or shared."}
 
 
 @discover_router.get("/home")
@@ -277,6 +327,7 @@ async def discover_dashboard(user: User = Depends(discovery_user)):
         if world.get("current_city_id") else None
     pending = await social_service.pending_connection_requests(user.id, limit=20)
     return {
+        "daily": await daily_service.daily(user.id),
         "people_for_you": people["items"],
         "viewer_dating_enabled": people["viewer_dating_enabled"],
         "new_connections": await discovery_service.cards_for_ids(connection_ids, user.id),
@@ -365,8 +416,9 @@ async def withdraw_interest(alexander_id: str, request: Request,
 @experiences_router.get("")
 async def browse_experiences(category: str | None = Query(None, max_length=32),
                              city: str | None = Query(None, max_length=64),
+                             group: str | None = Query(None, max_length=32),
                              user: User = Depends(experience_user)):
-    return await experience_service.browse(user.id, category=category, city=city)
+    return await experience_service.browse(user.id, category=category, city=city, group=group)
 
 
 @experiences_router.post("")

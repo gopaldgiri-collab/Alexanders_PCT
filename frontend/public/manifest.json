@@ -1,0 +1,10 @@
+{
+  "name": "Alexanders.life \u2014 Meet. Connect. Date. Live.",
+  "short_name": "Alexanders",
+  "description": "Meet people, make friends, date, discover experiences and build your digital life together.",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#faf7f1",
+  "theme_color": "#faf7f1"
+}

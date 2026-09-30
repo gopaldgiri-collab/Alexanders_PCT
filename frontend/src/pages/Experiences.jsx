@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, CalendarDays, Clock, MapPin, Sparkles, Users } from "lucide-react";
+import { ArrowLeft, CalendarDays, Clock, MapPin, Share2, Sparkles, Users } from "lucide-react";
 import { toast } from "sonner";
 import { api, apiMessage } from "@/lib/api";
 import { ErrorState, InlineLoader, LoadingScreen } from "@/components/alexander/States";
@@ -13,6 +13,7 @@ import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const SECTIONS = [
+  { key: "for_you", title: "For you", subtitle: "Suggested because they match your interests." },
   { key: "popular", title: "Popular experiences" },
   { key: "happening_soon", title: "Happening soon" },
   { key: "looking_for_company", title: "People looking for company" },
@@ -21,10 +22,22 @@ const SECTIONS = [
   { key: "travel", title: "Travel experiences" },
 ];
 
+const GROUP_EMOJI = { FOOD: "🍽", COFFEE: "☕", SPORTS: "🏏", MOVIES: "🎬", MUSIC: "🎵", TRAVEL: "✈️", FITNESS: "💪", ART: "🎨", GAMING: "🎮", LEARNING: "📚", OUTDOOR: "⛰", SOCIAL: "🎉" };
+
+export function shareExperience(e) {
+  const url = `${process.env.REACT_APP_BACKEND_URL}/api/public/share/experience/${e.experience_id}`;
+  if (navigator.share) {
+    navigator.share({ title: e.title, text: `${e.title} on Alexanders.life`, url }).catch(() => {});
+  } else {
+    navigator.clipboard?.writeText(url).then(() => toast.success("Share link copied."), () => toast.message(url));
+  }
+}
+
 export function Experiences() {
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") || "browse";
-  const [category, setCategory] = useState("");
+  const group = (params.get("group") || "").toUpperCase();
+  const setGroup = (g) => setParams(g ? { group: g } : {});
   const [data, setData] = useState(null);
   const [mine, setMine] = useState(null);
   const [invites, setInvites] = useState(null);
@@ -36,11 +49,11 @@ export function Experiences() {
     setError("");
     try {
       const [b, m, i] = await Promise.all([
-        api.get("/experiences", { params: category ? { category } : {} }), api.get("/experiences/mine"), api.get("/experiences/invitations"),
+        api.get("/experiences", { params: group ? { group } : {} }), api.get("/experiences/mine"), api.get("/experiences/invitations"),
       ]);
       setData(b.data); setMine(m.data); setInvites(i.data);
     } catch (err) { setError(apiMessage(err)); }
-  }, [category]);
+  }, [group]);
   useEffect(() => { load(); }, [load]);
 
   const respond = async (id, action) => {
@@ -80,18 +93,18 @@ export function Experiences() {
       {data && tab === "browse" && (
         <>
           <div className="flex gap-2 overflow-x-auto pb-1">
-            <button type="button" onClick={() => setCategory("")} className={cn("whitespace-nowrap rounded-full border px-4 py-2 text-[13px]", !category ? "border-gold bg-gold/[0.12] text-gold-deep" : "border-[#1a1509]/10 bg-[#ffffff] text-slate-400")}>All</button>
-            {data.categories.map((c) => (
-              <button key={c.value} type="button" onClick={() => setCategory(c.value)} data-testid={`experiences-filter-${c.value.toLowerCase()}`}
-                className={cn("whitespace-nowrap rounded-full border px-4 py-2 text-[13px]", category === c.value ? "border-gold bg-gold/[0.12] text-gold-deep" : "border-[#1a1509]/10 bg-[#ffffff] text-slate-400")}>
-                {EXPERIENCE_EMOJI[c.value]} {c.label}
+            <button type="button" onClick={() => setGroup("")} className={cn("whitespace-nowrap rounded-full border px-4 py-2 text-[13px]", !group ? "border-gold bg-gold/[0.12] text-gold-deep" : "border-[#1a1509]/10 bg-[#ffffff] text-slate-400")}>All</button>
+            {(data.groups || []).map((c) => (
+              <button key={c.value} type="button" onClick={() => setGroup(c.value)} data-testid={`experiences-filter-${c.value.toLowerCase()}`}
+                className={cn("whitespace-nowrap rounded-full border px-4 py-2 text-[13px]", group === c.value ? "border-gold bg-gold/[0.12] text-gold-deep" : "border-[#1a1509]/10 bg-[#ffffff] text-slate-400")}>
+                {GROUP_EMOJI[c.value]} {c.label}{data.liked_groups?.includes(c.value) ? " ·" : ""}
               </button>
             ))}
           </div>
-          {SECTIONS.map(({ key, title }) => data.sections[key]?.length > 0 && (
+          {SECTIONS.map(({ key, title, subtitle }) => data.sections[key]?.length > 0 && (
             <section key={key} data-testid={`experiences-section-${key}`}>
-              <SectionTitle title={title} />
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{data.sections[key].map((e) => <ExperienceCard key={`${key}-${e.experience_id}`} experience={e} />)}</div>
+              <SectionTitle title={title} subtitle={subtitle} />
+              <div className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 no-scrollbar sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 xl:grid-cols-4">{data.sections[key].map((e) => <div key={`${key}-${e.experience_id}`} className="w-[78%] shrink-0 snap-start sm:w-auto"><ExperienceCard experience={e} /></div>)}</div>
             </section>
           ))}
           {empty && (
@@ -170,6 +183,10 @@ export function ExperienceDetail() {
           <div className="min-w-0 flex-1">
             <p className="eyebrow">{e.category_label}{e.visibility !== "PUBLIC" ? ` · ${e.visibility === "CONNECTIONS" ? "Connections" : "Invite only"}` : ""}</p>
             <h1 data-testid="experience-title" className="display mt-2 text-3xl text-slate-100">{e.title}</h1>
+            {e.visibility === "PUBLIC" && !["CANCELLED", "REMOVED"].includes(e.status) && (
+              <button type="button" onClick={() => shareExperience(e)} data-testid="experience-share"
+                className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#1a1509]/10 px-4 py-2 text-[13px] font-semibold text-slate-300 hover:border-gold/50"><Share2 className="h-4 w-4" /> Share</button>
+            )}
             <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-400">
               {(e.place_name || e.city_name) && <span className="flex items-center gap-1"><MapPin className="h-4 w-4" />{[e.place_name, e.city_name, e.country_name].filter(Boolean).join(", ")}</span>}
               {e.starts_at && <span className="flex items-center gap-1"><CalendarDays className="h-4 w-4" />{formatDateTime(e.starts_at)}</span>}

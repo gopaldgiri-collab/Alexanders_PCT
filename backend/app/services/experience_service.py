@@ -163,6 +163,8 @@ async def can_invite(inviter_user_id: str, invitee_user_id: str) -> bool:
         return False
     if await social_service.is_blocked(inviter_user_id, invitee_user_id):
         return False
+    if await social_service.is_demo_user(invitee_user_id):
+        return False
     settings = await citizen_service.read_settings(invitee_user_id)
     permission = settings.allow_experience_invites_from or \
         config.DEFAULT_EXPERIENCE_INVITE_PERMISSION
@@ -410,12 +412,20 @@ async def _visible(query: dict, viewer_user_id: str, *, sort=("starts_at", 1),
 
 
 async def browse(viewer_user_id: str, *, category: str | None = None,
-                 city: str | None = None) -> dict:
+                 city: str | None = None, group: str | None = None) -> dict:
     now = utcnow_iso()
     base: dict = {"status": {"$in": LIVE}, "$or": [{"starts_at": None},
                                                    {"starts_at": {"$gte": now}}]}
     if category and category in config.EXPERIENCE_CATEGORIES:
         base["category"] = category
+    elif group and group.upper() in config.EXPERIENCE_DISCOVERY_GROUPS:
+        base["category"] = {"$in": config.EXPERIENCE_DISCOVERY_GROUPS[group.upper()]["categories"]}
+    profile = await db.citizen_profiles.find_one({"user_id": viewer_user_id}, {"interests": 1}) or {}
+    mine = {i.lower() for i in profile.get("interests") or []}
+    liked_groups = [k for k, g in config.EXPERIENCE_DISCOVERY_GROUPS.items()
+                    if mine & {i.lower() for i in g["interests"]}]
+    liked_categories = sorted({c for k in liked_groups
+                               for c in config.EXPERIENCE_DISCOVERY_GROUPS[k]["categories"]})
     if city:
         resolved = await _resolve_place(city, None)
         base["city_id"] = resolved.get("city_id")
@@ -423,7 +433,11 @@ async def browse(viewer_user_id: str, *, category: str | None = None,
     my_city = (world or {}).get("current_city_id")
     digital = [k for k, v in config.EXPERIENCE_CATEGORIES.items() if v["group"] == "DIGITAL"]
     travel = [k for k, v in config.EXPERIENCE_CATEGORIES.items() if v["group"] == "TRAVEL"]
+    for_you_query = {"$and": [base, {"$or": [
+        {"interests": {"$in": list(profile.get("interests") or [])}},
+        {"category": {"$in": liked_categories}}]}]} if (mine or liked_categories) else None
     sections = {
+        "for_you": await _visible(for_you_query, viewer_user_id, limit=8) if for_you_query else [],
         "popular": await _visible(base, viewer_user_id, sort=("participant_count", -1), limit=8),
         "happening_soon": await _visible({**base, "starts_at": {"$gte": now}}, viewer_user_id,
                                          limit=8),
@@ -439,6 +453,9 @@ async def browse(viewer_user_id: str, *, category: str | None = None,
     }
     return {"sections": sections,
             "categories": [{"value": k, **v} for k, v in config.EXPERIENCE_CATEGORIES.items()],
+            "groups": [{"value": k, "label": v["label"]}
+                       for k, v in config.EXPERIENCE_DISCOVERY_GROUPS.items()],
+            "liked_groups": liked_groups,
             "current_city_id": my_city}
 
 

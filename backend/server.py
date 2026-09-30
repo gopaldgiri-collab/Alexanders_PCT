@@ -16,10 +16,10 @@ from app.db import client, ensure_indexes  # noqa: E402
 from app.migrations import run_all as run_migrations  # noqa: E402
 from app.world_seed import seed_world_assets  # noqa: E402
 from app.world_geography_seed import seed_world_geography  # noqa: E402
-from app.demo_members_seed import seed_demo_members  # noqa: E402
+from app.demo_members_seed import enrich_demo_members, seed_demo_members  # noqa: E402
 from app.routers import (  # noqa: E402
     admin, assets, auth, avatar, business, marketplace, onboarding, people, platform, profile,
-    social, wallet, work, world,
+    public, social, wallet, work, world,
 )
 from app.services import storage_service  # noqa: E402
 
@@ -67,6 +67,7 @@ api_router.include_router(people.matches_router)
 api_router.include_router(people.experiences_router)
 api_router.include_router(people.chat_router)
 api_router.include_router(avatar.router)
+api_router.include_router(public.router)
 api_router.include_router(people.safety_admin_router)
 api_router.include_router(admin.router)
 api_router.include_router(platform.router)
@@ -111,6 +112,10 @@ async def startup():
     await seed_world_assets()
     await seed_world_geography()
     await seed_demo_members()
+    try:
+        await enrich_demo_members()
+    except Exception as exc:  # never block startup
+        logging.getLogger('alexander.demo').error('Demo enrichment failed: %s', exc)
     try:
         storage_service.init_storage()
         logger.info("Object storage initialized")

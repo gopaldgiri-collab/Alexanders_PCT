@@ -720,6 +720,16 @@ class CitizenProfile(BaseDocument):
     # Profile gallery: [{photo_id, media_path, created_at}] — order is display order.
     # The primary photo is the avatar (existing avatar URL functionality unchanged).
     photos: list[dict] = Field(default_factory=list)
+    # ----- Profile depth (additive) -----
+    # "Get to know me": [{key, answer}] (config.QUICK_QUESTIONS); prompts: [{key, answer}]
+    quick_answers: list[dict] = Field(default_factory=list)
+    prompts: list[dict] = Field(default_factory=list)
+    # Geographic / cultural discovery — voluntary, general, never precise.
+    home_region: Optional[str] = None
+    nationality: Optional[str] = None
+    places_lived: list[str] = Field(default_factory=list)
+    places_visited: list[str] = Field(default_factory=list)
+    want_to_visit: list[str] = Field(default_factory=list)
 
 
 class RelationshipKind(str, Enum):
@@ -1709,6 +1719,28 @@ class PeopleProfileUpdateRequest(BaseModel):
     occupation: Optional[str] = Field(default=None, max_length=80)
     education: Optional[str] = Field(default=None, max_length=80)
     travel_interests: Optional[list[str]] = None
+    quick_answers: Optional[list[dict]] = None
+    prompts: Optional[list[dict]] = None
+    home_region: Optional[str] = Field(default=None, max_length=60)
+    nationality: Optional[str] = Field(default=None, max_length=60)
+    places_lived: Optional[list[str]] = None
+    places_visited: Optional[list[str]] = None
+    want_to_visit: Optional[list[str]] = None
+
+
+class DailyAnswerRequest(BaseModel):
+    answer: str = Field(min_length=1, max_length=80)
+    show_on_profile: bool = True
+
+
+class DailyAnswer(BaseDocument):
+    """One optional answer per person per day to the light daily question."""
+
+    user_id: str
+    day: str
+    question_key: str
+    answer: str
+    show_on_profile: bool = True
 
 
 class DatingProfileUpdateRequest(BaseModel):

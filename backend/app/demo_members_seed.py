@@ -110,3 +110,57 @@ async def seed_demo_members():
             logger.error("Demo member %s failed: %s", m["slug"], exc)
     if created:
         logger.info("Seeded %d demo member(s)", created)
+
+
+# Additive profile depth for the fictional starter members (only fills empty fields).
+DEMO_DEPTH = {
+    "bom_w27": {"home_region": "Maharashtra", "extra": ["Fiction", "Bollywood films", "Chai", "Beaches"],
+                "places_visited": ["Goa", "Lisbon"], "want_to_visit": ["Japan", "Kyoto"],
+                "quick": {"COFFEE_OR_CHAI": "Chai", "MOUNTAINS_OR_BEACH": "Beach", "DREAM_DESTINATION": "Kyoto in spring"},
+                "prompts": {"PERFECT_DAY": "a sketchbook, a quiet café in Bandra and a sunset at Carter Road.",
+                            "LETS_TALK_ABOUT": "old Bombay buildings and the stories behind them."}},
+    "bom_m30": {"home_region": "Maharashtra", "extra": ["Street food", "Bollywood music", "Entrepreneurship"],
+                "places_visited": ["Pune", "Dubai"], "want_to_visit": ["London", "Australia"],
+                "quick": {"FAVOURITE_SPORT": "Cricket", "MORNING_OR_NIGHT": "Early morning", "FAVOURITE_SPORTSPERSON": "Rahul Dravid"},
+                "prompts": {"MAKE_ME_LAUGH": "a terrible cricket commentary impression.",
+                            "NEXT_ADVENTURE": "running my first full marathon."}},
+    "dxb_w25": {"home_region": "Dubai", "extra": ["Pop", "Desserts", "City breaks"],
+                "places_visited": ["Barcelona", "Mumbai"], "want_to_visit": ["Bali", "Japan"],
+                "quick": {"COFFEE_OR_CHAI": "Coffee", "IDEAL_SUNDAY": "Beach brunch then a salsa class"},
+                "prompts": {"CANT_LIVE_WITHOUT": "golden-hour light and a good playlist.",
+                            "WANT_TO_LEARN": "Arabic calligraphy."}},
+    "dxb_m29": {"home_region": "Dubai", "extra": ["Road trips", "Adventure", "Italian food", "F1"],
+                "places_visited": ["Japan", "Iceland", "London"], "want_to_visit": ["Patagonia"],
+                "quick": {"MOUNTAINS_OR_BEACH": "Mountains", "BEST_FOOD": "Fresh pasta in Bologna"},
+                "prompts": {"FRIENDS_DESCRIBE": "the one who always knows a hidden viewpoint.",
+                            "UNPOPULAR_OPINION": "airport food can be genuinely great."}},
+    "lon_w32": {"home_region": "England", "extra": ["Biography", "Mystery", "Classical music"],
+                "places_visited": ["Edinburgh", "Paris"], "want_to_visit": ["Mumbai", "India"],
+                "quick": {"BOOK_CHANGED_ME": "The Emperor of All Maladies", "MORNING_OR_NIGHT": "Early morning"},
+                "prompts": {"PERFECT_DAY": "a park run, a long lunch and a West End matinee.",
+                            "LETS_TALK_ABOUT": "the science behind everyday things."}},
+    "lon_m27": {"home_region": "England", "extra": ["Jazz", "Sci-fi", "Indie"],
+                "places_visited": ["Tokyo", "Berlin"], "want_to_visit": ["Dubai", "New York"],
+                "quick": {"COMFORT_MOVIE": "Spirited Away", "TALK_FOR_HOURS": "Vinyl pressings and synths"},
+                "prompts": {"MAKE_ME_LAUGH": "losing gracefully at board games (I never do).",
+                            "WANT_TO_LEARN": "how to cook a proper curry."}},
+}
+
+
+async def enrich_demo_members():
+    for m in DEMO_MEMBERS:
+        depth = DEMO_DEPTH.get(m["slug"])
+        user = await db.users.find_one({"email": f"demo.{m['slug']}@demo.alexanders.life",
+                                        "is_demo": True}, {"_id": 1})
+        if not depth or not user:
+            continue
+        profile = await db.citizen_profiles.find_one({"user_id": user["_id"]}) or {}
+        if profile.get("prompts"):
+            continue
+        interests = list(dict.fromkeys((profile.get("interests") or []) + depth["extra"]))[:25]
+        await db.citizen_profiles.update_one({"user_id": user["_id"]}, {"$set": {
+            "home_region": depth["home_region"], "interests": interests,
+            "places_visited": depth["places_visited"], "want_to_visit": depth["want_to_visit"],
+            "quick_answers": [{"key": k, "answer": v} for k, v in depth["quick"].items()],
+            "prompts": [{"key": k, "answer": v} for k, v in depth["prompts"].items()],
+            "updated_at": utcnow_iso()}})

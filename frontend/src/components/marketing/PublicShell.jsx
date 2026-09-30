@@ -135,8 +135,8 @@ export function PublicShell({ children, seo }) {
 
       <footer className="border-t border-gold/20 bg-surface">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-12">
-          <div className="grid gap-10 lg:grid-cols-[1.4fr_repeat(3,1fr)]">
-            <div>
+          <div className="grid grid-cols-2 gap-10 lg:grid-cols-[1.4fr_repeat(5,1fr)]">
+            <div className="col-span-2 lg:col-span-1">
               <Wordmark />
               <p className="display mt-5 max-w-xs text-lg text-slate-100">Meet your people. Find your world.</p>
               <p className="mt-4 max-w-xs text-[11px] leading-relaxed text-slate-500">

@@ -209,6 +209,8 @@ async def express_interest(viewer_user_id: str, alexander_id: str, ip: str | Non
     if target_user_id == viewer_user_id:
         raise self_interaction()
     await social_service.require_interactable(viewer_user_id, target_user_id)
+    if await social_service.is_demo_user(target_user_id):
+        raise interaction_not_allowed()
     _limit("interest", viewer_user_id)
 
     from . import citizen_service

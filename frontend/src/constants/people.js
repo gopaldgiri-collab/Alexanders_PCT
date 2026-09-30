@@ -58,7 +58,13 @@ export const LOOKING_FOR = [
   { value: "FRIENDSHIP", label: "Friendship", emoji: "🤝" },
   { value: "MEETING_PEOPLE", label: "Meeting people", emoji: "🌎" },
   { value: "NETWORKING", label: "Networking", emoji: "💼" },
-  { value: "ACTIVITIES", label: "Activities", emoji: "🎯" },
+  { value: "ACTIVITIES", label: "Activity partners", emoji: "🎯" },
+  { value: "TRAVEL", label: "Travel partners", emoji: "✈️" },
+  { value: "SPORTS", label: "Sports partners", emoji: "🏏" },
+  { value: "STUDY", label: "Study partners", emoji: "📚" },
+  { value: "CREATIVE", label: "Creative partners", emoji: "🎨" },
+  { value: "GAMING", label: "Gaming partners", emoji: "🎮" },
+  { value: "EVENTS", label: "Event partners", emoji: "🎉" },
 ];
 export const lookingForLabel = (v) => LOOKING_FOR.find((x) => x.value === v)?.label || v;
 export const lookingForEmoji = (v) => LOOKING_FOR.find((x) => x.value === v)?.emoji || "•";
@@ -66,6 +72,7 @@ export const lookingForEmoji = (v) => LOOKING_FOR.find((x) => x.value === v)?.em
 export const EXPERIENCE_EMOJI = {
   COFFEE: "☕", DINNER: "🍽", MOVIE: "🎬", MUSIC: "🎵", TRAVEL: "✈️", DRIVE: "🏎",
   CITY_EXPLORE: "🌆", DIGITAL_ACTIVITY: "🎮", EVENT: "🏟", CREATIVE: "🎨",
+  SPORTS: "🏏", FITNESS: "💪", OUTDOOR: "⛰", LEARNING: "📚", SOCIAL: "🎉",
 };
 
 export const greeting = () => {

@@ -1,0 +1,19 @@
+# Alexanders.life — public marketing pages are indexable; member areas and profiles are not.
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /person/
+Disallow: /citizen/
+Disallow: /messages
+Disallow: /connections
+Disallow: /notifications
+Disallow: /profile
+Disallow: /settings
+Disallow: /dashboard
+Disallow: /onboarding
+Disallow: /admin/
+Disallow: /wallet
+Disallow: /my-home
+Disallow: /experiences/
+
+Sitemap: https://alexanders.life/sitemap.xml

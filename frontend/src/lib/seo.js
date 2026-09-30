@@ -31,12 +31,13 @@ function upsertCanonical(path) {
   link.setAttribute("href", `${window.location.origin}${path}`);
 }
 
-export function useSeo({ title, description, image, path, structuredData } = {}) {
+export function useSeo({ title, description, image, path, structuredData, robots } = {}) {
   useEffect(() => {
-    const fullTitle = title || `${SITE_NAME} — Be Alexander. Own Your World.`;
+    const fullTitle = title || `${SITE_NAME} — Meet. Connect. Date. Live.`;
     document.title = fullTitle;
 
     upsertMeta("name", "description", description);
+    upsertMeta("name", "robots", robots || "index, follow");
     upsertMeta("property", "og:site_name", SITE_NAME);
     upsertMeta("property", "og:type", "website");
     upsertMeta("property", "og:title", fullTitle);
@@ -61,7 +62,7 @@ export function useSeo({ title, description, image, path, structuredData } = {})
     return () => {
       if (script && script.parentNode) script.parentNode.removeChild(script);
     };
-  }, [title, description, image, path, structuredData]);
+  }, [title, description, image, path, structuredData, robots]);
 }
 
 export const SITE = SITE_NAME;

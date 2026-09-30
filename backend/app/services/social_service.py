@@ -98,6 +98,12 @@ async def has_blocked(actor_user_id: str, target_user_id: str) -> bool:
     return doc is not None
 
 
+async def is_demo_user(user_id: str) -> bool:
+    """Starter demo members are fictional: no connections, messages, invites or interest."""
+    doc = await db.users.find_one({"_id": user_id}, {"is_demo": 1})
+    return bool((doc or {}).get("is_demo"))
+
+
 async def require_interactable(viewer_user_id: str, target_user_id: str):
     """Generic restriction — deliberately reveals nothing about the block."""
     if viewer_user_id == target_user_id:
@@ -179,6 +185,8 @@ async def counts(user_id: str) -> dict:
 
 async def can_send_connection_request(viewer_user_id: str, target_user_id: str) -> bool:
     from . import citizen_service
+    if await is_demo_user(target_user_id):
+        return False
     settings = await citizen_service.read_settings(target_user_id)
     permission = settings.allow_connection_requests or config.DEFAULT_CONNECTION_PERMISSION
     if permission == "NOBODY":
@@ -195,6 +203,8 @@ async def can_message(viewer_user_id: str, target_user_id: str) -> bool:
     if viewer_user_id == target_user_id:
         return False
     if await is_blocked(viewer_user_id, target_user_id):
+        return False
+    if await is_demo_user(target_user_id) or await is_demo_user(viewer_user_id):
         return False
     settings = await citizen_service.read_settings(target_user_id)
     permission = settings.allow_messages_from or config.DEFAULT_MESSAGE_PERMISSION

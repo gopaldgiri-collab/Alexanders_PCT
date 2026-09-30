@@ -6,6 +6,7 @@ import {
 import { Reveal } from "@/components/marketing/Motion";
 import { ACCENT, PEOPLE_IMAGES, SAMPLE_PEOPLE } from "@/constants/people";
 import { SampleProfileCard } from "@/pages/marketing/Home";
+import { ExploreLinks } from "@/pages/marketing/SeoPages";
 import { cn } from "@/lib/utils";
 
 const PAGE_ACCENT = { discover: ACCENT.discover, dating: ACCENT.date, friendship: ACCENT.connect, experiences: ACCENT.gold };
@@ -99,6 +100,7 @@ export default function MarketingFeaturePage({ page }) {
           </div>
         </Section>
       )}
+      <ExploreLinks />
       <ClosingCta />
     </PublicShell>
   );

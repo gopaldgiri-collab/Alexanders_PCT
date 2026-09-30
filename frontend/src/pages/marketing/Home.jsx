@@ -1,18 +1,58 @@
-import React from "react";
-import { Compass, Crown, Handshake, Heart, MapPin, Sparkles } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { Ban, CalendarDays, Compass, Crown, EyeOff, Flag, Handshake, Heart, Lock, MapPin, MessageCircleQuestion, Plane, Sparkles, Target, Users } from "lucide-react";
 import { PublicShell } from "@/components/marketing/PublicShell";
 import {
   ClosingCta, DisclaimerNote, LuxCard, PrimaryCta, SecondaryCta, Section, SectionIntro, Shot,
 } from "@/components/marketing/MarketingUI";
 import { Reveal } from "@/components/marketing/Motion";
-import { ALEX_DISCLAIMER, MARKETING_IMAGES } from "@/constants/marketing";
+import { ALEX_DISCLAIMER, MARKETING_IMAGES, SEO_INTERESTS } from "@/constants/marketing";
+import { api } from "@/lib/api";
 import { ACCENT, CITY_IMAGES, PEOPLE_IMAGES, SAMPLE_PEOPLE } from "@/constants/people";
 import { cn } from "@/lib/utils";
 
 export const HOME_SEO = {
   title: "Alexanders.life — Meet. Connect. Date. Live.",
-  description: "Meet interesting people, make friends, find someone special and explore a digital world together on Alexanders.life.",
+  description: "Alexanders.life is a social discovery platform for meeting people, making friends, dating, discovering experiences and exploring a digital world together.",
   path: "/",
+  structuredData: {
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "Organization", name: "Alexanders.life", url: "/", slogan: "Meet your people. Find your world." },
+      { "@type": "WebSite", name: "Alexanders.life", description: "A social discovery platform for meeting people, making friends, dating, experiences and a shared digital world." },
+    ],
+  },
+};
+
+const FIND_YOUR_PEOPLE = [
+  { icon: Users, title: "Meet people", copy: "Discover people through books, films, sport, food, travel and the cities you love.", to: "/meet-people", accent: ACCENT.discover },
+  { icon: Handshake, title: "Make friends", copy: "Friendship is first-class — no dating profile needed.", to: "/make-friends", accent: ACCENT.connect },
+  { icon: Heart, title: "Date", copy: "Opt-in, 18+ and intentional. Mutual interest opens the conversation.", to: "/dating", accent: ACCENT.date },
+  { icon: CalendarDays, title: "Explore experiences", copy: "Coffee, a match, a movie, a hike — do something together.", to: "/experiences", accent: ACCENT.gold },
+  { icon: Plane, title: "Travel partners", copy: "Meet people who've been where you want to go — or are going too.", to: "/travel-friends", accent: ACCENT.discover },
+  { icon: Target, title: "Activity partners", copy: "Sports, study, gaming, creative and event partners near you.", to: "/activity-partners", accent: ACCENT.connect },
+];
+const SAFETY = [
+  { icon: Lock, title: "18+ only", copy: "Date of birth is required and never shown — only your age, if you choose." },
+  { icon: EyeOff, title: "Location stays general", copy: "City-level only. Never your address or live position." },
+  { icon: Ban, title: "Block anyone", copy: "Blocking removes you from their discovery, messages and invites." },
+  { icon: Flag, title: "Report & safety team", copy: "Report profiles, messages or experiences in two taps." },
+];
+
+const PublicDailyQuestion = () => {
+  const [q, setQ] = useState(null);
+  useEffect(() => { api.get("/public/daily-question").then(({ data }) => setQ(data)).catch(() => {}); }, []);
+  if (!q) return null;
+  return (
+    <LuxCard testId="home-daily-question" className="h-full rounded-3xl">
+      <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-deep"><MessageCircleQuestion className="h-4 w-4" /> Today's question</p>
+      <h3 className="display mt-3 text-2xl text-slate-100">{q.question}</h3>
+      <div className="mt-4 flex flex-wrap gap-2">
+        {q.choices.map((c) => <Link key={c} to="/register" className="rounded-full border border-gold/25 bg-canvas px-4 py-2 text-sm text-slate-300 hover:border-gold">{c}</Link>)}
+      </div>
+      <p className="mt-4 text-[12px] text-slate-500">Join to answer — see how others answered and meet people who think like you. A new question every day.</p>
+    </LuxCard>
+  );
 };
 
 const FOUR_WAYS = [
@@ -23,10 +63,10 @@ const FOUR_WAYS = [
 ];
 const JOURNEY = ["Discover", "Connect", "Chat", "Meet", "Experience", "Build relationships"];
 const CITIES = [
-  { name: "Mumbai", code: "BOM", line: "Sea-face sunsets & late dinners" },
-  { name: "Dubai", code: "DXB", line: "Sky-high coffee & desert drives" },
-  { name: "London", code: "LON", line: "Galleries, gigs & long walks" },
-  { name: "New York", code: "NYC", line: "Rooftops, runs & new friends" },
+  { name: "Mumbai", code: "BOM", slug: "mumbai", line: "Sea-face sunsets & late dinners" },
+  { name: "Pune", code: "PNQ", slug: "pune", line: "Café mornings & weekend treks" },
+  { name: "Dubai", code: "DXB", slug: "dubai", line: "Sky-high coffee & desert drives" },
+  { name: "London", code: "LON", slug: "london", line: "Galleries, gigs & long walks" },
 ];
 
 export const SampleProfileCard = ({ person, testId }) => (
@@ -83,8 +123,8 @@ export default function MarketingHome() {
 
       {/* More than a match */}
       <Section tone="tint">
-        <SectionIntro align="center" eyebrow="Connection" title="More than a match."
-          lead="Discover people through interests, lifestyle, experiences and genuine conversations." />
+        <SectionIntro align="center" eyebrow="More than a match" title="Meet people. Find your world."
+          lead="Alexanders.life is a social discovery platform for meeting people, making friends, dating, discovering experiences and exploring a digital world together — through interests, lifestyle, cities and genuine conversations." />
       </Section>
 
       {/* Four ways */}
@@ -99,6 +139,21 @@ export default function MarketingHome() {
                 <p className={cn("mt-1 text-base font-semibold", accent.text)}>{line}</p>
                 <p className="mt-3 text-sm leading-relaxed text-slate-400">{copy}</p>
               </LuxCard>
+            </Reveal>
+          ))}
+        </div>
+      </Section>
+
+      {/* Find your people */}
+      <Section>
+        <SectionIntro eyebrow="Find your people" title="Whatever you're looking for." lead="Dating is one reason to join. Friends, travel partners, sports partners and experiences are just as important." />
+        <div className="mt-8 grid grid-cols-2 gap-3 sm:mt-10 sm:gap-4 lg:grid-cols-3" data-testid="home-find-your-people">
+          {FIND_YOUR_PEOPLE.map(({ icon: Icon, title, copy, to, accent }, i) => (
+            <Reveal key={title} delay={i * 50}>
+              <Link to={to} className={cn("flex h-full flex-col gap-3 rounded-3xl border bg-surface p-4 transition-colors sm:flex-row sm:gap-4 sm:p-5", accent.border, accent.hover)} data-testid={`home-find-${to.slice(1)}`}>
+                <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-2xl", accent.chip)}><Icon className="h-5 w-5" /></span>
+                <span><span className="block text-base font-semibold text-slate-100">{title}</span><span className="mt-1 hidden text-sm leading-relaxed text-slate-400 sm:block">{copy}</span></span>
+              </Link>
             </Reveal>
           ))}
         </div>
@@ -131,18 +186,35 @@ export default function MarketingHome() {
 
       {/* Explore together */}
       <Section tone="tint">
-        <SectionIntro eyebrow="Explore together" title="Don't just match. Do something together."
-          lead="Coffee in Dubai. Dinner in Mumbai. A gallery in London. Invite someone to an experience inside the Alexander world." />
+        <SectionIntro eyebrow="Discover your city" title="Don't just match. Do something together."
+          lead="Coffee in Dubai. Dinner in Mumbai. A trek near Pune. A gallery in London. Explore the people and experiences in your city." />
         <div className="mt-12 grid grid-cols-2 gap-4 lg:grid-cols-4">
           {CITIES.map((c, i) => (
             <Reveal key={c.code} delay={i * 70}>
-              <Shot src={CITY_IMAGES[c.code]} alt={c.name} ratio="aspect-[3/4]" className="rounded-3xl">
-                <div className="absolute inset-x-0 bottom-0 p-5 text-[#ffffff]">
-                  <p className="text-xl font-semibold">{c.name}</p><p className="text-[13px] opacity-90">{c.line}</p>
-                </div>
-              </Shot>
+              <Link to={`/people/${c.slug}`} data-testid={`home-city-${c.slug}`} className="block">
+                <Shot src={CITY_IMAGES[c.code]} alt={`People and experiences in ${c.name}`} ratio="aspect-[3/4]" className="rounded-3xl">
+                  <div className="absolute inset-x-0 bottom-0 p-5 text-[#ffffff]">
+                    <p className="text-xl font-semibold">{c.name}</p><p className="text-[13px] opacity-90">{c.line}</p>
+                  </div>
+                </Shot>
+              </Link>
             </Reveal>
           ))}
+        </div>
+      </Section>
+
+      {/* Today's question + interests */}
+      <Section>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <PublicDailyQuestion />
+          <LuxCard testId="home-explore-interests" className="h-full rounded-3xl">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-deep">Explore interests</p>
+            <h3 className="display mt-3 text-2xl text-slate-100">Find people who love what you love.</h3>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {SEO_INTERESTS.map((i) => <Link key={i.slug} to={`/interests/${i.slug}`} className="rounded-full border border-gold/25 bg-canvas px-3.5 py-1.5 text-[13px] text-slate-300 hover:border-gold">{i.name}</Link>)}
+            </div>
+            <p className="mt-4 text-[12px] text-slate-500">Books, movies, music, sports, travel, food and lifestyle — over 100 interests to choose from.</p>
+          </LuxCard>
         </div>
       </Section>
 
@@ -155,6 +227,16 @@ export default function MarketingHome() {
             <Shot src={MARKETING_IMAGES.penthouse} alt="A digital home" ratio="aspect-square" className="rounded-3xl" />
             <Shot src={PEOPLE_IMAGES.cafe} alt="Friends at a cafe" ratio="aspect-square" className="translate-y-8 rounded-3xl" />
           </div>
+        </div>
+      </Section>
+
+      {/* Safety & privacy */}
+      <Section tone="tint">
+        <SectionIntro eyebrow="Safety & privacy" title="Private by design." lead="You decide what your profile shows. Private details never leave the platform." />
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="home-safety">
+          {SAFETY.map(({ icon: Icon, title, copy }) => (
+            <LuxCard key={title} className="rounded-3xl"><Icon className="h-5 w-5 text-gold-deep" /><p className="mt-3 text-base font-semibold text-slate-100">{title}</p><p className="mt-1 text-sm text-slate-400">{copy}</p></LuxCard>
+          ))}
         </div>
       </Section>
 
