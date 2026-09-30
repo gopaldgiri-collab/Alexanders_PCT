@@ -227,7 +227,16 @@ def _filters(looking_for, age_min, age_max, location, distance, interests, lifes
 @discover_router.get("")
 async def discover_home(mode: str = Query("ALL", max_length=16),
                         user: User = Depends(discovery_user)):
+    await _first_discovery(user.id)
     return await discovery_service.sections(user.id, mode=mode.upper())
+
+
+async def _first_discovery(user_id: str):
+    try:
+        from ..services import invite_service
+        await invite_service.on_first_discovery(user_id)
+    except Exception:  # growth tracking must never break Discover
+        pass
 
 
 @discover_router.get("/people")
@@ -254,6 +263,7 @@ async def discover_people(
     page_size: int = Query(config.DISCOVERY_PAGE_SIZE, ge=1, le=30),
     user: User = Depends(discovery_user),
 ):
+    await _first_discovery(user.id)
     filters = _filters(looking_for, age_min, age_max, location, distance, interests, lifestyle,
                        intent, languages, travel, career, education, q, country, region, city,
                        destination)

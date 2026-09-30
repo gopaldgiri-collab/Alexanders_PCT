@@ -114,6 +114,13 @@ export const AppShell = ({ children }) => {
                     </Link>
                   </DropdownMenuItem>
                 )}
+                {session?.account?.role === "ADMIN" && (
+                  <DropdownMenuItem asChild data-testid="menu-admin-invites-link">
+                    <Link to="/admin/invites" className="flex items-center gap-2 text-slate-300">
+                      <ShieldCheck className="h-4 w-4" /> Invite insights
+                    </Link>
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem asChild data-testid="menu-settings-link">
                   <Link to="/settings" className="flex items-center gap-2 text-slate-300">
                     <SettingsIcon className="h-4 w-4" /> Settings

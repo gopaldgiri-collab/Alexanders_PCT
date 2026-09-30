@@ -1,6 +1,6 @@
 import { UserPlus } from "lucide-react";
 import { ErrorState, InlineLoader } from "@/components/alexander/States";
-import { ShareButtons, useMyInvite } from "@/components/people/InviteCard";
+import { recordInviteShare, ShareButtons, useMyInvite } from "@/components/people/InviteCard";
 
 const STAT_LABELS = [
   ["opened", "Opened your link"],
@@ -25,7 +25,7 @@ export default function Invite() {
           <section className="rounded-3xl border border-gold/30 bg-[#ffffff] p-5">
             <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-slate-500">Your link</p>
             <p className="mt-2 break-all rounded-2xl bg-[#faf7f1] px-4 py-3 text-base font-semibold text-slate-100" data-testid="invite-link">{url}</p>
-            <ShareButtons url={url} testId="invite" className="mt-4" />
+            <ShareButtons url={url} testId="invite" className="mt-4" onShare={recordInviteShare} />
           </section>
           <section className="grid grid-cols-2 gap-3" data-testid="invite-stats">
             {STAT_LABELS.map(([k, label]) => (

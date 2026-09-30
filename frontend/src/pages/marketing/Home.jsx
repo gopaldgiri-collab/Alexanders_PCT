@@ -103,7 +103,7 @@ export default function MarketingHome() {
               MEET YOUR PEOPLE.<br /><span className="gold-text">FIND YOUR WORLD.</span>
             </h1>
             <p className="mt-7 max-w-xl text-lg leading-relaxed text-slate-400">
-              Meet interesting people. Make friends. Find someone special. Explore new places and build your digital life together.
+              Meet interesting people. Make friends. Find someone special. Discover experiences and explore your world together.
             </p>
             <div className="mt-9 flex flex-wrap gap-4">
               <PrimaryCta testId="hero-join">Join Alexanders</PrimaryCta>

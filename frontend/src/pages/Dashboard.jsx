@@ -9,7 +9,7 @@ import {
 } from "@/components/people/PeopleUI";
 import { CreateExperienceDialog, ExperienceCard } from "@/components/people/ExperienceUI";
 import { DailyQuestionCard } from "@/components/people/ProfileDepth";
-import { InviteCard } from "@/components/people/InviteCard";
+import { InviteCard, InviteWelcome } from "@/components/people/InviteCard";
 import { cityImage, greeting } from "@/constants/people";
 import { formatRelative } from "@/lib/format";
 
@@ -75,6 +75,8 @@ export default function Dashboard() {
               </div>
             </section>
           )}
+
+          <InviteWelcome />
 
           <div className="xl:hidden">{data.daily?.question && <DailyQuestionCard question={data.daily.question} testId="daily-question-mobile" />}</div>
 

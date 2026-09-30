@@ -56,6 +56,7 @@ import MarketingFeaturePage from "@/pages/marketing/FeaturePage";
 import { CityHub, InterestHub, PublicExperience, SeoLanding } from "@/pages/marketing/SeoPages";
 import Join from "@/pages/marketing/Join";
 import Invite from "@/pages/Invite";
+import AdminInvites from "@/pages/AdminInvites";
 import AdminSafety from "@/pages/AdminSafety";
 import { SocialProvider } from "@/context/SocialContext";
 import { NAV_MODULES } from "@/constants/navigation";
@@ -151,6 +152,7 @@ function AppRoutes() {
       <Route path="/experiences" element={<PublicOrApp marketing={<MarketingFeaturePage page="experiences" />}><Experiences /></PublicOrApp>} />
       <Route path="/experiences/:experienceId" element={<RequireAuth><RequireOnboarded><ExperienceDetail /></RequireOnboarded></RequireAuth>} />
       <Route path="/admin/safety" element={<RequireAuth><RequireOnboarded><AdminSafety /></RequireOnboarded></RequireAuth>} />
+      <Route path="/admin/invites" element={<RequireAuth><RequireOnboarded><AdminInvites /></RequireOnboarded></RequireAuth>} />
       <Route path="/connections" element={<RequireAuth><RequireOnboarded><Connections /></RequireOnboarded></RequireAuth>} />
       <Route path="/person/:alexanderId" element={<RequireAuth><RequireOnboarded><PersonProfile /></RequireOnboarded></RequireAuth>} />
       <Route path="/wallet" element={<RequireAuth><RequireOnboarded><Wallet /></RequireOnboarded></RequireAuth>} />

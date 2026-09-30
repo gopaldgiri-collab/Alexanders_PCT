@@ -186,7 +186,10 @@ async def public_experience(experience_id: str):
         raise ApiError(404, "EXPERIENCE_NOT_FOUND", "This experience is not public.")
     city = await db.cities.find_one({"_id": doc.get("city_id")}, {"name": 1}) \
         if doc.get("city_id") else None
-    return _experience_view(doc, (city or {}).get("name"))
+    view = _experience_view(doc, (city or {}).get("name"))
+    host = await _public_inviter(doc["host_user_id"]) if doc.get("host_user_id") else None
+    view["host"] = host  # public Alexander identity only, when the host's profile is public
+    return view
 
 
 # ---------------------------------------------------------------------------

@@ -12,6 +12,7 @@ import { api } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { SITE_URL } from "@/lib/seo";
+import { ShareButtons } from "@/components/people/InviteCard";
 
 const BACKEND = process.env.REACT_APP_BACKEND_URL;
 const faqSubset = (qs) => FAQS.filter((f) => qs.includes(f.q));
@@ -225,8 +226,10 @@ export function CityHub({ dating = false }) {
             <p className="mt-4 text-[15px] opacity-90 sm:text-lg">{copy.line}</p>
             <div className="mt-6 flex flex-wrap gap-3">
               <PrimaryCta testId="city-hub-join">Join free</PrimaryCta>
-              <button type="button" onClick={() => share(`${BACKEND}/api/public/share/city/${slug}`, `People & Experiences in ${name}`)} data-testid="city-hub-share"
-                className="inline-flex items-center gap-2 rounded-full border border-[#ffffff]/40 px-5 py-3 text-sm font-semibold text-[#ffffff]"><Share2 className="h-4 w-4" /> Share</button>
+            </div>
+            <div className="mt-4 max-w-md" data-testid="city-hub-share">
+              <ShareButtons url={`${typeof window !== "undefined" ? window.location.origin : SITE_URL}/api/public/share/city/${slug}`}
+                title={`People & Experiences in ${name} — Alexanders.life`} text={`People & Experiences in ${name} on Alexanders.life`} testId="city-share" />
             </div>
             {data && <p className="mt-5 text-[12px] opacity-80" data-testid="city-hub-members">{dating ? data.dating_members.label : data.members.label} in {name}</p>}
           </div>
@@ -367,11 +370,14 @@ export function PublicExperience() {
               {e.starts_at && <span className="flex items-center gap-1"><CalendarDays className="h-4 w-4" />{formatDateTime(e.starts_at)}</span>}
               <span className="flex items-center gap-1"><Users className="h-4 w-4" />{e.participant_count}/{e.capacity} going</span>
             </div>
+            {e.host?.alexander_id && <p className="mt-3 text-sm text-slate-400" data-testid="public-experience-host">Hosted by <span className="font-semibold text-slate-200">{e.host.alexander_id}</span></p>}
             {e.description && <p className="mt-5 whitespace-pre-line leading-relaxed text-slate-300">{e.description}</p>}
             <div className="mt-7 flex flex-wrap gap-3">
               <PrimaryCta testId="public-experience-join">Join to take part</PrimaryCta>
-              <button type="button" onClick={() => share(`${BACKEND}/api/public/share/experience/${experienceId}`, e.title)} data-testid="public-experience-share"
-                className="inline-flex items-center gap-2 rounded-full border border-gold/40 px-5 py-3 text-sm font-semibold text-gold-deep"><Share2 className="h-4 w-4" /> Share</button>
+            </div>
+            <div className="mt-4" data-testid="public-experience-share">
+              <ShareButtons url={`${window.location.origin}/api/public/share/experience/${experienceId}`} title={e.title}
+                text={`${e.title} — join me on Alexanders.life`} testId="public-experience-share" />
             </div>
             <p className="mt-5 text-[12px] text-slate-500">Who's going is only visible to members. Alexanders.life is 18+.</p>
           </div>

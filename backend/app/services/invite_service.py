@@ -116,3 +116,73 @@ async def admin_summary() -> dict:
         {"$group": {"_id": "$event", "n": {"$sum": 1}}}])]
     counts = {r["_id"]: r["n"] for r in rows}
     return {e.lower(): counts.get(e, 0) for e in EVENTS}
+
+
+# ---------------------------------------------------------------------------
+# Funnel extensions: SHARED (top) and FIRST_DISCOVERY (bottom). Same event store.
+# ---------------------------------------------------------------------------
+FUNNEL = ("SHARED", "OPENED", "SIGNUP_STARTED", "SIGNUP_COMPLETED", "ONBOARDED", "FIRST_DISCOVERY")
+SHARE_LIMIT_PER_DAY = 50
+
+
+async def record_shared(user_id: str, channel: str | None = None) -> bool:
+    from datetime import datetime, timedelta, timezone
+    invite = await get_or_create(user_id)
+    since = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
+    if await db.invite_events.count_documents({"code": invite["code"], "event": "SHARED",
+                                               "created_at": {"$gte": since}}) >= SHARE_LIMIT_PER_DAY:
+        return False
+    return await _record(invite, "SHARED", visitor=(channel or "share")[:16])
+
+
+async def on_first_discovery(user_id: str):
+    """Invited member reached Discover for the first time (recorded once)."""
+    user = await db.users.find_one({"_id": user_id}, {"invited_by_code": 1, "invite_first_discovery": 1})
+    if not user or not user.get("invited_by_code") or user.get("invite_first_discovery"):
+        return
+    res = await db.users.update_one({"_id": user_id, "invite_first_discovery": {"$ne": True}},
+                                    {"$set": {"invite_first_discovery": True}})
+    invite = await db.invites.find_one({"code": user["invited_by_code"]})
+    if res.modified_count and invite:
+        await _record(invite, "FIRST_DISCOVERY", invitee_user_id=user_id)
+
+
+async def welcome(user_id: str) -> dict:
+    """After sign-up: suggest (never auto-connect) the inviter, only if public and interactable."""
+    from . import social_service
+    from ..routers.public import _public_inviter
+    user = await db.users.find_one({"_id": user_id}, {"invited_by_code": 1, "invite_welcome_dismissed": 1})
+    if not user or not user.get("invited_by_code") or user.get("invite_welcome_dismissed"):
+        return {"show": False}
+    invite = await db.invites.find_one({"code": user["invited_by_code"]})
+    if not invite or invite["user_id"] == user_id or \
+            await social_service.is_blocked(user_id, invite["user_id"]):
+        return {"show": False}
+    inviter = await _public_inviter(invite["user_id"])
+    return {"show": True, "inviter": inviter}
+
+
+async def dismiss_welcome(user_id: str):
+    await db.users.update_one({"_id": user_id}, {"$set": {"invite_welcome_dismissed": True}})
+    return {"show": False}
+
+
+async def insights(days: int) -> dict:
+    """Aggregate daily counts per funnel step. Numbers only — no identities."""
+    from datetime import datetime, timedelta, timezone
+    days = days if days in (7, 30, 90) else 30
+    today = datetime.now(timezone.utc).date()
+    start = today - timedelta(days=days - 1)
+    rows = [r async for r in db.invite_events.aggregate([
+        {"$match": {"created_at": {"$gte": start.isoformat()}, "event": {"$in": list(FUNNEL)}}},
+        {"$group": {"_id": {"day": {"$substr": ["$created_at", 0, 10]}, "event": "$event"}, "n": {"$sum": 1}}},
+    ])]
+    by = {(r["_id"]["day"], r["_id"]["event"]): r["n"] for r in rows}
+    series = []
+    for i in range(days):
+        d = (start + timedelta(days=i)).isoformat()
+        series.append({"day": d, **{e.lower(): by.get((d, e), 0) for e in FUNNEL}})
+    totals = {e.lower(): sum(s[e.lower()] for s in series) for e in FUNNEL}
+    return {"days": days, "funnel": [e.lower() for e in FUNNEL], "series": series, "totals": totals,
+            "invites_generated": await db.invites.count_documents({}),
+            "note": "Aggregate counts only. Individual inviters and invitees are never shown."}

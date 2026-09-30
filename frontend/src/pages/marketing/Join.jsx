@@ -43,8 +43,9 @@ export default function Join() {
       </header>
       <main className="relative z-10 mx-auto mt-[26dvh] flex w-full max-w-md flex-1 flex-col px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <div className="rounded-[2rem] bg-[#ffffff] p-6 shadow-[0_30px_60px_-40px_rgba(26,21,9,0.5)]">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-gold-deep" data-testid="join-eyebrow">{inviter ? `${inviter} invited you` : "Personal invitation"}</p>
-          <h1 className="display mt-3 text-[2rem] leading-[1.05] text-slate-100" data-testid="join-title">You've been invited to Alexanders.life.</h1>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-gold-deep" data-testid="join-eyebrow">Personal invitation</p>
+          <h1 className="display mt-3 text-[2rem] leading-[1.05] text-slate-100" data-testid="join-title">You've been invited to Alexanders.life</h1>
+          {inviter && <p className="mt-3 text-base font-semibold text-slate-200" data-testid="join-inviter"><span className="text-gold-deep">{inviter}</span> invited you to join Alexanders.life.</p>}
           <p className="mt-3 text-base leading-relaxed text-slate-400">Meet people. Make friends. Find someone special. Explore your world.</p>
           <div className="mt-5 grid grid-cols-3 gap-2 text-center text-[12px] font-semibold text-slate-300">
             <span className="rounded-2xl bg-discover-pale px-2 py-3"><Compass className="mx-auto mb-1 h-5 w-5 text-discover-deep" />Meet</span>

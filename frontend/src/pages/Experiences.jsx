@@ -9,6 +9,7 @@ import { PersonPhoto, SectionTitle } from "@/components/people/PeopleUI";
 import { CreateExperienceDialog, ExperienceCard } from "@/components/people/ExperienceUI";
 import { GroupChat } from "@/components/people/GroupChat";
 import { EXPERIENCE_EMOJI, PEOPLE_IMAGES } from "@/constants/people";
+import { ShareButtons } from "@/components/people/InviteCard";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -184,8 +185,10 @@ export function ExperienceDetail() {
             <p className="eyebrow">{e.category_label}{e.visibility !== "PUBLIC" ? ` · ${e.visibility === "CONNECTIONS" ? "Connections" : "Invite only"}` : ""}</p>
             <h1 data-testid="experience-title" className="display mt-2 text-3xl text-slate-100">{e.title}</h1>
             {e.visibility === "PUBLIC" && !["CANCELLED", "REMOVED"].includes(e.status) && (
-              <button type="button" onClick={() => shareExperience(e)} data-testid="experience-share"
-                className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#1a1509]/10 px-4 py-2 text-[13px] font-semibold text-slate-300 hover:border-gold/50"><Share2 className="h-4 w-4" /> Share</button>
+              <div className="mt-3 max-w-lg" data-testid="experience-share">
+                <ShareButtons url={`${window.location.origin}/api/public/share/experience/${e.experience_id}`} title={e.title}
+                  text={`${e.title} — join me on Alexanders.life`} testId="experience-share" />
+              </div>
             )}
             <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-400">
               {(e.place_name || e.city_name) && <span className="flex items-center gap-1"><MapPin className="h-4 w-4" />{[e.place_name, e.city_name, e.country_name].filter(Boolean).join(", ")}</span>}
