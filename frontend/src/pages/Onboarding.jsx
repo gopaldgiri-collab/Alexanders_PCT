@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Check, Upload } from "lucide-react";
 import { Logo } from "@/components/alexander/Logo";
 import { FormError } from "@/components/alexander/FormError";
-import { LoadingScreen } from "@/components/alexander/States";
+import { ErrorState, InlineLoader, LoadingScreen } from "@/components/alexander/States";
 import { ChipPicker, PersonPhoto } from "@/components/people/PeopleUI";
 import { TagPicker } from "@/components/people/ProfileDepth";
 import { LOOKING_FOR } from "@/constants/people";
@@ -29,9 +29,13 @@ export default function Onboarding() {
   const navigate = useNavigate();
   const { refresh } = useAuth();
   const started = useRef(false);
+  const mounted = useRef(false);
+  const editedFields = useRef(new Set());
   const [step, setStep] = useState(0);
   const [identity, setIdentity] = useState(null);
   const [options, setOptions] = useState(null);
+  const [optionsLoading, setOptionsLoading] = useState(true);
+  const [optionsError, setOptionsError] = useState("");
   const [presets, setPresets] = useState([]);
   const [selected, setSelected] = useState(null);
   const [uploaded, setUploaded] = useState(null);
@@ -41,75 +45,131 @@ export default function Onboarding() {
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
 
-  const boot = useCallback(async () => {
+  const loadOptions = useCallback(async () => {
+    if (mounted.current) {
+      setOptionsLoading(true);
+      setOptionsError("");
+    }
     try {
-      const [{ data: start }, { data: presetData }, { data: opts }, { data: me }] = await Promise.all([
-        api.post("/onboarding/start"), api.get("/avatar/presets"), api.get("/people/options"), api.get("/people/me"),
-      ]);
-      setIdentity(start.identity);
-      setPresets(presetData.presets);
-      setSelected(presetData.presets[0]?.id || null);
-      setOptions(opts);
-      setForm((f) => ({ ...f, birth_date: me.birth_date || "", home_city: me.home_city || "", home_country: me.home_country || "",
-        languages: me.languages || [], looking_for: me.looking_for || [], interests: me.interests || [],
-        headline: me.headline || "", intro: me.intro || "" }));
+      const { data } = await api.get("/people/options");
+      if (mounted.current) setOptions(data);
     } catch (err) {
-      setError(apiMessage(err));
+      if (mounted.current) setOptionsError(apiMessage(err));
     } finally {
-      setReady(true);
+      if (mounted.current) setOptionsLoading(false);
     }
   }, []);
 
+  const boot = useCallback(() => {
+    void (async () => {
+      try {
+        const { data } = await api.post("/onboarding/start");
+        if (mounted.current) setIdentity(data.identity);
+      } catch (err) {
+        if (mounted.current) setError(apiMessage(err));
+      } finally {
+        if (mounted.current) setReady(true);
+      }
+    })();
+
+    void (async () => {
+      try {
+        const { data } = await api.get("/avatar/presets");
+        if (!mounted.current) return;
+        setPresets(data.presets);
+        setSelected(data.presets[0]?.id || null);
+      } catch (err) {
+        if (mounted.current) setError(apiMessage(err));
+      }
+    })();
+
+    void (async () => {
+      try {
+        const { data } = await api.get("/people/me");
+        if (!mounted.current) return;
+        const profile = {
+          birth_date: data.birth_date || "",
+          home_city: data.home_city || "",
+          home_country: data.home_country || "",
+          languages: data.languages || [],
+          looking_for: data.looking_for || [],
+          interests: data.interests || [],
+          headline: data.headline || "",
+          intro: data.intro || "",
+        };
+        setForm((formState) => Object.entries(profile).reduce(
+          (next, [field, value]) => editedFields.current.has(field)
+            ? next
+            : { ...next, [field]: value },
+          formState,
+        ));
+      } catch (err) {
+        if (mounted.current) setError(apiMessage(err));
+      }
+    })();
+
+    void loadOptions();
+  }, [loadOptions]);
+
   useEffect(() => {
-    if (started.current) return;
-    started.current = true;
-    boot();
+    mounted.current = true;
+    if (!started.current) {
+      started.current = true;
+      boot();
+    }
+    return () => { mounted.current = false; };
   }, [boot]);
 
-  const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v?.target ? v.target.value : v }));
+  const set = (k) => (v) => {
+    editedFields.current.add(k);
+    setForm((f) => ({ ...f, [k]: v?.target ? v.target.value : v }));
+  };
 
   const save = async (payload, next) => {
+    if (!mounted.current) return;
     setBusy(true);
     setError("");
     try {
       await api.post("/onboarding/people", payload);
-      setStep(next);
+      if (mounted.current) setStep(next);
     } catch (err) {
-      setError(apiMessage(err));
+      if (mounted.current) setError(apiMessage(err));
     } finally {
-      setBusy(false);
+      if (mounted.current) setBusy(false);
     }
   };
 
   const uploadAvatar = async (file) => {
-    if (!file) return;
+    if (!file || !mounted.current) return;
     setBusy(true);
     setError("");
     try {
       const data = new FormData();
       data.append("file", file);
       const { data: result } = await api.post("/avatar/upload", data);
+      if (!mounted.current) return;
       setUploaded(result);
       setSelected(null);
     } catch (err) {
-      setError(apiMessage(err, "That image could not be uploaded."));
+      if (mounted.current) setError(apiMessage(err, "That image could not be uploaded."));
     } finally {
-      setBusy(false);
+      if (mounted.current) setBusy(false);
     }
   };
 
   const finish = async () => {
+    if (!mounted.current) return;
     setBusy(true);
     setError("");
     try {
       await api.post("/onboarding/avatar", uploaded ? { media_path: uploaded.media_path } : { preset_id: selected });
       await api.post("/onboarding/complete");
       await refresh();
-      setStep(6);
+      if (mounted.current) setStep(6);
     } catch (err) {
-      setError(apiMessage(err));
+      if (mounted.current) setError(apiMessage(err));
     } finally {
-      setBusy(false);
+      if (mounted.current) setBusy(false);
     }
   };
 
@@ -195,7 +255,9 @@ export default function Onboarding() {
             <div className="space-y-5">
               <div><p className="eyebrow">Step 4</p><h2 className="display mt-2 text-2xl text-slate-100">Choose your interests</h2>
                 <p className="mt-1 text-sm text-slate-500">Pick at least 3 — this is how we introduce you to people you’ll click with.</p></div>
-              {options && <TagPicker testId="onboarding-interests" groups={options.interest_groups} value={form.interests} onChange={set("interests")} max={options.limits?.interests || 25} />}
+              {optionsLoading ? <InlineLoader label="Loading interests…" />
+                : optionsError ? <ErrorState title="Interests unavailable" message={optionsError} onRetry={loadOptions} testId="onboarding-interests-error" />
+                  : options && <TagPicker testId="onboarding-interests" groups={options.interest_groups} value={form.interests} onChange={set("interests")} max={options.limits?.interests || 25} />}
             </div>
           )}
 
